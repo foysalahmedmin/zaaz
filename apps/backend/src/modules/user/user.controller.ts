@@ -76,7 +76,7 @@ export const updateUser = catchAsync(async (req, res) => {
     ...(image ? { image } : {}),
   };
 
-  const result = await UserServices.updateUser(id, payload);
+  const result = await UserServices.updateUser(id, payload, req.user.role);
   responseFormatter(res, {
     status: httpStatus.OK,
     success: true,
@@ -87,7 +87,7 @@ export const updateUser = catchAsync(async (req, res) => {
 
 export const updateUsers = catchAsync(async (req, res) => {
   const { ids, ...payload } = req.body;
-  const result = await UserServices.updateUsers(ids, payload);
+  const result = await UserServices.updateUsers(ids, payload, req.user.role);
   responseFormatter(res, {
     status: httpStatus.OK,
     success: true,
@@ -98,7 +98,7 @@ export const updateUsers = catchAsync(async (req, res) => {
 
 export const deleteUser = catchAsync(async (req, res) => {
   const { id } = req.params;
-  await UserServices.deleteUser(id);
+  await UserServices.deleteUser(id, req.user.role);
   responseFormatter(res, {
     status: httpStatus.OK,
     success: true,
@@ -109,7 +109,7 @@ export const deleteUser = catchAsync(async (req, res) => {
 
 export const deleteUserPermanent = catchAsync(async (req, res) => {
   const { id } = req.params;
-  await UserServices.deleteUserPermanent(id);
+  await UserServices.deleteUserPermanent(id, req.user.role);
   responseFormatter(res, {
     status: httpStatus.OK,
     success: true,
@@ -120,7 +120,7 @@ export const deleteUserPermanent = catchAsync(async (req, res) => {
 
 export const deleteUsers = catchAsync(async (req, res) => {
   const { ids } = req.body;
-  const result = await UserServices.deleteUsers(ids);
+  const result = await UserServices.deleteUsers(ids, req.user.role);
   responseFormatter(res, {
     status: httpStatus.OK,
     success: true,
@@ -133,7 +133,7 @@ export const deleteUsers = catchAsync(async (req, res) => {
 
 export const deleteUsersPermanent = catchAsync(async (req, res) => {
   const { ids } = req.body;
-  const result = await UserServices.deleteUsersPermanent(ids);
+  const result = await UserServices.deleteUsersPermanent(ids, req.user.role);
   responseFormatter(res, {
     status: httpStatus.OK,
     success: true,

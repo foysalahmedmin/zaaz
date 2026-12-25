@@ -1,6 +1,6 @@
 import httpStatus from 'http-status';
 import AppError from '../../builder/app-error';
-import { TJwtPayload } from '../../types/jsonwebtoken.type';
+import { TJwtPayload, TRole } from '../../types/jsonwebtoken.type';
 import { deleteFiles } from '../../utils/delete-files';
 import * as UserRepository from './user.repository';
 import { TUser } from './user.type';
@@ -66,11 +66,25 @@ export const updateSelf = async (
 /** Access rights changed, so the sessions that carry the old ones must end. */
 const endSessions = { $inc: { token_version: 1 } };
 
-const assertNoSuperAdmin = (users: TUser[]) => {
+/** Admins manage users. Only a super-admin manages admins. */
+const assertCanManage = (
+  users: TUser[],
+  actor_role: TRole | undefined,
+  new_role?: TRole,
+) => {
   if (users.some((user) => user.role === 'super-admin')) {
     throw new AppError(
       httpStatus.FORBIDDEN,
       'A super-admin account cannot be changed here',
+    );
+  }
+  if (
+    actor_role !== 'super-admin' &&
+    (new_role === 'admin' || users.some((user) => user.role === 'admin'))
+  ) {
+    throw new AppError(
+      httpStatus.FORBIDDEN,
+      'Only a super-admin can manage admin accounts',
     );
   }
 };
@@ -80,13 +94,14 @@ export const updateUser = async (
   payload: Partial<
     Pick<TUser, 'name' | 'email' | 'role' | 'status' | 'is_verified'>
   >,
+  actor_role: TRole | undefined,
 ): Promise<TUser> => {
   const data = await UserRepository.findById(id);
   if (!data) {
     throw new AppError(httpStatus.NOT_FOUND, 'User not found');
   }
 
-  assertNoSuperAdmin([data]);
+  assertCanManage([data], actor_role, payload.role);
 
   const accessChanged =
     (payload.role && payload.role !== data.role) ||
@@ -103,6 +118,7 @@ export const updateUser = async (
 export const updateUsers = async (
   ids: string[],
   payload: Partial<Pick<TUser, 'role' | 'status' | 'is_verified'>>,
+  actor_role: TRole | undefined,
 ): Promise<{
   count: number;
   not_found_ids: string[];
@@ -110,7 +126,7 @@ export const updateUsers = async (
   const users = await UserRepository.findMany(ids);
   const foundIds = users.map((user) => user._id.toString());
   const notFoundIds = ids.filter((id) => !foundIds.includes(id));
-  assertNoSuperAdmin(users);
+  assertCanManage(users, actor_role, payload.role);
 
   const result = await UserRepository.updateManyByIds(foundIds, {
     ...payload,
@@ -123,30 +139,37 @@ export const updateUsers = async (
   };
 };
 
-export const deleteUser = async (id: string): Promise<void> => {
+export const deleteUser = async (
+  id: string,
+  actor_role: TRole | undefined,
+): Promise<void> => {
   const user = await UserRepository.findById(id);
   if (!user) {
     throw new AppError(httpStatus.NOT_FOUND, 'User not found');
   }
 
-  assertNoSuperAdmin([user]);
+  assertCanManage([user], actor_role);
 
   await UserRepository.softDeleteById(id);
 };
 
-export const deleteUserPermanent = async (id: string): Promise<void> => {
+export const deleteUserPermanent = async (
+  id: string,
+  actor_role: TRole | undefined,
+): Promise<void> => {
   const user = await UserRepository.findByIdWithDeleted(id);
   if (!user) {
     throw new AppError(httpStatus.NOT_FOUND, 'User not found');
   }
 
-  assertNoSuperAdmin([user]);
+  assertCanManage([user], actor_role);
 
   await UserRepository.hardDeleteById(id);
 };
 
 export const deleteUsers = async (
   ids: string[],
+  actor_role: TRole | undefined,
 ): Promise<{
   count: number;
   not_found_ids: string[];
@@ -155,7 +178,7 @@ export const deleteUsers = async (
   const foundIds = users.map((user) => user._id.toString());
   const notFoundIds = ids.filter((id) => !foundIds.includes(id));
 
-  assertNoSuperAdmin(users);
+  assertCanManage(users, actor_role);
 
   await UserRepository.softDeleteManyByIds(foundIds);
 
@@ -167,6 +190,7 @@ export const deleteUsers = async (
 
 export const deleteUsersPermanent = async (
   ids: string[],
+  actor_role: TRole | undefined,
 ): Promise<{
   count: number;
   not_found_ids: string[];
@@ -175,7 +199,7 @@ export const deleteUsersPermanent = async (
   const foundIds = users.map((user) => user._id.toString());
   const notFoundIds = ids.filter((id) => !foundIds.includes(id));
 
-  assertNoSuperAdmin(users);
+  assertCanManage(users, actor_role);
 
   await UserRepository.hardDeleteManyByIds(foundIds);
 

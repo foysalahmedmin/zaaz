@@ -94,13 +94,13 @@ describe('User Service Unit Tests', () => {
         status: 'in-progress',
       });
 
-      await UserService.updateUser('1', { name: 'New', role: 'user' });
+      await UserService.updateUser('1', { name: 'New', role: 'user' }, 'admin');
       expect(UserRepository.updateById).toHaveBeenLastCalledWith('1', {
         name: 'New',
         role: 'user',
       });
 
-      await UserService.updateUser('1', { status: 'blocked' });
+      await UserService.updateUser('1', { status: 'blocked' }, 'admin');
       expect(UserRepository.updateById).toHaveBeenLastCalledWith('1', {
         status: 'blocked',
         $inc: { token_version: 1 },
@@ -113,10 +113,29 @@ describe('User Service Unit Tests', () => {
       (UserRepository.findMany as jest.Mock).mockResolvedValue([root]);
 
       await expect(
-        UserService.updateUser('1', { status: 'blocked' }),
+        UserService.updateUser('1', { status: 'blocked' }, 'super-admin'),
       ).rejects.toThrow('super-admin');
-      await expect(UserService.deleteUsers(['1'])).rejects.toThrow(
-        'super-admin',
+      await expect(
+        UserService.deleteUsers(['1'], 'super-admin'),
+      ).rejects.toThrow('super-admin');
+    });
+
+    it('should let only a super-admin manage admins', async () => {
+      const findById = UserRepository.findById as jest.Mock;
+
+      findById.mockResolvedValue({ _id: '1', role: 'user' });
+      await expect(
+        UserService.updateUser('1', { role: 'admin' }, 'admin'),
+      ).rejects.toThrow('Only a super-admin');
+      await UserService.updateUser('1', { role: 'admin' }, 'super-admin');
+      expect(UserRepository.updateById).toHaveBeenLastCalledWith('1', {
+        role: 'admin',
+        $inc: { token_version: 1 },
+      });
+
+      findById.mockResolvedValue({ _id: '1', role: 'admin' });
+      await expect(UserService.deleteUser('1', 'admin')).rejects.toThrow(
+        'Only a super-admin',
       );
     });
   });

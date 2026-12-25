@@ -43,7 +43,7 @@ export const updateUserValidationSchema = z.object({
     email: z.string().email('Invalid email format').optional(),
     status: z.enum(['in-progress', 'blocked']).optional(),
     role: z
-      .enum(['editor', 'author', 'contributor', 'subscriber', 'user'])
+      .enum(['admin', 'editor', 'author', 'contributor', 'subscriber', 'user'])
       .optional(),
     is_verified: z
       .preprocess((val) => {
@@ -66,7 +66,7 @@ export const updateUsersValidationSchema = z.object({
       .nonempty('At least one user ID is required'),
     status: z.enum(['in-progress', 'blocked']).optional(),
     role: z
-      .enum(['editor', 'author', 'contributor', 'subscriber', 'user'])
+      .enum(['admin', 'editor', 'author', 'contributor', 'subscriber', 'user'])
       .optional(),
     is_verified: z.boolean().optional(),
   }),
