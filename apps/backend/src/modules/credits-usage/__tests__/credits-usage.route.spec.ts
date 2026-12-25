@@ -22,9 +22,11 @@ describe('CreditsUsage Route Integration Tests', () => {
     it('should return 200 and a list of usage logs', async () => {
       const mockResult = {
         data: [{ _id: 'usage-1', usage_key: 'test' }],
-        meta: { total: 1, page: 1, limit: 10 }
+        meta: { total: 1, page: 1, limit: 10 },
       };
-      (CreditsUsageService.getCreditsUsages as jest.Mock).mockResolvedValue(mockResult);
+      (CreditsUsageService.getCreditsUsages as jest.Mock).mockResolvedValue(
+        mockResult,
+      );
 
       const response = await request(app).get('/api/credits-usages');
 

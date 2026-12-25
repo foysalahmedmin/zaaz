@@ -19,13 +19,17 @@ export const createPackageFeatureConfig = async (
   data: TPackageFeatureConfig,
   session?: mongoose.ClientSession,
 ): Promise<TPackageFeatureConfig> => {
-  const packageExists = await Package.findById(data.package).session(session || null).lean();
+  const packageExists = await Package.findById(data.package)
+    .session(session || null)
+    .lean();
   if (!packageExists) {
     throw new AppError(httpStatus.NOT_FOUND, 'Package not found');
   }
 
   if (data.feature) {
-    const featureExists = await Feature.findById(data.feature).session(session || null).lean();
+    const featureExists = await Feature.findById(data.feature)
+      .session(session || null)
+      .lean();
     if (!featureExists) {
       throw new AppError(httpStatus.NOT_FOUND, 'Feature not found');
     }
@@ -67,7 +71,10 @@ export const getPackageFeatureConfig = async (
 ): Promise<TPackageFeatureConfig> => {
   const result = await PackageFeatureConfigRepository.findById(id);
   if (!result) {
-    throw new AppError(httpStatus.NOT_FOUND, 'Package feature config not found');
+    throw new AppError(
+      httpStatus.NOT_FOUND,
+      'Package feature config not found',
+    );
   }
   return result;
 };
@@ -79,10 +86,14 @@ export const getPackageFeatureConfigs = async (query: {
   is_active?: boolean;
 }): Promise<TPackageFeatureConfig[]> => {
   const filter: Record<string, any> = {};
-  if (query.package) filter.package = new mongoose.Types.ObjectId(query.package);
-  if (query.feature) filter.feature = new mongoose.Types.ObjectId(query.feature);
+  if (query.package)
+    filter.package = new mongoose.Types.ObjectId(query.package);
+  if (query.feature)
+    filter.feature = new mongoose.Types.ObjectId(query.feature);
   if (query.feature_endpoint)
-    filter.feature_endpoint = new mongoose.Types.ObjectId(query.feature_endpoint);
+    filter.feature_endpoint = new mongoose.Types.ObjectId(
+      query.feature_endpoint,
+    );
   if (query.is_active !== undefined) filter.is_active = query.is_active;
 
   return await PackageFeatureConfigRepository.find(filter);
@@ -127,26 +138,41 @@ export const updatePackageFeatureConfig = async (
   payload: Partial<TPackageFeatureConfig>,
   session?: mongoose.ClientSession,
 ): Promise<TPackageFeatureConfig> => {
-  const existing = await PackageFeatureConfigRepository.findByIdRaw(id, session);
+  const existing = await PackageFeatureConfigRepository.findByIdRaw(
+    id,
+    session,
+  );
   if (!existing) {
-    throw new AppError(httpStatus.NOT_FOUND, 'Package feature config not found');
+    throw new AppError(
+      httpStatus.NOT_FOUND,
+      'Package feature config not found',
+    );
   }
 
   if (payload.package) {
-    const packageExists = await Package.findById(payload.package).session(session || null).lean();
-    if (!packageExists) throw new AppError(httpStatus.NOT_FOUND, 'Package not found');
+    const packageExists = await Package.findById(payload.package)
+      .session(session || null)
+      .lean();
+    if (!packageExists)
+      throw new AppError(httpStatus.NOT_FOUND, 'Package not found');
   }
 
   if (payload.feature) {
-    const featureExists = await Feature.findById(payload.feature).session(session || null).lean();
-    if (!featureExists) throw new AppError(httpStatus.NOT_FOUND, 'Feature not found');
+    const featureExists = await Feature.findById(payload.feature)
+      .session(session || null)
+      .lean();
+    if (!featureExists)
+      throw new AppError(httpStatus.NOT_FOUND, 'Feature not found');
   }
 
   if (payload.feature_endpoint) {
-    const endpointExists = await FeatureEndpoint.findById(payload.feature_endpoint)
+    const endpointExists = await FeatureEndpoint.findById(
+      payload.feature_endpoint,
+    )
       .session(session || null)
       .lean();
-    if (!endpointExists) throw new AppError(httpStatus.NOT_FOUND, 'Feature endpoint not found');
+    if (!endpointExists)
+      throw new AppError(httpStatus.NOT_FOUND, 'Feature endpoint not found');
   }
 
   if (payload.config) {
@@ -163,7 +189,11 @@ export const updatePackageFeatureConfig = async (
     }
   }
 
-  const result = await PackageFeatureConfigRepository.updateById(id, payload, session);
+  const result = await PackageFeatureConfigRepository.updateById(
+    id,
+    payload,
+    session,
+  );
   await clearPackageFeatureConfigCache();
   return result!;
 };
@@ -211,7 +241,10 @@ export const deletePackageFeatureConfig = async (
 ): Promise<void> => {
   const config = await PackageFeatureConfigRepository.findByIdRaw(id, session);
   if (!config) {
-    throw new AppError(httpStatus.NOT_FOUND, 'Package feature config not found');
+    throw new AppError(
+      httpStatus.NOT_FOUND,
+      'Package feature config not found',
+    );
   }
   await PackageFeatureConfigRepository.softDeleteById(id, session);
   await clearPackageFeatureConfigCache();
@@ -221,14 +254,27 @@ export const deleteConfigsByPackage = async (
   packageId: string,
   session?: mongoose.ClientSession,
 ): Promise<void> => {
-  await PackageFeatureConfigRepository.updateManyByPackage(packageId, { is_deleted: true }, session);
+  await PackageFeatureConfigRepository.updateManyByPackage(
+    packageId,
+    { is_deleted: true },
+    session,
+  );
   await clearPackageFeatureConfigCache();
 };
 
-export const deletePackageFeatureConfigPermanent = async (id: string): Promise<void> => {
-  const config = await PackageFeatureConfigRepository.findByIdRaw(id, undefined, true);
+export const deletePackageFeatureConfigPermanent = async (
+  id: string,
+): Promise<void> => {
+  const config = await PackageFeatureConfigRepository.findByIdRaw(
+    id,
+    undefined,
+    true,
+  );
   if (!config) {
-    throw new AppError(httpStatus.NOT_FOUND, 'Package feature config not found');
+    throw new AppError(
+      httpStatus.NOT_FOUND,
+      'Package feature config not found',
+    );
   }
   await PackageFeatureConfigRepository.permanentDeleteById(id);
   await clearPackageFeatureConfigCache();

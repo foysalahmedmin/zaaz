@@ -20,7 +20,9 @@ describe('FeaturePopup Route Integration Tests', () => {
         data: [{ _id: 'popup-1', name: 'Intro', value: 'intro' }],
         meta: { total: 1, page: 1, limit: 10 },
       };
-      (FeaturePopupService.getFeaturePopups as jest.Mock).mockResolvedValue(mock);
+      (FeaturePopupService.getFeaturePopups as jest.Mock).mockResolvedValue(
+        mock,
+      );
 
       const res = await request(app).get('/api/feature-popups');
       expect(res.status).toBe(httpStatus.OK);

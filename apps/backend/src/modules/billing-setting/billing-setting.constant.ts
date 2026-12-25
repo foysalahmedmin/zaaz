@@ -4,5 +4,3 @@ export const DEFAULT_BILLING_SETTING = {
   is_initial: true,
   is_active: true,
 };
-
-

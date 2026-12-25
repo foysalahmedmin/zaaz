@@ -27,5 +27,3 @@ export interface TNotificationDocument extends TNotification, Document {
 export type TNotificationModel = Model<TNotificationDocument> & {
   isCategoryExist(_id: string): Promise<TNotificationDocument | null>;
 };
-
-

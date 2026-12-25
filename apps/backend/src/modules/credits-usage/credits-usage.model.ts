@@ -103,5 +103,3 @@ export const CreditsUsage = model<TCreditsUsage, CreditsUsageModel>(
   'CreditsUsage',
   creditsUsageSchema,
 );
-
-

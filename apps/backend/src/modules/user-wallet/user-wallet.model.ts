@@ -69,7 +69,6 @@ userWalletSchema.pre(/^find/, function (next) {
   next();
 });
 
-
 // Aggregation pipeline
 userWalletSchema.pre('aggregate', function (next) {
   this.pipeline().unshift({ $match: { is_deleted: { $ne: true } } });
@@ -80,5 +79,3 @@ export const UserWallet = mongoose.model<TUserWalletDocument, TUserWalletModel>(
   'UserWallet',
   userWalletSchema,
 );
-
-

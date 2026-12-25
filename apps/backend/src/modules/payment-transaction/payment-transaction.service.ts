@@ -15,16 +15,20 @@ export const getPaymentTransactions = async (
 
   const filter: Record<string, unknown> = {};
   if (user) filter.user = new mongoose.Types.ObjectId(user as string);
-  if (user_wallet) filter.user_wallet = new mongoose.Types.ObjectId(user_wallet as string);
+  if (user_wallet)
+    filter.user_wallet = new mongoose.Types.ObjectId(user_wallet as string);
   if (email) filter.email = email;
   if (status) filter.status = status;
   if (payment_method)
-    filter.payment_method = new mongoose.Types.ObjectId(payment_method as string);
+    filter.payment_method = new mongoose.Types.ObjectId(
+      payment_method as string,
+    );
 
-  const payment_transaction_query = new AppAggregationQuery<TPaymentTransaction>(
-    PaymentTransactionRepository.PaymentTransaction,
-    { ...rest, ...filter },
-  );
+  const payment_transaction_query =
+    new AppAggregationQuery<TPaymentTransaction>(
+      PaymentTransactionRepository.PaymentTransaction,
+      { ...rest, ...filter },
+    );
 
   payment_transaction_query
     .populate([
@@ -33,14 +37,27 @@ export const getPaymentTransactions = async (
       { path: 'package', select: '_id name', justOne: true },
       { path: 'interval', select: '_id name duration', justOne: true },
       { path: 'price', select: '_id price credits', justOne: true },
-      { path: 'coupon', select: '_id code discount_type discount_value is_affiliate', justOne: true },
+      {
+        path: 'coupon',
+        select: '_id code discount_type discount_value is_affiliate',
+        justOne: true,
+      },
     ])
     .search(['email', 'customer_email', 'gateway_transaction_id'])
     .filter()
     .sort([
-      'status', 'amount', 'currency', 'gateway_transaction_id', 'gateway_session_id',
-      'paid_at', 'failed_at', 'refunded_at', 'customer_email', 'customer_name',
-      'created_at', 'updated_at',
+      'status',
+      'amount',
+      'currency',
+      'gateway_transaction_id',
+      'gateway_session_id',
+      'paid_at',
+      'failed_at',
+      'refunded_at',
+      'customer_email',
+      'customer_name',
+      'created_at',
+      'updated_at',
     ] as any)
     .paginate()
     .fields();
@@ -56,14 +73,19 @@ export const getPaymentTransaction = async (
   id: string,
   user_id?: string,
 ): Promise<TPaymentTransaction> => {
-  const result = await PaymentTransactionRepository.PaymentTransaction.findById(id)
+  const result = await PaymentTransactionRepository.PaymentTransaction.findById(
+    id,
+  )
     .populate([
       { path: 'user_wallet', select: '_id credits' },
       { path: 'payment_method', select: '_id name currencies' },
       { path: 'package', select: '_id name' },
       { path: 'interval', select: '_id name duration' },
       { path: 'price', select: '_id price credits' },
-      { path: 'coupon', select: '_id code discount_type discount_value is_affiliate' },
+      {
+        path: 'coupon',
+        select: '_id code discount_type discount_value is_affiliate',
+      },
     ])
     .lean();
 
@@ -97,10 +119,13 @@ export const getPaymentTransactionStatus = async (
   return_url?: string;
   cancel_url?: string;
 }> => {
-  const transaction = await PaymentTransactionRepository.PaymentTransaction.findById(id)
-    .select('status gateway_status amount currency user payment_method return_url cancel_url')
-    .populate('payment_method', 'name')
-    .lean();
+  const transaction =
+    await PaymentTransactionRepository.PaymentTransaction.findById(id)
+      .select(
+        'status gateway_status amount currency user payment_method return_url cancel_url',
+      )
+      .populate('payment_method', 'name')
+      .lean();
 
   if (!transaction) {
     throw new AppError(httpStatus.NOT_FOUND, 'Payment transaction not found');
@@ -125,13 +150,21 @@ export const getPaymentTransactionStatus = async (
       '_id' in transaction.payment_method &&
       'name' in transaction.payment_method
     ) {
-      const populated = transaction.payment_method as { _id: mongoose.Types.ObjectId; name: string };
+      const populated = transaction.payment_method as {
+        _id: mongoose.Types.ObjectId;
+        name: string;
+      };
       payment_method_id = populated._id.toString();
       payment_method_name = populated.name;
     } else if (transaction.payment_method instanceof mongoose.Types.ObjectId) {
       payment_method_id = transaction.payment_method.toString();
-    } else if (typeof transaction.payment_method === 'object' && '_id' in transaction.payment_method) {
-      payment_method_id = (transaction.payment_method as { _id: mongoose.Types.ObjectId })._id.toString();
+    } else if (
+      typeof transaction.payment_method === 'object' &&
+      '_id' in transaction.payment_method
+    ) {
+      payment_method_id = (
+        transaction.payment_method as { _id: mongoose.Types.ObjectId }
+      )._id.toString();
     }
   }
 
@@ -151,14 +184,21 @@ export const deletePaymentTransaction = async (id: string): Promise<void> => {
   await PaymentTransactionRepository.updateById(id, { is_deleted: true });
 };
 
-export const deletePaymentTransactionPermanent = async (id: string): Promise<void> => {
-  const transaction = await PaymentTransactionRepository.PaymentTransaction.findById(id).setOptions({
-    bypassDeleted: true,
-  });
+export const deletePaymentTransactionPermanent = async (
+  id: string,
+): Promise<void> => {
+  const transaction =
+    await PaymentTransactionRepository.PaymentTransaction.findById(
+      id,
+    ).setOptions({
+      bypassDeleted: true,
+    });
   if (!transaction) {
     throw new AppError(httpStatus.NOT_FOUND, 'Payment transaction not found');
   }
-  await PaymentTransactionRepository.PaymentTransaction.findByIdAndDelete(id).setOptions({
+  await PaymentTransactionRepository.PaymentTransaction.findByIdAndDelete(
+    id,
+  ).setOptions({
     bypassDeleted: true,
   });
 };
@@ -195,11 +235,12 @@ export const deletePaymentTransactionsPermanent = async (
 export const restorePaymentTransaction = async (
   id: string,
 ): Promise<TPaymentTransaction> => {
-  const transaction = await PaymentTransactionRepository.PaymentTransaction.findOneAndUpdate(
-    { _id: id, is_deleted: true },
-    { is_deleted: false },
-    { new: true },
-  ).lean();
+  const transaction =
+    await PaymentTransactionRepository.PaymentTransaction.findOneAndUpdate(
+      { _id: id, is_deleted: true },
+      { is_deleted: false },
+      { new: true },
+    ).lean();
 
   if (!transaction) {
     throw new AppError(
@@ -214,10 +255,11 @@ export const restorePaymentTransaction = async (
 export const restorePaymentTransactions = async (
   ids: string[],
 ): Promise<{ count: number; not_found_ids: string[] }> => {
-  const result = await PaymentTransactionRepository.PaymentTransaction.updateMany(
-    { _id: { $in: ids }, is_deleted: true },
-    { is_deleted: false },
-  );
+  const result =
+    await PaymentTransactionRepository.PaymentTransaction.updateMany(
+      { _id: { $in: ids }, is_deleted: true },
+      { is_deleted: false },
+    );
 
   const restored = await PaymentTransactionRepository.findMany(ids);
   const restored_ids = restored.map((t: any) => t._id.toString());

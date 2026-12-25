@@ -10,8 +10,13 @@ export const findPaginated = async (
   query: Record<string, unknown> = {},
 ): Promise<any> => {
   const q = new AppAggregationQuery<TAiModelHistory>(AiModelHistory, query);
-  q.pipeline([{ $match: { ai_model: new mongoose.Types.ObjectId(aiModelId) } }]);
-  q.populate([{ path: 'ai_model', justOne: true }]).sort().paginate().fields();
+  q.pipeline([
+    { $match: { ai_model: new mongoose.Types.ObjectId(aiModelId) } },
+  ]);
+  q.populate([{ path: 'ai_model', justOne: true }])
+    .sort()
+    .paginate()
+    .fields();
   return await q.execute();
 };
 
@@ -43,14 +48,20 @@ export const updateMany = async (
   await AiModelHistory.updateMany(filter, update);
 };
 
-export const permanentDeleteMany = async (filter: Record<string, unknown>): Promise<void> => {
+export const permanentDeleteMany = async (
+  filter: Record<string, unknown>,
+): Promise<void> => {
   await AiModelHistory.deleteMany(filter).setOptions({ bypassDeleted: true });
 };
 
 export const findOneAndRestore = async (
   filter: Record<string, unknown>,
 ): Promise<TAiModelHistory | null> => {
-  return await AiModelHistory.findOneAndUpdate(filter, { is_deleted: false }, { new: true }).lean();
+  return await AiModelHistory.findOneAndUpdate(
+    filter,
+    { is_deleted: false },
+    { new: true },
+  ).lean();
 };
 
 export const restoreMany = async (

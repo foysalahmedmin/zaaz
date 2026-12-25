@@ -15,7 +15,10 @@ import { getExtensionFromFilename, getFileTypeFromMime } from './file.utils';
 // Initialize GCS client
 const storageClient = new Storage({
   ...(env.google_application_credentials && {
-    keyFilename: path.resolve(process.cwd(), env.google_application_credentials),
+    keyFilename: path.resolve(
+      process.cwd(),
+      env.google_application_credentials,
+    ),
   }),
   ...(env.google_cloud_project_id && {
     projectId: env.google_cloud_project_id,

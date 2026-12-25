@@ -8,5 +8,3 @@ export type TErrorResponse = {
   message: string;
   sources: TErrorSources;
 };
-
-

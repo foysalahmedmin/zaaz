@@ -27,8 +27,10 @@ describe('Coupon Service Unit Tests', () => {
       (CouponRepository.findActiveByCode as jest.Mock).mockResolvedValue(null);
 
       await expect(
-        CouponServices.validateCoupon('INVALID', 'pkg-1', 'interval-1', 'USD')
-      ).rejects.toThrow(new AppError(httpStatus.NOT_FOUND, 'Invalid or inactive coupon code'));
+        CouponServices.validateCoupon('INVALID', 'pkg-1', 'interval-1', 'USD'),
+      ).rejects.toThrow(
+        new AppError(httpStatus.NOT_FOUND, 'Invalid or inactive coupon code'),
+      );
     });
   });
 
@@ -47,7 +49,7 @@ describe('Coupon Service Unit Tests', () => {
       (CouponRepository.softDelete as jest.Mock).mockResolvedValue(null);
 
       await expect(CouponServices.deleteCoupon('coupon-1')).rejects.toThrow(
-        new AppError(httpStatus.NOT_FOUND, 'Coupon not found')
+        new AppError(httpStatus.NOT_FOUND, 'Coupon not found'),
       );
     });
   });

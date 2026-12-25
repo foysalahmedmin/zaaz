@@ -21,5 +21,3 @@ export interface TPackageTransactionDocument
 }
 
 export type TPackageTransactionModel = Model<TPackageTransactionDocument>;
-
-

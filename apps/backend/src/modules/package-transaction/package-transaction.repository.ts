@@ -22,7 +22,9 @@ export const findById = async (
   return await query.lean();
 };
 
-export const findByIdPopulated = async (id: string): Promise<TPackageTransaction | null> => {
+export const findByIdPopulated = async (
+  id: string,
+): Promise<TPackageTransaction | null> => {
   return await PackageTransaction.findById(id).populate([
     'package',
     'interval',
@@ -32,7 +34,9 @@ export const findByIdPopulated = async (id: string): Promise<TPackageTransaction
   ]);
 };
 
-export const findMany = async (filter: Record<string, unknown>): Promise<TPackageTransaction[]> => {
+export const findMany = async (
+  filter: Record<string, unknown>,
+): Promise<TPackageTransaction[]> => {
   return await PackageTransaction.find(filter).lean();
 };
 
@@ -73,8 +77,12 @@ export const updateMany = async (
   await PackageTransaction.updateMany(filter, update);
 };
 
-export const permanentDeleteMany = async (filter: Record<string, unknown>): Promise<void> => {
-  await PackageTransaction.deleteMany(filter).setOptions({ bypassDeleted: true });
+export const permanentDeleteMany = async (
+  filter: Record<string, unknown>,
+): Promise<void> => {
+  await PackageTransaction.deleteMany(filter).setOptions({
+    bypassDeleted: true,
+  });
 };
 
 export const findOneAndRestore = async (

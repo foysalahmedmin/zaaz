@@ -72,5 +72,3 @@ export const notificationsOperationValidationSchema = z.object({
     ids: z.array(idSchema).nonempty('At least one notification ID is required'),
   }),
 });
-
-

@@ -102,5 +102,3 @@ export const featureEndpointsOperationValidationSchema = z.object({
       .nonempty('At least one feature endpoint ID is required'),
   }),
 });
-
-

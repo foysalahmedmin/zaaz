@@ -41,5 +41,3 @@ export const giveBonusCredits = async (
   );
   return res.data;
 };
-
-

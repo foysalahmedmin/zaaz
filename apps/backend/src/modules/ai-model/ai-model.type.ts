@@ -23,5 +23,3 @@ export type TAiModelModel = Model<TAiModelDocument> & {
   isAiModelExist(_id: string): Promise<TAiModelDocument | null>;
   isAiModelExistByValue(value: string): Promise<TAiModelDocument | null>;
 };
-
-

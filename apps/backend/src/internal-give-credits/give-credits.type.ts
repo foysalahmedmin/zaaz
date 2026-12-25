@@ -43,5 +43,3 @@ export type TGiveBonusCreditsResponse = {
     updated_at: string;
   };
 };
-
-

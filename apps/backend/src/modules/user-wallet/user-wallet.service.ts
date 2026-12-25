@@ -17,19 +17,23 @@ export const clearUserWalletCache = async (userId: string) => {
   await invalidateCache(`user-wallet:${userId}`);
 };
 
-export const getFreshWallet = async (userId: string): Promise<TUserWallet | null> => {
-  return await UserWalletRepository.findOne(
-    { user: userId },
-    undefined,
-    { virtuals: true, select: 'credits package email expires_at' },
-  );
+export const getFreshWallet = async (
+  userId: string,
+): Promise<TUserWallet | null> => {
+  return await UserWalletRepository.findOne({ user: userId }, undefined, {
+    virtuals: true,
+    select: 'credits package email expires_at',
+  });
 };
 
 export const createUserWallet = async (
   data: TUserWallet,
   session?: mongoose.ClientSession,
 ): Promise<TUserWallet> => {
-  const existingWallet = await UserWalletRepository.findOne({ user: data.user }, session);
+  const existingWallet = await UserWalletRepository.findOne(
+    { user: data.user },
+    session,
+  );
   if (existingWallet) {
     throw new AppError(
       httpStatus.BAD_REQUEST,
@@ -47,12 +51,19 @@ export const getSelfUserWallet = async (
   userId: string,
   email?: string,
 ): Promise<TUserWallet | null> => {
-  const result = await withCache(`user-wallet:${userId}`, WALLET_CACHE_TTL, async () => {
-    return await UserWalletRepository.findOne({ user: userId });
-  });
+  const result = await withCache(
+    `user-wallet:${userId}`,
+    WALLET_CACHE_TTL,
+    async () => {
+      return await UserWalletRepository.findOne({ user: userId });
+    },
+  );
 
   if (result && !result.email && email) {
-    await UserWalletRepository.updateOne({ _id: (result as any)._id }, { email });
+    await UserWalletRepository.updateOne(
+      { _id: (result as any)._id },
+      { email },
+    );
     result.email = email;
     await clearUserWalletCache(userId);
   }
@@ -60,7 +71,9 @@ export const getSelfUserWallet = async (
   return result;
 };
 
-export const getUserWallet = async (userId: string): Promise<TUserWallet | null> => {
+export const getUserWallet = async (
+  userId: string,
+): Promise<TUserWallet | null> => {
   return withCache(`user-wallet:${userId}`, WALLET_CACHE_TTL, async () => {
     return await UserWalletRepository.findOne({ user: userId });
   });
@@ -84,7 +97,11 @@ export const updateUserWallet = async (
     throw new AppError(httpStatus.NOT_FOUND, 'User wallet not found');
   }
 
-  const result = await UserWalletRepository.findByIdAndUpdate(id, payload, session);
+  const result = await UserWalletRepository.findByIdAndUpdate(
+    id,
+    payload,
+    session,
+  );
   if (result) await clearUserWalletCache(result.user.toString());
   return result!;
 };
@@ -94,7 +111,11 @@ export const updateUserWalletByUser = async (
   payload: Partial<Pick<TUserWallet, 'credits'>>,
   session?: mongoose.ClientSession,
 ): Promise<TUserWallet> => {
-  const result = await UserWalletRepository.findOneAndUpdate({ user: userId }, payload, session);
+  const result = await UserWalletRepository.findOneAndUpdate(
+    { user: userId },
+    payload,
+    session,
+  );
   if (!result) {
     throw new AppError(httpStatus.NOT_FOUND, 'User wallet not found');
   }
@@ -125,10 +146,14 @@ export const getUserWallets = async (
   const { user, package: packageId, interval, ...rest } = query_params;
   const filter: Record<string, unknown> = {};
   if (user) filter.user = new mongoose.Types.ObjectId(user as string);
-  if (packageId) filter.package = new mongoose.Types.ObjectId(packageId as string);
-  if (interval) filter.interval = new mongoose.Types.ObjectId(interval as string);
+  if (packageId)
+    filter.package = new mongoose.Types.ObjectId(packageId as string);
+  if (interval)
+    filter.interval = new mongoose.Types.ObjectId(interval as string);
 
-  return await UserWalletRepository.findPaginated(rest, filter, [{ key: 'all', filter: {} }]);
+  return await UserWalletRepository.findPaginated(rest, filter, [
+    { key: 'all', filter: {} },
+  ]);
 };
 
 export const deleteUserWallet = async (id: string): Promise<void> => {
@@ -156,8 +181,13 @@ export const deleteUserWallets = async (
   const foundIds = wallets.map((wallet) => (wallet as any)._id.toString());
   const notFoundIds = ids.filter((id) => !foundIds.includes(id));
 
-  await UserWalletRepository.updateMany({ _id: { $in: foundIds } }, { is_deleted: true });
-  await Promise.all(wallets.map((wallet) => clearUserWalletCache(wallet.user.toString())));
+  await UserWalletRepository.updateMany(
+    { _id: { $in: foundIds } },
+    { is_deleted: true },
+  );
+  await Promise.all(
+    wallets.map((wallet) => clearUserWalletCache(wallet.user.toString())),
+  );
 
   return { count: foundIds.length, not_found_ids: notFoundIds };
 };
@@ -170,15 +200,23 @@ export const deleteUserWalletsPermanent = async (
   const notFoundIds = ids.filter((id) => !foundIds.includes(id));
 
   await UserWalletRepository.deleteMany({ _id: { $in: foundIds } }, true);
-  await Promise.all(wallets.map((wallet) => clearUserWalletCache(wallet.user.toString())));
+  await Promise.all(
+    wallets.map((wallet) => clearUserWalletCache(wallet.user.toString())),
+  );
 
   return { count: foundIds.length, not_found_ids: notFoundIds };
 };
 
 export const restoreUserWallet = async (id: string): Promise<TUserWallet> => {
-  const wallet = await UserWalletRepository.findOneAndRestore({ _id: id, is_deleted: true });
+  const wallet = await UserWalletRepository.findOneAndRestore({
+    _id: id,
+    is_deleted: true,
+  });
   if (!wallet) {
-    throw new AppError(httpStatus.NOT_FOUND, 'User wallet not found or not deleted');
+    throw new AppError(
+      httpStatus.NOT_FOUND,
+      'User wallet not found or not deleted',
+    );
   }
   await clearUserWalletCache(wallet.user.toString());
   return wallet;
@@ -192,11 +230,17 @@ export const restoreUserWallets = async (
     is_deleted: true,
   });
 
-  const restoredWallets = await UserWalletRepository.findMany({ _id: { $in: ids } });
-  const restoredIds = new Set(restoredWallets.map((w) => (w as any)._id.toString()));
+  const restoredWallets = await UserWalletRepository.findMany({
+    _id: { $in: ids },
+  });
+  const restoredIds = new Set(
+    restoredWallets.map((w) => (w as any)._id.toString()),
+  );
   const notFoundIds = ids.filter((id) => !restoredIds.has(id));
 
-  await Promise.all(restoredWallets.map((w) => clearUserWalletCache(w.user.toString())));
+  await Promise.all(
+    restoredWallets.map((w) => clearUserWalletCache(w.user.toString())),
+  );
 
   return { count: result.modifiedCount, not_found_ids: notFoundIds };
 };
@@ -210,7 +254,10 @@ export const giveInitialCredits = async (
   const INITIAL_CREDITS = Number.parseInt(process.env.INITIAL_CREDITS || '100');
   const amount = credits || INITIAL_CREDITS;
 
-  const existingWallet = await UserWalletRepository.findOne({ user: user_id }, session);
+  const existingWallet = await UserWalletRepository.findOne(
+    { user: user_id },
+    session,
+  );
   if (!existingWallet) {
     await createUserWallet(
       {
@@ -230,7 +277,10 @@ export const giveInitialCredits = async (
   );
 
   if (!updatedWallet) {
-    const wallet = await UserWalletRepository.findOne({ user: user_id }, session);
+    const wallet = await UserWalletRepository.findOne(
+      { user: user_id },
+      session,
+    );
     if (wallet?.initial_credits_given) {
       throw new AppError(
         httpStatus.BAD_REQUEST,
@@ -257,10 +307,15 @@ export const giveInitialCredits = async (
       { session },
     );
   } catch (error) {
-    console.error('[Give Initial Credits] Failed to create transaction:', error);
+    console.error(
+      '[Give Initial Credits] Failed to create transaction:',
+      error,
+    );
   }
 
-  return (updatedWallet as any).toObject ? (updatedWallet as any).toObject() : updatedWallet;
+  return (updatedWallet as any).toObject
+    ? (updatedWallet as any).toObject()
+    : updatedWallet;
 };
 
 export const giveBonusCredits = async (
@@ -270,10 +325,16 @@ export const giveBonusCredits = async (
   email?: string,
 ): Promise<TUserWallet> => {
   if (credits <= 0) {
-    throw new AppError(httpStatus.BAD_REQUEST, 'Credits amount must be greater than 0');
+    throw new AppError(
+      httpStatus.BAD_REQUEST,
+      'Credits amount must be greater than 0',
+    );
   }
 
-  const existingWallet = await UserWalletRepository.findOne({ user: user_id }, session);
+  const existingWallet = await UserWalletRepository.findOne(
+    { user: user_id },
+    session,
+  );
   if (!existingWallet) {
     await createUserWallet(
       {
@@ -316,7 +377,9 @@ export const giveBonusCredits = async (
     console.error('[Give Bonus Credits] Failed to create transaction:', error);
   }
 
-  return (updatedWallet as any).toObject ? (updatedWallet as any).toObject() : updatedWallet;
+  return (updatedWallet as any).toObject
+    ? (updatedWallet as any).toObject()
+    : updatedWallet;
 };
 
 export const giveInitialPackage = async (
@@ -344,19 +407,30 @@ export const giveInitialPackage = async (
     );
   }
 
-  const packagePrices = await getPackagePricesByPackage(initialPackage._id.toString(), false);
+  const packagePrices = await getPackagePricesByPackage(
+    initialPackage._id.toString(),
+    false,
+  );
   const initialPrice = packagePrices.find((pp) => pp.is_initial === true);
 
   if (!initialPrice) {
-    throw new AppError(httpStatus.NOT_FOUND, 'No initial price found for the initial package.');
+    throw new AppError(
+      httpStatus.NOT_FOUND,
+      'No initial price found for the initial package.',
+    );
   }
 
-  const intervalData = await Interval.findById(initialPrice.interval).session(session || null).lean();
+  const intervalData = await Interval.findById(initialPrice.interval)
+    .session(session || null)
+    .lean();
   if (!intervalData) {
     throw new AppError(httpStatus.NOT_FOUND, 'Interval not found');
   }
 
-  const existingWallet = await UserWalletRepository.findOne({ user: user_id }, session);
+  const existingWallet = await UserWalletRepository.findOne(
+    { user: user_id },
+    session,
+  );
   if (!existingWallet) {
     await createUserWallet(
       {
@@ -395,7 +469,15 @@ export const assignPackage = async (
   },
   session?: mongoose.ClientSession,
 ): Promise<TUserWallet> => {
-  const { user_id, package_id, interval_id, increase_source, payment_transaction_id, email, is_initial } = data;
+  const {
+    user_id,
+    package_id,
+    interval_id,
+    increase_source,
+    payment_transaction_id,
+    email,
+    is_initial,
+  } = data;
 
   if (payment_transaction_id) {
     const existingLog = await CreditsTransaction.findOne({
@@ -407,7 +489,10 @@ export const assignPackage = async (
       .lean();
 
     if (existingLog) {
-      const wallet = await UserWalletRepository.findOne({ user: user_id }, session);
+      const wallet = await UserWalletRepository.findOne(
+        { user: user_id },
+        session,
+      );
       return wallet as TUserWallet;
     }
   }
@@ -421,15 +506,23 @@ export const assignPackage = async (
     .lean();
 
   if (!packagePrice) {
-    throw new AppError(httpStatus.NOT_FOUND, 'Package price not found or not active');
+    throw new AppError(
+      httpStatus.NOT_FOUND,
+      'Package price not found or not active',
+    );
   }
 
-  const intervalData = await Interval.findById(interval_id).session(session || null).lean();
+  const intervalData = await Interval.findById(interval_id)
+    .session(session || null)
+    .lean();
   if (!intervalData) {
     throw new AppError(httpStatus.NOT_FOUND, 'Interval not found');
   }
 
-  const existingWallet = await UserWalletRepository.findOne({ user: user_id }, session);
+  const existingWallet = await UserWalletRepository.findOne(
+    { user: user_id },
+    session,
+  );
   if (!existingWallet) {
     await createUserWallet(
       {
@@ -466,11 +559,14 @@ export const assignPackage = async (
   }
 
   const { Package: PackageModel } = await import('../package/package.model');
-  const targetPackage = await PackageModel.findById(package_id).session(session || null).lean();
+  const targetPackage = await PackageModel.findById(package_id)
+    .session(session || null)
+    .lean();
   let snapshotId = null;
 
   if (targetPackage) {
-    const { PackageHistory } = await import('../package-history/package-history.model');
+    const { PackageHistory } =
+      await import('../package-history/package-history.model');
     const history = await PackageHistory.findOne({
       package: package_id,
       version: (targetPackage as any).version || 1,
@@ -480,13 +576,16 @@ export const assignPackage = async (
       .lean();
     snapshotId = history
       ? history._id
-      : (await PackageHistory.findOne({ package: package_id })
-          .session(session || null)
-          .sort({ created_at: -1 })
-          .lean())?._id || package_id;
+      : (
+          await PackageHistory.findOne({ package: package_id })
+            .session(session || null)
+            .sort({ created_at: -1 })
+            .lean()
+        )?._id || package_id;
   }
 
-  const { createSubscription } = await import('../user-subscription/user-subscription.service');
+  const { createSubscription } =
+    await import('../user-subscription/user-subscription.service');
   await createSubscription(
     {
       user: new mongoose.Types.ObjectId(user_id),
@@ -542,7 +641,10 @@ export const assignPackage = async (
       );
     }
   } catch (error) {
-    console.error('[Assign Package] Failed to create package transaction:', error);
+    console.error(
+      '[Assign Package] Failed to create package transaction:',
+      error,
+    );
   }
 
   try {
@@ -574,7 +676,10 @@ export const assignPackage = async (
       );
     }
   } catch (error) {
-    console.error('[Assign Package] Failed to create credits transaction:', error);
+    console.error(
+      '[Assign Package] Failed to create credits transaction:',
+      error,
+    );
   }
 
   return (updatedWallet as any).toObject();
@@ -584,11 +689,11 @@ export const revokePackageCredits = async (
   payment_transaction_id: string,
   session?: mongoose.ClientSession,
 ): Promise<void> => {
-  const payment_transaction = await mongoose
+  const payment_transaction = (await mongoose
     .model('PaymentTransaction')
     .findById(payment_transaction_id)
     .session(session || null)
-    .lean() as any;
+    .lean()) as any;
 
   if (!payment_transaction) {
     throw new AppError(httpStatus.NOT_FOUND, 'Payment transaction not found');
@@ -599,16 +704,21 @@ export const revokePackageCredits = async (
     .lean();
 
   if (!package_price) {
-    throw new AppError(httpStatus.NOT_FOUND, 'Package price not found for this transaction');
+    throw new AppError(
+      httpStatus.NOT_FOUND,
+      'Package price not found for this transaction',
+    );
   }
 
   const credits_to_revoke = package_price.credits || 0;
 
-  await mongoose.model('UserWallet').findOneAndUpdate(
-    { user: payment_transaction.user },
-    { $inc: { credits: -credits_to_revoke } },
-    { session, new: true },
-  );
+  await mongoose
+    .model('UserWallet')
+    .findOneAndUpdate(
+      { user: payment_transaction.user },
+      { $inc: { credits: -credits_to_revoke } },
+      { session, new: true },
+    );
 
   await PackageTransaction.findOneAndUpdate(
     { payment_transaction: payment_transaction_id },

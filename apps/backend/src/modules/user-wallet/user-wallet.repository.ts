@@ -49,10 +49,10 @@ export const findOneAndUpdate = async (
   update: Record<string, unknown>,
   session?: mongoose.ClientSession,
 ): Promise<(TUserWallet & { _id: mongoose.Types.ObjectId }) | null> => {
-  return await UserWallet.findOneAndUpdate(filter, update, {
+  return (await UserWallet.findOneAndUpdate(filter, update, {
     new: true,
     runValidators: true,
-  }).session(session || null) as any;
+  }).session(session || null)) as any;
 };
 
 export const updateOne = async (
@@ -73,7 +73,10 @@ export const findPaginated = async (
   filter: Record<string, unknown> = {},
   groups?: { key: string; filter: Record<string, unknown> }[],
 ): Promise<any> => {
-  const q = new AppAggregationQuery<TUserWallet>(UserWallet, { ...query, ...filter });
+  const q = new AppAggregationQuery<TUserWallet>(UserWallet, {
+    ...query,
+    ...filter,
+  });
   q.populate([
     { path: 'package', justOne: true },
     { path: 'interval', justOne: true },
@@ -105,7 +108,11 @@ export const deleteMany = async (
 export const findOneAndRestore = async (
   filter: Record<string, unknown>,
 ): Promise<TUserWallet | null> => {
-  return await UserWallet.findOneAndUpdate(filter, { is_deleted: false }, { new: true }).lean();
+  return await UserWallet.findOneAndUpdate(
+    filter,
+    { is_deleted: false },
+    { new: true },
+  ).lean();
 };
 
 export const restoreMany = async (

@@ -69,22 +69,33 @@ describe('Payment Service — Business Logic', () => {
   // ------------------------------------------------------------------ //
   describe('updatePaymentTransactionStatus', () => {
     it('should throw 404 when transaction not found', async () => {
-      (PaymentTransactionRepository.findByIdWithSession as jest.Mock).mockResolvedValue(null);
+      (
+        PaymentTransactionRepository.findByIdWithSession as jest.Mock
+      ).mockResolvedValue(null);
 
       await expect(
         PaymentService.updatePaymentTransactionStatus('bad-id', 'success'),
-      ).rejects.toThrow(new AppError(httpStatus.NOT_FOUND, 'Payment transaction not found'));
+      ).rejects.toThrow(
+        new AppError(httpStatus.NOT_FOUND, 'Payment transaction not found'),
+      );
     });
 
     it('should return early when status is already the same', async () => {
       const mock_tx = { _id: ID1, status: 'pending' };
-      (PaymentTransactionRepository.findByIdWithSession as jest.Mock).mockResolvedValue(mock_tx);
+      (
+        PaymentTransactionRepository.findByIdWithSession as jest.Mock
+      ).mockResolvedValue(mock_tx);
       (PaymentStateMachine.validate as jest.Mock).mockReturnValue(undefined);
 
-      const result = await PaymentService.updatePaymentTransactionStatus('tx-1', 'pending');
+      const result = await PaymentService.updatePaymentTransactionStatus(
+        'tx-1',
+        'pending',
+      );
 
       expect(result).toEqual(mock_tx);
-      expect(PaymentTransactionRepository.updateByIdWithSession).not.toHaveBeenCalled();
+      expect(
+        PaymentTransactionRepository.updateByIdWithSession,
+      ).not.toHaveBeenCalled();
     });
 
     it('should set paid_at when transitioning to success', async () => {
@@ -100,33 +111,55 @@ describe('Payment Service — Business Logic', () => {
         email: null,
       };
       const updated_tx = { ...mock_tx, status: 'success', paid_at: new Date() };
-      (PaymentTransactionRepository.findByIdWithSession as jest.Mock).mockResolvedValue(mock_tx);
+      (
+        PaymentTransactionRepository.findByIdWithSession as jest.Mock
+      ).mockResolvedValue(mock_tx);
       (PaymentStateMachine.validate as jest.Mock).mockReturnValue(undefined);
-      (PaymentTransactionRepository.updateByIdWithSession as jest.Mock).mockResolvedValue(updated_tx);
+      (
+        PaymentTransactionRepository.updateByIdWithSession as jest.Mock
+      ).mockResolvedValue(updated_tx);
       (PaymentTransactionRepository.createAuditLog as jest.Mock) = jest.fn();
 
       await PaymentService.updatePaymentTransactionStatus('tx-1', 'success');
 
-      expect(PaymentTransactionRepository.updateByIdWithSession).toHaveBeenCalledWith(
+      expect(
+        PaymentTransactionRepository.updateByIdWithSession,
+      ).toHaveBeenCalledWith(
         'tx-1',
-        expect.objectContaining({ status: 'success', paid_at: expect.any(Date) }),
+        expect.objectContaining({
+          status: 'success',
+          paid_at: expect.any(Date),
+        }),
         null,
       );
     });
 
     it('should set failed_at when transitioning to failed', async () => {
       const mock_tx = { _id: ID1, status: 'pending', email: null };
-      const updated_tx = { ...mock_tx, status: 'failed', failed_at: new Date() };
-      (PaymentTransactionRepository.findByIdWithSession as jest.Mock).mockResolvedValue(mock_tx);
+      const updated_tx = {
+        ...mock_tx,
+        status: 'failed',
+        failed_at: new Date(),
+      };
+      (
+        PaymentTransactionRepository.findByIdWithSession as jest.Mock
+      ).mockResolvedValue(mock_tx);
       (PaymentStateMachine.validate as jest.Mock).mockReturnValue(undefined);
-      (PaymentTransactionRepository.updateByIdWithSession as jest.Mock).mockResolvedValue(updated_tx);
+      (
+        PaymentTransactionRepository.updateByIdWithSession as jest.Mock
+      ).mockResolvedValue(updated_tx);
       (PaymentTransactionRepository.createAuditLog as jest.Mock) = jest.fn();
 
       await PaymentService.updatePaymentTransactionStatus('tx-1', 'failed');
 
-      expect(PaymentTransactionRepository.updateByIdWithSession).toHaveBeenCalledWith(
+      expect(
+        PaymentTransactionRepository.updateByIdWithSession,
+      ).toHaveBeenCalledWith(
         'tx-1',
-        expect.objectContaining({ status: 'failed', failed_at: expect.any(Date) }),
+        expect.objectContaining({
+          status: 'failed',
+          failed_at: expect.any(Date),
+        }),
         null,
       );
     });
@@ -144,20 +177,43 @@ describe('Payment Service — Business Logic', () => {
       currency: 'USD' as const,
     };
 
-    const mock_payment_method = { _id: ID1, name: 'stripe', is_active: true, currencies: ['USD'], is_test: false };
+    const mock_payment_method = {
+      _id: ID1,
+      name: 'stripe',
+      is_active: true,
+      currencies: ['USD'],
+      is_test: false,
+    };
     const mock_package = { _id: ID2, name: 'Starter', is_active: true };
-    const mock_interval = { _id: ID3, name: 'Monthly', is_active: true, duration: 30 };
+    const mock_interval = {
+      _id: ID3,
+      name: 'Monthly',
+      is_active: true,
+      duration: 30,
+    };
     const mock_package_price = { _id: ID1, price: 99, credits: 500 };
     const mock_wallet = { _id: ID1, user: ID1, email: 'test@test.com' };
 
     beforeEach(() => {
-      (PaymentMethod.findById as jest.Mock).mockReturnValue(mock_chain(mock_payment_method));
+      (PaymentMethod.findById as jest.Mock).mockReturnValue(
+        mock_chain(mock_payment_method),
+      );
       (Package.findById as jest.Mock).mockReturnValue(mock_chain(mock_package));
-      (Interval.findById as jest.Mock).mockReturnValue(mock_chain(mock_interval));
-      (PackagePrice.findOne as jest.Mock).mockReturnValue(mock_chain(mock_package_price));
-      (UserWallet.findOne as jest.Mock).mockReturnValue(mock_chain(mock_wallet));
-      (PaymentTransactionRepository.create as jest.Mock).mockResolvedValue([{ _id: 'tx-new' }]);
-      (PaymentTransactionRepository.updateByIdWithSession as jest.Mock).mockResolvedValue(undefined);
+      (Interval.findById as jest.Mock).mockReturnValue(
+        mock_chain(mock_interval),
+      );
+      (PackagePrice.findOne as jest.Mock).mockReturnValue(
+        mock_chain(mock_package_price),
+      );
+      (UserWallet.findOne as jest.Mock).mockReturnValue(
+        mock_chain(mock_wallet),
+      );
+      (PaymentTransactionRepository.create as jest.Mock).mockResolvedValue([
+        { _id: 'tx-new' },
+      ]);
+      (
+        PaymentTransactionRepository.updateByIdWithSession as jest.Mock
+      ).mockResolvedValue(undefined);
 
       const mock_gateway = {
         initiatePayment: jest.fn().mockResolvedValue({
@@ -173,7 +229,9 @@ describe('Payment Service — Business Logic', () => {
         mock_chain({ ...mock_payment_method, is_active: false }),
       );
 
-      await expect(PaymentService.initiatePayment(base_options)).rejects.toThrow(
+      await expect(
+        PaymentService.initiatePayment(base_options),
+      ).rejects.toThrow(
         new AppError(httpStatus.BAD_REQUEST, 'Payment method not available'),
       );
     });
@@ -183,15 +241,22 @@ describe('Payment Service — Business Logic', () => {
         mock_chain({ ...mock_payment_method, currencies: ['BDT'] }),
       );
 
-      await expect(PaymentService.initiatePayment(base_options)).rejects.toThrow(
-        new AppError(httpStatus.BAD_REQUEST, 'Payment method stripe does not support USD'),
+      await expect(
+        PaymentService.initiatePayment(base_options),
+      ).rejects.toThrow(
+        new AppError(
+          httpStatus.BAD_REQUEST,
+          'Payment method stripe does not support USD',
+        ),
       );
     });
 
     it('should throw 404 if package not found or inactive', async () => {
       (Package.findById as jest.Mock).mockReturnValue(mock_chain(null));
 
-      await expect(PaymentService.initiatePayment(base_options)).rejects.toThrow(
+      await expect(
+        PaymentService.initiatePayment(base_options),
+      ).rejects.toThrow(
         new AppError(httpStatus.NOT_FOUND, 'Package not found or inactive'),
       );
     });
@@ -199,15 +264,22 @@ describe('Payment Service — Business Logic', () => {
     it('should throw BAD_REQUEST if interval not found or inactive', async () => {
       (Interval.findById as jest.Mock).mockReturnValue(mock_chain(null));
 
-      await expect(PaymentService.initiatePayment(base_options)).rejects.toThrow(
-        new AppError(httpStatus.BAD_REQUEST, 'Interval not found or not active'),
+      await expect(
+        PaymentService.initiatePayment(base_options),
+      ).rejects.toThrow(
+        new AppError(
+          httpStatus.BAD_REQUEST,
+          'Interval not found or not active',
+        ),
       );
     });
 
     it('should throw BAD_REQUEST if package-price not found', async () => {
       (PackagePrice.findOne as jest.Mock).mockReturnValue(mock_chain(null));
 
-      await expect(PaymentService.initiatePayment(base_options)).rejects.toThrow(
+      await expect(
+        PaymentService.initiatePayment(base_options),
+      ).rejects.toThrow(
         new AppError(
           httpStatus.BAD_REQUEST,
           'Package-price not found or not active for this package and interval combination',
@@ -220,7 +292,11 @@ describe('Payment Service — Business Logic', () => {
 
       expect(PaymentTransactionRepository.create).toHaveBeenCalledWith(
         expect.arrayContaining([
-          expect.objectContaining({ status: 'pending', currency: 'USD', amount: 99 }),
+          expect.objectContaining({
+            status: 'pending',
+            currency: 'USD',
+            amount: 99,
+          }),
         ]),
         expect.objectContaining({ session: undefined }),
       );

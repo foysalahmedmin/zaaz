@@ -74,5 +74,3 @@ router.post(
 const PackageHistoryRoutes = router;
 
 export default PackageHistoryRoutes;
-
-

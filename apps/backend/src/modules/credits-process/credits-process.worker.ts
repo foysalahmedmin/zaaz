@@ -297,6 +297,3 @@ const getFeatureUsageInfo = async (
     };
   });
 };
-
-
-

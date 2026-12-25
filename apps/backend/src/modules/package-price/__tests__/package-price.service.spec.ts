@@ -61,7 +61,9 @@ describe('PackagePrice Service Unit Tests', () => {
 
       (Interval.findById as jest.Mock).mockReturnValue({
         session: jest.fn().mockReturnValue({
-          lean: jest.fn().mockResolvedValue({ _id: 'interval-1', is_active: true }),
+          lean: jest
+            .fn()
+            .mockResolvedValue({ _id: 'interval-1', is_active: true }),
         }),
       });
       (Package.findById as jest.Mock).mockReturnValue({
@@ -86,11 +88,18 @@ describe('PackagePrice Service Unit Tests', () => {
         is_active: true,
       } as any;
       (Interval.findById as jest.Mock).mockReturnValue({
-        session: jest.fn().mockReturnValue({ lean: jest.fn().mockResolvedValue(null) }),
+        session: jest
+          .fn()
+          .mockReturnValue({ lean: jest.fn().mockResolvedValue(null) }),
       });
 
-      await expect(PackagePriceService.createPackagePrice(payload)).rejects.toThrow(
-        new AppError(httpStatus.BAD_REQUEST, 'Interval not found or is not active'),
+      await expect(
+        PackagePriceService.createPackagePrice(payload),
+      ).rejects.toThrow(
+        new AppError(
+          httpStatus.BAD_REQUEST,
+          'Interval not found or is not active',
+        ),
       );
     });
 
@@ -105,7 +114,9 @@ describe('PackagePrice Service Unit Tests', () => {
       } as any;
       (Interval.findById as jest.Mock).mockReturnValue({
         session: jest.fn().mockReturnValue({
-          lean: jest.fn().mockResolvedValue({ _id: 'interval-1', is_active: true }),
+          lean: jest
+            .fn()
+            .mockResolvedValue({ _id: 'interval-1', is_active: true }),
         }),
       });
       (Package.findById as jest.Mock).mockReturnValue({
@@ -113,26 +124,42 @@ describe('PackagePrice Service Unit Tests', () => {
           lean: jest.fn().mockResolvedValue({ _id: 'pkg-1', is_active: true }),
         }),
       });
-      (PackagePriceRepository.findOne as jest.Mock).mockResolvedValue({ _id: 'pp-existing' });
+      (PackagePriceRepository.findOne as jest.Mock).mockResolvedValue({
+        _id: 'pp-existing',
+      });
 
-      await expect(PackagePriceService.createPackagePrice(payload)).rejects.toThrow(
-        new AppError(httpStatus.BAD_REQUEST, 'Package-price combination already exists'),
+      await expect(
+        PackagePriceService.createPackagePrice(payload),
+      ).rejects.toThrow(
+        new AppError(
+          httpStatus.BAD_REQUEST,
+          'Package-price combination already exists',
+        ),
       );
     });
   });
 
   describe('deletePackagePrice', () => {
     it('should soft delete if exists', async () => {
-      (PackagePriceRepository.findById as jest.Mock).mockResolvedValue({ _id: 'pp-1' });
-      (PackagePriceRepository.softDeleteById as jest.Mock).mockResolvedValue(undefined);
+      (PackagePriceRepository.findById as jest.Mock).mockResolvedValue({
+        _id: 'pp-1',
+      });
+      (PackagePriceRepository.softDeleteById as jest.Mock).mockResolvedValue(
+        undefined,
+      );
 
       await PackagePriceService.deletePackagePrice('pp-1');
-      expect(PackagePriceRepository.softDeleteById).toHaveBeenCalledWith('pp-1', undefined);
+      expect(PackagePriceRepository.softDeleteById).toHaveBeenCalledWith(
+        'pp-1',
+        undefined,
+      );
     });
 
     it('should throw 404 if not found', async () => {
       (PackagePriceRepository.findById as jest.Mock).mockResolvedValue(null);
-      await expect(PackagePriceService.deletePackagePrice('bad-id')).rejects.toThrow(
+      await expect(
+        PackagePriceService.deletePackagePrice('bad-id'),
+      ).rejects.toThrow(
         new AppError(httpStatus.NOT_FOUND, 'Package-price not found'),
       );
     });
@@ -141,11 +168,17 @@ describe('PackagePrice Service Unit Tests', () => {
   describe('getPackagePricesByPackage', () => {
     it('should return package prices for a package', async () => {
       const mock = [{ _id: 'pp-1', is_initial: true }];
-      (PackagePriceRepository.findByPackage as jest.Mock).mockResolvedValue(mock);
+      (PackagePriceRepository.findByPackage as jest.Mock).mockResolvedValue(
+        mock,
+      );
 
-      const result = await PackagePriceService.getPackagePricesByPackage('pkg-1');
+      const result =
+        await PackagePriceService.getPackagePricesByPackage('pkg-1');
       expect(result).toEqual(mock);
-      expect(PackagePriceRepository.findByPackage).toHaveBeenCalledWith('pkg-1', false);
+      expect(PackagePriceRepository.findByPackage).toHaveBeenCalledWith(
+        'pkg-1',
+        false,
+      );
     });
   });
 });

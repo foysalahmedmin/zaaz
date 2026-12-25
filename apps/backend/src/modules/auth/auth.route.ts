@@ -112,5 +112,3 @@ router.post(
 const AuthRoutes = router;
 
 export default AuthRoutes;
-
-

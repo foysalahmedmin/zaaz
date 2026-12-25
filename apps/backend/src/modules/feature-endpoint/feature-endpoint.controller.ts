@@ -98,18 +98,16 @@ export const deleteFeatureEndpoint = catchAsync(async (req, res) => {
   });
 });
 
-export const deleteFeatureEndpointPermanent = catchAsync(
-  async (req, res) => {
-    const { id } = req.params;
-    await FeatureEndpointServices.deleteFeatureEndpointPermanent(id);
-    responseFormatter(res, {
-      status: httpStatus.OK,
-      success: true,
-      message: 'Feature endpoint permanently deleted successfully',
-      data: null,
-    });
-  },
-);
+export const deleteFeatureEndpointPermanent = catchAsync(async (req, res) => {
+  const { id } = req.params;
+  await FeatureEndpointServices.deleteFeatureEndpointPermanent(id);
+  responseFormatter(res, {
+    status: httpStatus.OK,
+    success: true,
+    message: 'Feature endpoint permanently deleted successfully',
+    data: null,
+  });
+});
 
 export const deleteFeatureEndpoints = catchAsync(async (req, res) => {
   const { ids } = req.body;
@@ -161,6 +159,3 @@ export const restoreFeatureEndpoints = catchAsync(async (req, res) => {
     },
   });
 });
-
-
-

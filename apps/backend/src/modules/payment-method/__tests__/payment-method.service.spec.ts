@@ -24,14 +24,21 @@ describe('PaymentMethod Service Unit Tests', () => {
     it('should throw 404 if payment method does not exist', async () => {
       (PaymentMethodRepository.findById as jest.Mock).mockResolvedValue(null);
 
-      await expect(PaymentMethodService.getPaymentMethod('non-existent'))
-        .rejects.toThrow(new AppError(httpStatus.NOT_FOUND, 'Payment method not found'));
+      await expect(
+        PaymentMethodService.getPaymentMethod('non-existent'),
+      ).rejects.toThrow(
+        new AppError(httpStatus.NOT_FOUND, 'Payment method not found'),
+      );
     });
   });
 
   describe('createPaymentMethod', () => {
     it('should create and return a payment method', async () => {
-      const mockData = { name: 'PayPal', value: 'paypal', currencies: ['USD'] } as any;
+      const mockData = {
+        name: 'PayPal',
+        value: 'paypal',
+        currencies: ['USD'],
+      } as any;
       (PaymentMethodRepository.create as jest.Mock).mockResolvedValue(mockData);
 
       const result = await PaymentMethodService.createPaymentMethod(mockData);

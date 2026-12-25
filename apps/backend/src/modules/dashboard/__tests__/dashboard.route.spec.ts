@@ -28,7 +28,9 @@ describe('Dashboard Route Integration Tests', () => {
           credits: { type: 'up', percentage: 15 },
         },
       };
-      (DashboardService.getDashboardStatistics as jest.Mock).mockResolvedValue(mock);
+      (DashboardService.getDashboardStatistics as jest.Mock).mockResolvedValue(
+        mock,
+      );
 
       const res = await request(app).get('/api/dashboard/statistics');
       expect(res.status).toBe(httpStatus.OK);

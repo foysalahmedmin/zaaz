@@ -100,5 +100,3 @@ export const featuresOperationValidationSchema = z.object({
     ids: z.array(idSchema).nonempty('At least one feature ID is required'),
   }),
 });
-
-

@@ -89,5 +89,3 @@ export const assignPackageValidationSchema = z.object({
     email: z.string().email('Invalid email format').optional(),
   }),
 });
-
-

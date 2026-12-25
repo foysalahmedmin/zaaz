@@ -52,5 +52,3 @@ router.post('/:id/restore', AiModelController.restoreAiModel);
 router.delete('/:id', AiModelController.deleteAiModel);
 
 export const AiModelRoutes = router;
-
-

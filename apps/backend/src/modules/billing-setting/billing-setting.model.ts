@@ -90,5 +90,3 @@ export const BillingSetting = mongoose.model<
   TBillingSettingDocument,
   TBillingSettingModel
 >('BillingSetting', billingSettingSchema);
-
-

@@ -55,5 +55,3 @@ router.delete(
 );
 
 export const PackageFeatureConfigRoutes = router;
-
-

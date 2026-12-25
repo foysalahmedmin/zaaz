@@ -23,5 +23,3 @@ export interface TFeatureDocument extends TFeature, Document {
 export type TFeatureModel = Model<TFeatureDocument> & {
   isFeatureExist(_id: string): Promise<TFeatureDocument | null>;
 };
-
-

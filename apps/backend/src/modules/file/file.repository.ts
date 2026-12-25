@@ -62,13 +62,16 @@ export const findPaginated = async (
   data: TFile[];
   meta: { total: number; page: number; limit: number };
 }> => {
-  const fileQuery = new AppQueryAggregation(File, { ...query, ...filterOverride })
+  const fileQuery = new AppQueryAggregation(File, {
+    ...query,
+    ...filterOverride,
+  })
     .populate([{ path: 'author', select: '_id name email image' }])
     .search(['filename', 'originalname', 'name', 'description'])
     .filter()
     .sort()
     .paginate()
-    .fields()
+    .fields();
 
   return await fileQuery.execute([
     { key: 'active', filter: { status: 'active' } },

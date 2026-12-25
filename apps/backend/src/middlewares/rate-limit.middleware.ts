@@ -1,8 +1,5 @@
 import { NextFunction, Request, Response } from 'express';
-import {
-  RateLimiterMemory,
-  RateLimiterRedis,
-} from 'rate-limiter-flexible';
+import { RateLimiterMemory, RateLimiterRedis } from 'rate-limiter-flexible';
 import config from '../config/env';
 import { cacheClient } from '../config/redis';
 
@@ -109,5 +106,3 @@ export const createCustomRateLimiter = (options: {
     options.message || 'Too many requests, please try again later.',
   );
 };
-
-

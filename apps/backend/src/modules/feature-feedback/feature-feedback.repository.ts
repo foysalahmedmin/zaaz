@@ -5,7 +5,9 @@ import mongoose from 'mongoose';
 
 export { FeatureFeedback };
 
-export const create = async (data: TFeatureFeedback): Promise<TFeatureFeedback> => {
+export const create = async (
+  data: TFeatureFeedback,
+): Promise<TFeatureFeedback> => {
   const result = await FeatureFeedback.create(data);
   return result.toObject();
 };
@@ -50,10 +52,7 @@ export const softDeleteById = async (
 };
 
 export const softDeleteMany = async (ids: string[]): Promise<void> => {
-  await FeatureFeedback.updateMany(
-    { _id: { $in: ids } },
-    { is_deleted: true },
-  );
+  await FeatureFeedback.updateMany({ _id: { $in: ids } }, { is_deleted: true });
 };
 
 export const updateManyStatus = async (

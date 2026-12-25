@@ -81,5 +81,3 @@ export const FeatureFeedback = mongoose.model<
   TFeatureFeedbackDocument,
   TFeatureFeedbackModel
 >('FeatureFeedback', featureFeedbackSchema);
-
-

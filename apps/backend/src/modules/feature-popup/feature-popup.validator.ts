@@ -28,7 +28,11 @@ const featurePopupActionPositionEnum = z.enum(['header', 'footer', 'content']);
 const featurePopupSizeEnum = z.enum(['sm', 'md', 'lg', 'xl', 'full']);
 
 const actionSchema = z.object({
-  name: z.string().trim().min(2, 'Action name must be at least 2 characters').max(100, 'Action name cannot exceed 100 characters'),
+  name: z
+    .string()
+    .trim()
+    .min(2, 'Action name must be at least 2 characters')
+    .max(100, 'Action name cannot exceed 100 characters'),
   path: z.string().trim().optional(),
   type: featurePopupActionTypeEnum.default('link'),
   variant: featurePopupActionVariantEnum.optional().default('default'),
@@ -37,47 +41,42 @@ const actionSchema = z.object({
 });
 
 // Helper to parse actions from string (FormData) or array
-const parseActions = z.preprocess(
-  (val) => {
-    if (typeof val === 'string') {
-      try {
-        return JSON.parse(val);
-      } catch {
-        return [];
-      }
+const parseActions = z.preprocess((val) => {
+  if (typeof val === 'string') {
+    try {
+      return JSON.parse(val);
+    } catch {
+      return [];
     }
-    return val;
-  },
-  z.array(actionSchema).optional().default([]),
-);
+  }
+  return val;
+}, z.array(actionSchema).optional().default([]));
 
 // Helper to convert string boolean to boolean (for FormData)
-const parseBoolean = z.preprocess(
-  (val) => {
-    if (typeof val === 'string') {
-      return val === 'true' || val === '1';
-    }
-    return val;
-  },
-  z.boolean().optional(),
-);
+const parseBoolean = z.preprocess((val) => {
+  if (typeof val === 'string') {
+    return val === 'true' || val === '1';
+  }
+  return val;
+}, z.boolean().optional());
 
 // Helper to convert string number to number (for FormData)
-const parseNumber = z.preprocess(
-  (val) => {
-    if (typeof val === 'string') {
-      const parsed = Number(val);
-      return isNaN(parsed) ? val : parsed;
-    }
-    return val;
-  },
-  z.number().optional(),
-);
+const parseNumber = z.preprocess((val) => {
+  if (typeof val === 'string') {
+    const parsed = Number(val);
+    return isNaN(parsed) ? val : parsed;
+  }
+  return val;
+}, z.number().optional());
 
 export const createFeaturePopupValidationSchema = z.object({
   body: z.object({
     feature: idSchema,
-    name: z.string().trim().min(2, 'Name must be at least 2 characters').max(100, 'Name cannot exceed 100 characters'),
+    name: z
+      .string()
+      .trim()
+      .min(2, 'Name must be at least 2 characters')
+      .max(100, 'Name cannot exceed 100 characters'),
     value: z
       .string()
       .trim()
@@ -95,28 +94,22 @@ export const createFeaturePopupValidationSchema = z.object({
     priority: parseNumber.default(0),
     size: featurePopupSizeEnum.optional().default('md'),
     delay: z
-      .preprocess(
-        (val) => {
-          if (typeof val === 'string') {
-            const parsed = Number(val);
-            return isNaN(parsed) ? val : parsed;
-          }
-          return val;
-        },
-        z.number().int().min(0).optional(),
-      )
+      .preprocess((val) => {
+        if (typeof val === 'string') {
+          const parsed = Number(val);
+          return isNaN(parsed) ? val : parsed;
+        }
+        return val;
+      }, z.number().int().min(0).optional())
       .default(0),
     duration: z
-      .preprocess(
-        (val) => {
-          if (typeof val === 'string') {
-            const parsed = Number(val);
-            return isNaN(parsed) ? val : parsed;
-          }
-          return val;
-        },
-        z.number().int().min(0).optional(),
-      )
+      .preprocess((val) => {
+        if (typeof val === 'string') {
+          const parsed = Number(val);
+          return isNaN(parsed) ? val : parsed;
+        }
+        return val;
+      }, z.number().int().min(0).optional())
       .default(0),
     is_active: parseBoolean.default(true),
   }),
@@ -152,28 +145,22 @@ export const updateFeaturePopupValidationSchema = z.object({
     priority: parseNumber,
     size: featurePopupSizeEnum.optional(),
     delay: z
-      .preprocess(
-        (val) => {
-          if (typeof val === 'string') {
-            const parsed = Number(val);
-            return isNaN(parsed) ? val : parsed;
-          }
-          return val;
-        },
-        z.number().int().min(0).optional(),
-      )
+      .preprocess((val) => {
+        if (typeof val === 'string') {
+          const parsed = Number(val);
+          return isNaN(parsed) ? val : parsed;
+        }
+        return val;
+      }, z.number().int().min(0).optional())
       .optional(),
     duration: z
-      .preprocess(
-        (val) => {
-          if (typeof val === 'string') {
-            const parsed = Number(val);
-            return isNaN(parsed) ? val : parsed;
-          }
-          return val;
-        },
-        z.number().int().min(0).optional(),
-      )
+      .preprocess((val) => {
+        if (typeof val === 'string') {
+          const parsed = Number(val);
+          return isNaN(parsed) ? val : parsed;
+        }
+        return val;
+      }, z.number().int().min(0).optional())
       .optional(),
     is_active: parseBoolean,
   }),
@@ -187,9 +174,8 @@ export const featurePopupOperationValidationSchema = z.object({
 
 export const featurePopupsOperationValidationSchema = z.object({
   body: z.object({
-    ids: z.array(idSchema).nonempty('At least one feature popup ID is required'),
+    ids: z
+      .array(idSchema)
+      .nonempty('At least one feature popup ID is required'),
   }),
 });
-
-
-

@@ -30,5 +30,3 @@ export const creditsProfitHistoriesOperationValidationSchema = z.object({
       .nonempty('At least one credits profit history ID is required'),
   }),
 });
-
-

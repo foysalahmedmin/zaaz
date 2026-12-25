@@ -28,7 +28,11 @@ export const createIntervalValidationSchema = z.object({
 export const updateIntervalValidationSchema = z.object({
   params: z.object({ id: idSchema }),
   body: z.object({
-    name: z.string().trim().min(2, 'Name must be at least 2 characters').optional(),
+    name: z
+      .string()
+      .trim()
+      .min(2, 'Name must be at least 2 characters')
+      .optional(),
     description: z
       .string()
       .trim()

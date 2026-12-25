@@ -12,8 +12,14 @@ import { createFeatureUsageLogValidationSchema } from './feature-usage-log.valid
 export const createFeatureUsageLogFromServer = async (
   payload: TFeatureUsageLogFromServer,
 ): Promise<TFeatureUsageLog> => {
-  const { feature_endpoint_id, feature_endpoint_value, user_id, user_email, status, ...rest } =
-    payload;
+  const {
+    feature_endpoint_id,
+    feature_endpoint_value,
+    user_id,
+    user_email,
+    status,
+    ...rest
+  } = payload;
 
   let featureEndpoint;
   try {
@@ -33,8 +39,11 @@ export const createFeatureUsageLogFromServer = async (
     status,
   };
 
-  const parsedData = createFeatureUsageLogValidationSchema.shape.body.parse(data);
-  return await FeatureUsageLogRepository.create(parsedData as unknown as Partial<TFeatureUsageLog>);
+  const parsedData =
+    createFeatureUsageLogValidationSchema.shape.body.parse(data);
+  return await FeatureUsageLogRepository.create(
+    parsedData as unknown as Partial<TFeatureUsageLog>,
+  );
 };
 
 export const createFeatureUsageLog = async (
@@ -73,7 +82,9 @@ export const getFeatureUsageLogs = async (
   return result;
 };
 
-export const getFeatureUsageLog = async (id: string): Promise<TFeatureUsageLog> => {
+export const getFeatureUsageLog = async (
+  id: string,
+): Promise<TFeatureUsageLog> => {
   const result = await FeatureUsageLogRepository.findById(id);
   if (!result) {
     throw new AppError(httpStatus.NOT_FOUND, 'Feature usage log not found');
@@ -89,7 +100,9 @@ export const deleteFeatureUsageLog = async (id: string): Promise<void> => {
   await FeatureUsageLogRepository.softDeleteById(id);
 };
 
-export const deleteFeatureUsageLogPermanent = async (id: string): Promise<void> => {
+export const deleteFeatureUsageLogPermanent = async (
+  id: string,
+): Promise<void> => {
   const log = await FeatureUsageLogRepository.findByIdRaw(id, true);
   if (!log) {
     throw new AppError(httpStatus.NOT_FOUND, 'Feature usage log not found');
@@ -103,7 +116,10 @@ export const deleteFeatureUsageLogs = async (
   const logs = await FeatureUsageLogRepository.findMany({ _id: { $in: ids } });
   const foundIds = logs.map((log) => (log as any)._id.toString());
   const notFoundIds = ids.filter((id) => !foundIds.includes(id));
-  await FeatureUsageLogRepository.updateMany({ _id: { $in: foundIds } }, { is_deleted: true });
+  await FeatureUsageLogRepository.updateMany(
+    { _id: { $in: foundIds } },
+    { is_deleted: true },
+  );
   return { count: foundIds.length, not_found_ids: notFoundIds };
 };
 
@@ -113,6 +129,8 @@ export const deleteFeatureUsageLogsPermanent = async (
   const logs = await FeatureUsageLogRepository.findMany({ _id: { $in: ids } });
   const foundIds = logs.map((log) => (log as any)._id.toString());
   const notFoundIds = ids.filter((id) => !foundIds.includes(id));
-  await FeatureUsageLogRepository.permanentDeleteMany({ _id: { $in: foundIds } });
+  await FeatureUsageLogRepository.permanentDeleteMany({
+    _id: { $in: foundIds },
+  });
   return { count: foundIds.length, not_found_ids: notFoundIds };
 };

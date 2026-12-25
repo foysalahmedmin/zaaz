@@ -44,5 +44,3 @@ export const FeatureFeedbackValidation = {
   bulkOperationValidationSchema,
   bulkUpdateStatusValidationSchema,
 };
-
-

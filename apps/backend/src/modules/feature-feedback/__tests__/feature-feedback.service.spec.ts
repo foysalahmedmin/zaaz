@@ -5,7 +5,11 @@ import AppError from '../../../builder/app-error';
 
 jest.mock('../feature-feedback.repository');
 jest.mock('../../feature/feature.model', () => ({
-  Feature: { findById: jest.fn().mockReturnValue({ lean: jest.fn().mockResolvedValue({ name: 'Test Feature' }) }) },
+  Feature: {
+    findById: jest.fn().mockReturnValue({
+      lean: jest.fn().mockResolvedValue({ name: 'Test Feature' }),
+    }),
+  },
 }));
 jest.mock('../../notification/notification.service', () => ({
   notifyAdmins: jest.fn(),
@@ -30,7 +34,8 @@ describe('FeatureFeedback Service Unit Tests', () => {
       const mock = { _id: 'feedback-1', ...payload };
       (FeatureFeedbackRepository.create as jest.Mock).mockResolvedValue(mock);
 
-      const result = await FeatureFeedbackService.createFeatureFeedback(payload);
+      const result =
+        await FeatureFeedbackService.createFeatureFeedback(payload);
 
       expect(result).toEqual(mock);
       expect(FeatureFeedbackRepository.create).toHaveBeenCalledWith(payload);
@@ -40,37 +45,56 @@ describe('FeatureFeedback Service Unit Tests', () => {
   describe('updateFeatureFeedback', () => {
     it('should update feedback if it exists', async () => {
       const updated = { _id: 'feedback-1', status: 'reviewed' };
-      (FeatureFeedbackRepository.updateById as jest.Mock).mockResolvedValue(updated);
+      (FeatureFeedbackRepository.updateById as jest.Mock).mockResolvedValue(
+        updated,
+      );
 
-      const result = await FeatureFeedbackService.updateFeatureFeedback('feedback-1', { status: 'reviewed' } as any);
+      const result = await FeatureFeedbackService.updateFeatureFeedback(
+        'feedback-1',
+        { status: 'reviewed' } as any,
+      );
 
       expect(result).toEqual(updated);
     });
 
     it('should throw 404 if not found', async () => {
-      (FeatureFeedbackRepository.updateById as jest.Mock).mockResolvedValue(null);
+      (FeatureFeedbackRepository.updateById as jest.Mock).mockResolvedValue(
+        null,
+      );
 
-      await expect(FeatureFeedbackService.updateFeatureFeedback('bad-id', {} as any))
-        .rejects.toThrow(new AppError(httpStatus.NOT_FOUND, 'Feedback not found'));
+      await expect(
+        FeatureFeedbackService.updateFeatureFeedback('bad-id', {} as any),
+      ).rejects.toThrow(
+        new AppError(httpStatus.NOT_FOUND, 'Feedback not found'),
+      );
     });
   });
 
   describe('deleteFeatureFeedback', () => {
     it('should soft delete if exists', async () => {
       const existing = { _id: 'feedback-1' };
-      (FeatureFeedbackRepository.findById as jest.Mock).mockResolvedValue(existing);
-      (FeatureFeedbackRepository.softDeleteById as jest.Mock).mockResolvedValue(undefined);
+      (FeatureFeedbackRepository.findById as jest.Mock).mockResolvedValue(
+        existing,
+      );
+      (FeatureFeedbackRepository.softDeleteById as jest.Mock).mockResolvedValue(
+        undefined,
+      );
 
       await FeatureFeedbackService.deleteFeatureFeedback('feedback-1');
 
-      expect(FeatureFeedbackRepository.softDeleteById).toHaveBeenCalledWith('feedback-1');
+      expect(FeatureFeedbackRepository.softDeleteById).toHaveBeenCalledWith(
+        'feedback-1',
+      );
     });
 
     it('should throw 404 if not found', async () => {
       (FeatureFeedbackRepository.findById as jest.Mock).mockResolvedValue(null);
 
-      await expect(FeatureFeedbackService.deleteFeatureFeedback('bad-id'))
-        .rejects.toThrow(new AppError(httpStatus.NOT_FOUND, 'Feedback not found'));
+      await expect(
+        FeatureFeedbackService.deleteFeatureFeedback('bad-id'),
+      ).rejects.toThrow(
+        new AppError(httpStatus.NOT_FOUND, 'Feedback not found'),
+      );
     });
   });
 });

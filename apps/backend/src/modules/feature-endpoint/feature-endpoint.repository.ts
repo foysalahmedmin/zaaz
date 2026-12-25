@@ -5,7 +5,9 @@ import mongoose from 'mongoose';
 
 export { FeatureEndpoint };
 
-export const create = async (data: TFeatureEndpoint): Promise<TFeatureEndpoint> => {
+export const create = async (
+  data: TFeatureEndpoint,
+): Promise<TFeatureEndpoint> => {
   const result = await FeatureEndpoint.create(data);
   return result.toObject();
 };
@@ -84,7 +86,9 @@ export const softDeleteById = async (
 export const permanentDeleteById = async (
   id: string | mongoose.Types.ObjectId,
 ): Promise<void> => {
-  await FeatureEndpoint.findByIdAndDelete(id).setOptions({ bypassDeleted: true });
+  await FeatureEndpoint.findByIdAndDelete(id).setOptions({
+    bypassDeleted: true,
+  });
 };
 
 export const softDeleteMany = async (ids: string[]): Promise<void> => {

@@ -19,7 +19,9 @@ export const getSelfPaymentTransactions = catchAsync(async (req, res) => {
 });
 
 export const getPaymentTransactions = catchAsync(async (req, res) => {
-  const result = await PaymentTransactionServices.getPaymentTransactions(req.query);
+  const result = await PaymentTransactionServices.getPaymentTransactions(
+    req.query,
+  );
   responseFormatter(res, {
     status: httpStatus.OK,
     success: true,
@@ -42,7 +44,8 @@ export const getPaymentTransaction = catchAsync(async (req, res) => {
 
 export const getPaymentTransactionStatus = catchAsync(async (req, res) => {
   const { id } = req.params;
-  const result = await PaymentTransactionServices.getPaymentTransactionStatus(id);
+  const result =
+    await PaymentTransactionServices.getPaymentTransactionStatus(id);
   responseFormatter(res, {
     status: httpStatus.OK,
     success: true,
@@ -62,20 +65,23 @@ export const deletePaymentTransaction = catchAsync(async (req, res) => {
   });
 });
 
-export const deletePaymentTransactionPermanent = catchAsync(async (req, res) => {
-  const { id } = req.params;
-  await PaymentTransactionServices.deletePaymentTransactionPermanent(id);
-  responseFormatter(res, {
-    status: httpStatus.OK,
-    success: true,
-    message: 'Payment transaction permanently deleted successfully',
-    data: null,
-  });
-});
+export const deletePaymentTransactionPermanent = catchAsync(
+  async (req, res) => {
+    const { id } = req.params;
+    await PaymentTransactionServices.deletePaymentTransactionPermanent(id);
+    responseFormatter(res, {
+      status: httpStatus.OK,
+      success: true,
+      message: 'Payment transaction permanently deleted successfully',
+      data: null,
+    });
+  },
+);
 
 export const deletePaymentTransactions = catchAsync(async (req, res) => {
   const { ids } = req.body;
-  const result = await PaymentTransactionServices.deletePaymentTransactions(ids);
+  const result =
+    await PaymentTransactionServices.deletePaymentTransactions(ids);
   responseFormatter(res, {
     status: httpStatus.OK,
     success: true,
@@ -84,16 +90,19 @@ export const deletePaymentTransactions = catchAsync(async (req, res) => {
   });
 });
 
-export const deletePaymentTransactionsPermanent = catchAsync(async (req, res) => {
-  const { ids } = req.body;
-  const result = await PaymentTransactionServices.deletePaymentTransactionsPermanent(ids);
-  responseFormatter(res, {
-    status: httpStatus.OK,
-    success: true,
-    message: `${result.count} payment transactions permanently deleted successfully`,
-    data: { not_found_ids: result.not_found_ids },
-  });
-});
+export const deletePaymentTransactionsPermanent = catchAsync(
+  async (req, res) => {
+    const { ids } = req.body;
+    const result =
+      await PaymentTransactionServices.deletePaymentTransactionsPermanent(ids);
+    responseFormatter(res, {
+      status: httpStatus.OK,
+      success: true,
+      message: `${result.count} payment transactions permanently deleted successfully`,
+      data: { not_found_ids: result.not_found_ids },
+    });
+  },
+);
 
 export const restorePaymentTransaction = catchAsync(async (req, res) => {
   const { id } = req.params;
@@ -108,7 +117,8 @@ export const restorePaymentTransaction = catchAsync(async (req, res) => {
 
 export const restorePaymentTransactions = catchAsync(async (req, res) => {
   const { ids } = req.body;
-  const result = await PaymentTransactionServices.restorePaymentTransactions(ids);
+  const result =
+    await PaymentTransactionServices.restorePaymentTransactions(ids);
   responseFormatter(res, {
     status: httpStatus.OK,
     success: true,

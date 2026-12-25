@@ -64,5 +64,3 @@ register.registerMetric(creditsCacheMisses);
 register.registerMetric(circuitBreakerStatus);
 
 export default register;
-
-

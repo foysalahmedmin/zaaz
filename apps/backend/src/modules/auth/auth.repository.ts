@@ -38,7 +38,7 @@ export const createUser = async (payload: any): Promise<any> => {
 export const updateById = async (
   id: string | mongoose.Types.ObjectId,
   payload: Record<string, any>,
-  options = { new: true, runValidators: true }
+  options = { new: true, runValidators: true },
 ): Promise<any | null> => {
   return await User.findByIdAndUpdate(id, payload, options);
 };
@@ -49,11 +49,10 @@ export const updateById = async (
 export const updateByEmailAndRole = async (
   email: string,
   role: string,
-  payload: Record<string, any>
+  payload: Record<string, any>,
 ): Promise<any | null> => {
-  return await User.findOneAndUpdate(
-    { email, role },
-    payload,
-    { new: true, runValidators: true }
-  );
+  return await User.findOneAndUpdate({ email, role }, payload, {
+    new: true,
+    runValidators: true,
+  });
 };

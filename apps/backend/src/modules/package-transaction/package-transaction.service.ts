@@ -19,8 +19,10 @@ export const getPackageTransactions = async (
   const { user, package: packageId, interval, ...rest } = query_params;
   const filter: Record<string, unknown> = {};
   if (user) filter.user = new mongoose.Types.ObjectId(user as string);
-  if (packageId) filter.package = new mongoose.Types.ObjectId(packageId as string);
-  if (interval) filter.interval = new mongoose.Types.ObjectId(interval as string);
+  if (packageId)
+    filter.package = new mongoose.Types.ObjectId(packageId as string);
+  if (interval)
+    filter.interval = new mongoose.Types.ObjectId(interval as string);
 
   return await PackageTransactionRepository.findPaginated(rest, filter, [
     { key: 'payment', filter: { increase_source: 'payment' } },
@@ -50,7 +52,9 @@ export const deletePackageTransaction = async (id: string): Promise<void> => {
   await PackageTransactionRepository.softDeleteById(id);
 };
 
-export const deletePackageTransactionPermanent = async (id: string): Promise<void> => {
+export const deletePackageTransactionPermanent = async (
+  id: string,
+): Promise<void> => {
   const transaction = await PackageTransactionRepository.findById(id, true);
   if (!transaction) {
     throw new AppError(httpStatus.NOT_FOUND, 'Package transaction not found');
@@ -69,7 +73,9 @@ export const deletePackageTransactionPermanent = async (id: string): Promise<voi
 export const deletePackageTransactions = async (
   ids: string[],
 ): Promise<{ count: number; not_found_ids: string[] }> => {
-  const transactions = await PackageTransactionRepository.findMany({ _id: { $in: ids } });
+  const transactions = await PackageTransactionRepository.findMany({
+    _id: { $in: ids },
+  });
   const foundIds = transactions.map((t) => (t as any)._id.toString());
   const notFoundIds = ids.filter((id) => !foundIds.includes(id));
 
@@ -82,14 +88,19 @@ export const deletePackageTransactions = async (
     }
   }
 
-  await PackageTransactionRepository.updateMany({ _id: { $in: foundIds } }, { is_deleted: true });
+  await PackageTransactionRepository.updateMany(
+    { _id: { $in: foundIds } },
+    { is_deleted: true },
+  );
   return { count: foundIds.length, not_found_ids: notFoundIds };
 };
 
 export const deletePackageTransactionsPermanent = async (
   ids: string[],
 ): Promise<{ count: number; not_found_ids: string[] }> => {
-  const transactions = await PackageTransactionRepository.findMany({ _id: { $in: ids } });
+  const transactions = await PackageTransactionRepository.findMany({
+    _id: { $in: ids },
+  });
   const foundIds = transactions.map((t) => (t as any)._id.toString());
   const notFoundIds = ids.filter((id) => !foundIds.includes(id));
 
@@ -102,17 +113,24 @@ export const deletePackageTransactionsPermanent = async (
     }
   }
 
-  await PackageTransactionRepository.permanentDeleteMany({ _id: { $in: foundIds } });
+  await PackageTransactionRepository.permanentDeleteMany({
+    _id: { $in: foundIds },
+  });
   return { count: foundIds.length, not_found_ids: notFoundIds };
 };
 
-export const restorePackageTransaction = async (id: string): Promise<TPackageTransaction> => {
+export const restorePackageTransaction = async (
+  id: string,
+): Promise<TPackageTransaction> => {
   const transaction = await PackageTransactionRepository.findOneAndRestore({
     _id: id,
     is_deleted: true,
   });
   if (!transaction) {
-    throw new AppError(httpStatus.NOT_FOUND, 'Package transaction not found or not deleted');
+    throw new AppError(
+      httpStatus.NOT_FOUND,
+      'Package transaction not found or not deleted',
+    );
   }
 
   const wallet = await UserWallet.findById(transaction.user_wallet);
@@ -133,8 +151,12 @@ export const restorePackageTransactions = async (
     is_deleted: true,
   });
 
-  const restoredTransactions = await PackageTransactionRepository.findMany({ _id: { $in: ids } });
-  const restoredIds = restoredTransactions.map((t) => (t as any)._id.toString());
+  const restoredTransactions = await PackageTransactionRepository.findMany({
+    _id: { $in: ids },
+  });
+  const restoredIds = restoredTransactions.map((t) =>
+    (t as any)._id.toString(),
+  );
   const notFoundIds = ids.filter((id) => !restoredIds.includes(id));
 
   for (const transaction of restoredTransactions) {

@@ -81,5 +81,3 @@ export const CouponControllers = {
   deleteCoupon,
   validateCoupon,
 };
-
-

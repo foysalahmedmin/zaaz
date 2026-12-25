@@ -47,5 +47,3 @@ router.delete(
 );
 
 export const FeatureFeedbackRoutes = router;
-
-

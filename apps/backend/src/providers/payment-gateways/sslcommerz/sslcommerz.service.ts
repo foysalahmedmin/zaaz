@@ -306,7 +306,11 @@ export class SSLCommerzService implements IPaymentGateway {
     };
   }
 
-  async refund(transactionId: string, amount: number, currency: string): Promise<RefundResponse> {
+  async refund(
+    transactionId: string,
+    amount: number,
+    currency: string,
+  ): Promise<RefundResponse> {
     try {
       const response = await axios.post(
         `${this.baseUrl}/validator/api/merchantTransIDvalidationAPI.php`,
@@ -340,6 +344,3 @@ export class SSLCommerzService implements IPaymentGateway {
     }
   }
 }
-
-
-

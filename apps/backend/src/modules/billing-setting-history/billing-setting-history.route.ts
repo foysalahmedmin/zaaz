@@ -79,5 +79,3 @@ router.post(
 );
 
 export const BillingSettingHistoryRoutes = router;
-
-

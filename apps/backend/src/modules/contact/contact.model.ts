@@ -54,7 +54,10 @@ contactSchema.methods.toJSON = function () {
 };
 
 contactSchema.pre(/^find/, function (next) {
-  const query = this as unknown as mongoose.Query<TContactDocument, TContactDocument>;
+  const query = this as unknown as mongoose.Query<
+    TContactDocument,
+    TContactDocument
+  >;
   const opts = query.getOptions();
 
   if (!opts?.bypassDeleted && query.getQuery().is_deleted === undefined) {
@@ -77,5 +80,3 @@ export const Contact = mongoose.model<TContactDocument, TContactModel>(
   'Contact',
   contactSchema,
 );
-
-

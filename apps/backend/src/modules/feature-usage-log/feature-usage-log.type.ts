@@ -40,5 +40,3 @@ export interface TFeatureUsageLogFromServer {
 }
 
 export type FeatureUsageLogModel = Model<TFeatureUsageLog>;
-
-

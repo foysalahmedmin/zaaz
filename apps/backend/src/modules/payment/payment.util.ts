@@ -29,12 +29,22 @@ export const sendPaymentNotificationEmail = async (
       package_plan?.package?.name ||
       'Package',
     plan_name:
-      (transaction as any).interval?.name || package_plan?.interval?.name || 'Interval',
+      (transaction as any).interval?.name ||
+      package_plan?.interval?.name ||
+      'Interval',
     credits: package_plan?.credits || (transaction as any).price?.credits || 0,
   };
 
-  const logo_light_path = path.join(process.cwd(), 'assets', 'zaaz-logo-light.png');
-  const logo_dark_path = path.join(process.cwd(), 'assets', 'zaaz-logo-dark.png');
+  const logo_light_path = path.join(
+    process.cwd(),
+    'assets',
+    'zaaz-logo-light.png',
+  );
+  const logo_dark_path = path.join(
+    process.cwd(),
+    'assets',
+    'zaaz-logo-dark.png',
+  );
 
   (async () => {
     try {
@@ -96,7 +106,10 @@ export const sendPaymentNotificationEmail = async (
     } catch (email_error) {
       console.error(`[Payment Email] Background error during ${type}:`, {
         transaction_id: transaction._id.toString(),
-        error: email_error instanceof Error ? email_error.message : String(email_error),
+        error:
+          email_error instanceof Error
+            ? email_error.message
+            : String(email_error),
       });
     }
   })();

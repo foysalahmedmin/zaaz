@@ -13,5 +13,3 @@ const responseFormatter = <T>(res: Response, payload: TResponse<T>) => {
 };
 
 export default responseFormatter;
-
-

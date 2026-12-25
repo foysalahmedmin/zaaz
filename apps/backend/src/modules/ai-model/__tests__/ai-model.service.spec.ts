@@ -6,10 +6,10 @@ import AppError from '../../../builder/app-error';
 jest.mock('../ai-model.repository');
 jest.mock('../../../utils/cache.utils', () => ({
   withCache: jest.fn().mockImplementation((_key, _ttl, fetcher) => fetcher()),
-  invalidateCacheByPattern: jest.fn()
+  invalidateCacheByPattern: jest.fn(),
 }));
 jest.mock('../../credits-process/credits-process.service', () => ({
-  clearCreditsProcessCache: jest.fn()
+  clearCreditsProcessCache: jest.fn(),
 }));
 
 describe('AiModel Service Unit Tests', () => {
@@ -31,8 +31,9 @@ describe('AiModel Service Unit Tests', () => {
     it('should throw 404 if model not found', async () => {
       (AiModelRepository.findById as jest.Mock).mockResolvedValue(null);
 
-      await expect(AiModelService.getAiModel('invalid-id'))
-        .rejects.toThrow(new AppError(httpStatus.NOT_FOUND, 'AI Model not found'));
+      await expect(AiModelService.getAiModel('invalid-id')).rejects.toThrow(
+        new AppError(httpStatus.NOT_FOUND, 'AI Model not found'),
+      );
     });
   });
 
@@ -40,9 +41,11 @@ describe('AiModel Service Unit Tests', () => {
     it('should return paginated AI models', async () => {
       const mockResult = {
         data: [{ _id: 'model-1', name: 'GPT-4' }],
-        meta: { total: 1, limit: 10, page: 1 }
+        meta: { total: 1, limit: 10, page: 1 },
       };
-      (AiModelRepository.findPaginated as jest.Mock).mockResolvedValue(mockResult);
+      (AiModelRepository.findPaginated as jest.Mock).mockResolvedValue(
+        mockResult,
+      );
 
       const result = await AiModelService.getAllAiModels({});
 

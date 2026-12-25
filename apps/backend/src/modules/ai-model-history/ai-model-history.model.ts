@@ -99,5 +99,3 @@ export const AiModelHistory = mongoose.model<
   TAiModelHistoryDocument,
   TAiModelHistoryModel
 >('AiModelHistory', aiModelHistorySchema);
-
-

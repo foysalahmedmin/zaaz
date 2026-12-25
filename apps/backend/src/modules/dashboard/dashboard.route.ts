@@ -73,5 +73,3 @@ router.get(
 const DashboardRoutes = router;
 
 export default DashboardRoutes;
-
-

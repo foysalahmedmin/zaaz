@@ -12,7 +12,11 @@ describe('User Service Unit Tests', () => {
 
   describe('getUser', () => {
     it('should return a user if found', async () => {
-      const mockUser = { _id: '1', name: 'John Doe', email: 'john@example.com' };
+      const mockUser = {
+        _id: '1',
+        name: 'John Doe',
+        email: 'john@example.com',
+      };
       (UserRepository.findById as jest.Mock).mockResolvedValue(mockUser);
 
       const result = await UserService.getUser('1');
@@ -36,14 +40,16 @@ describe('User Service Unit Tests', () => {
       const mockUpdatedUser = { ...mockUser, ...payload, token_version: 2 };
 
       (UserRepository.findById as jest.Mock).mockResolvedValue(mockUser);
-      (UserRepository.updateById as jest.Mock).mockResolvedValue(mockUpdatedUser);
+      (UserRepository.updateById as jest.Mock).mockResolvedValue(
+        mockUpdatedUser,
+      );
 
       const result = await UserService.updateSelf({ _id: '1' } as any, payload);
 
       expect(result).toEqual(mockUpdatedUser);
       expect(UserRepository.updateById).toHaveBeenCalledWith(
         '1',
-        expect.objectContaining({ ...payload, $inc: { token_version: 1 } })
+        expect.objectContaining({ ...payload, $inc: { token_version: 1 } }),
       );
     });
 
@@ -52,10 +58,17 @@ describe('User Service Unit Tests', () => {
       const payload = { email: 'new@example.com' };
 
       (UserRepository.findById as jest.Mock).mockResolvedValue(mockUser);
-      (UserRepository.findByEmail as jest.Mock).mockResolvedValue({ _id: '2', email: 'new@example.com' });
+      (UserRepository.findByEmail as jest.Mock).mockResolvedValue({
+        _id: '2',
+        email: 'new@example.com',
+      });
 
-      await expect(UserService.updateSelf({ _id: '1' } as any, payload)).rejects.toThrow(AppError);
-      await expect(UserService.updateSelf({ _id: '1' } as any, payload)).rejects.toThrow('Email already exists');
+      await expect(
+        UserService.updateSelf({ _id: '1' } as any, payload),
+      ).rejects.toThrow(AppError);
+      await expect(
+        UserService.updateSelf({ _id: '1' } as any, payload),
+      ).rejects.toThrow('Email already exists');
     });
   });
 

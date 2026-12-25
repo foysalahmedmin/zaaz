@@ -128,5 +128,3 @@ export const restoreNotifications = catchAsync(async (req, res) => {
     },
   });
 });
-
-

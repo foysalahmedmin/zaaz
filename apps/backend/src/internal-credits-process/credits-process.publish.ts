@@ -11,5 +11,3 @@ export const sendCreditsProcessEnd = async (
 ) => {
   await RabbitMQ.publishToQueue(CREDITS_PROCESS_END_QUEUE, payload);
 };
-
-

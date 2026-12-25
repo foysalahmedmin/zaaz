@@ -288,7 +288,7 @@ class AppQueryAggregation<T = any> {
           // Simple nested populate
           const nestedPath = config.populate;
           const nestedLocalField = nestedPath;
-          let nestedCollectionName = nestedPath.endsWith('s')
+          const nestedCollectionName = nestedPath.endsWith('s')
             ? nestedPath
             : nestedPath + 's';
           lookupPipeline.push({
@@ -600,7 +600,7 @@ class AppQueryAggregation<T = any> {
         {} as Record<string, number>,
       ) || undefined;
 
-    if (Boolean(this.query_params.is_count_only)) {
+    if (this.query_params.is_count_only) {
       return {
         data: [],
         meta: {
@@ -626,5 +626,3 @@ class AppQueryAggregation<T = any> {
 }
 
 export default AppQueryAggregation;
-
-

@@ -189,5 +189,3 @@ export const PaymentTransaction = mongoose.model<
   TPaymentTransactionDocument,
   TPaymentTransactionModel
 >('PaymentTransaction', paymentTransactionSchema);
-
-

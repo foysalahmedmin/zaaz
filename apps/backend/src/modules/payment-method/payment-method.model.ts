@@ -126,5 +126,3 @@ export const PaymentMethod = mongoose.model<
   TPaymentMethodDocument,
   TPaymentMethodModel
 >('PaymentMethod', paymentMethodSchema);
-
-

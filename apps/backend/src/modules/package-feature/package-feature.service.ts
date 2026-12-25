@@ -21,8 +21,13 @@ export const updatePackageFeatures = async (
   featureIds: string[],
   session?: mongoose.ClientSession,
 ) => {
-  const existingFeatures = await PackageFeatureRepository.findRawByPackage(packageId, session);
-  const existingFeatureIds = existingFeatures.map((pf) => pf.feature.toString());
+  const existingFeatures = await PackageFeatureRepository.findRawByPackage(
+    packageId,
+    session,
+  );
+  const existingFeatureIds = existingFeatures.map((pf) =>
+    pf.feature.toString(),
+  );
 
   const toAdd = featureIds.filter((id) => !existingFeatureIds.includes(id));
   const toRemove = existingFeatureIds.filter((id) => !featureIds.includes(id));

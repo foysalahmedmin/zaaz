@@ -128,5 +128,3 @@ export const Notification = mongoose.model<
   TNotificationDocument,
   TNotificationModel
 >('Notification', notificationSchema);
-
-

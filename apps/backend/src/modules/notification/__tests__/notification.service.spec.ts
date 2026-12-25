@@ -31,14 +31,22 @@ describe('Notification Service Unit Tests', () => {
     it('should throw 404 if not found', async () => {
       (NotificationRepository.findById as jest.Mock).mockResolvedValue(null);
 
-      await expect(NotificationService.getNotification('bad-id'))
-        .rejects.toThrow(new AppError(httpStatus.NOT_FOUND, 'Notification not found'));
+      await expect(
+        NotificationService.getNotification('bad-id'),
+      ).rejects.toThrow(
+        new AppError(httpStatus.NOT_FOUND, 'Notification not found'),
+      );
     });
   });
 
   describe('createNotification', () => {
     it('should create a notification', async () => {
-      const payload = { title: 'Hello', message: 'World', type: 'request', channels: ['web'] } as any;
+      const payload = {
+        title: 'Hello',
+        message: 'World',
+        type: 'request',
+        channels: ['web'],
+      } as any;
       const mock = { _id: 'notif-new', ...payload };
       (NotificationRepository.create as jest.Mock).mockResolvedValue(mock);
 
@@ -52,10 +60,16 @@ describe('Notification Service Unit Tests', () => {
     it('should update if notification exists', async () => {
       const existing = { _id: 'notif-1', title: 'Old' };
       const updated = { _id: 'notif-1', title: 'New' };
-      (NotificationRepository.findById as jest.Mock).mockResolvedValue(existing);
-      (NotificationRepository.updateById as jest.Mock).mockResolvedValue(updated);
+      (NotificationRepository.findById as jest.Mock).mockResolvedValue(
+        existing,
+      );
+      (NotificationRepository.updateById as jest.Mock).mockResolvedValue(
+        updated,
+      );
 
-      const result = await NotificationService.updateNotification('notif-1', { title: 'New' });
+      const result = await NotificationService.updateNotification('notif-1', {
+        title: 'New',
+      });
 
       expect(result).toEqual(updated);
     });
@@ -63,27 +77,39 @@ describe('Notification Service Unit Tests', () => {
     it('should throw 404 if not found', async () => {
       (NotificationRepository.findById as jest.Mock).mockResolvedValue(null);
 
-      await expect(NotificationService.updateNotification('bad-id', {}))
-        .rejects.toThrow(new AppError(httpStatus.NOT_FOUND, 'Notification not found'));
+      await expect(
+        NotificationService.updateNotification('bad-id', {}),
+      ).rejects.toThrow(
+        new AppError(httpStatus.NOT_FOUND, 'Notification not found'),
+      );
     });
   });
 
   describe('deleteNotification', () => {
     it('should soft delete if exists', async () => {
       const existing = { _id: 'notif-1' };
-      (NotificationRepository.findById as jest.Mock).mockResolvedValue(existing);
-      (NotificationRepository.softDeleteById as jest.Mock).mockResolvedValue(undefined);
+      (NotificationRepository.findById as jest.Mock).mockResolvedValue(
+        existing,
+      );
+      (NotificationRepository.softDeleteById as jest.Mock).mockResolvedValue(
+        undefined,
+      );
 
       await NotificationService.deleteNotification('notif-1');
 
-      expect(NotificationRepository.softDeleteById).toHaveBeenCalledWith('notif-1');
+      expect(NotificationRepository.softDeleteById).toHaveBeenCalledWith(
+        'notif-1',
+      );
     });
 
     it('should throw 404 if not found', async () => {
       (NotificationRepository.findById as jest.Mock).mockResolvedValue(null);
 
-      await expect(NotificationService.deleteNotification('bad-id'))
-        .rejects.toThrow(new AppError(httpStatus.NOT_FOUND, 'Notification not found'));
+      await expect(
+        NotificationService.deleteNotification('bad-id'),
+      ).rejects.toThrow(
+        new AppError(httpStatus.NOT_FOUND, 'Notification not found'),
+      );
     });
   });
 
@@ -100,8 +126,14 @@ describe('Notification Service Unit Tests', () => {
     it('should throw 404 if not found or not deleted', async () => {
       (NotificationRepository.restore as jest.Mock).mockResolvedValue(null);
 
-      await expect(NotificationService.restoreNotification('bad-id'))
-        .rejects.toThrow(new AppError(httpStatus.NOT_FOUND, 'Notification not found or not deleted'));
+      await expect(
+        NotificationService.restoreNotification('bad-id'),
+      ).rejects.toThrow(
+        new AppError(
+          httpStatus.NOT_FOUND,
+          'Notification not found or not deleted',
+        ),
+      );
     });
   });
 });

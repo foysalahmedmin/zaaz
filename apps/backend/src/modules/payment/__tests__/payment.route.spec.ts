@@ -35,7 +35,9 @@ describe('Payment Route Integration Tests', () => {
         payment_transaction: { _id: 'tx-123' },
         redirect_url: 'http://gateway.com',
       };
-      (PaymentService.initiatePayment as jest.Mock).mockResolvedValue(mock_result);
+      (PaymentService.initiatePayment as jest.Mock).mockResolvedValue(
+        mock_result,
+      );
 
       const res = await request(app)
         .post('/api/payments/initiate')
@@ -74,8 +76,14 @@ describe('Payment Route Integration Tests', () => {
   // ------------------------------------------------------------------ //
   describe('POST /api/payments/:id/verify', () => {
     it('should return 200 and verification result', async () => {
-      const mock_result = { verified: true, status: 'success', transaction: { _id: VALID_ID } };
-      (PaymentService.verifyPayment as jest.Mock).mockResolvedValue(mock_result);
+      const mock_result = {
+        verified: true,
+        status: 'success',
+        transaction: { _id: VALID_ID },
+      };
+      (PaymentService.verifyPayment as jest.Mock).mockResolvedValue(
+        mock_result,
+      );
 
       const res = await request(app).post(`/api/payments/${VALID_ID}/verify`);
 
@@ -98,8 +106,16 @@ describe('Payment Route Integration Tests', () => {
   // ------------------------------------------------------------------ //
   describe('POST /api/payments/reconcile', () => {
     it('should return 200 with reconciliation stats', async () => {
-      const mock_stats = { total: 5, success: 3, failed: 1, error: 0, skipped: 1 };
-      (ReconciliationService.reconcilePendingTransactions as jest.Mock).mockResolvedValue(mock_stats);
+      const mock_stats = {
+        total: 5,
+        success: 3,
+        failed: 1,
+        error: 0,
+        skipped: 1,
+      };
+      (
+        ReconciliationService.reconcilePendingTransactions as jest.Mock
+      ).mockResolvedValue(mock_stats);
 
       const res = await request(app).post('/api/payments/reconcile');
 

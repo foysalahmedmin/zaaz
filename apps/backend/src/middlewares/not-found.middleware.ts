@@ -13,5 +13,3 @@ const notfound: RequestHandler = (_req, res, _next) => {
 };
 
 export default notfound;
-
-

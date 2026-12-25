@@ -65,5 +65,3 @@ const PackageTransactionRoutes = router;
 
 export { PackageTransactionRoutes };
 export default PackageTransactionRoutes;
-
-

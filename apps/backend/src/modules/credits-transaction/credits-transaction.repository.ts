@@ -24,7 +24,9 @@ export const findById = async (
     { path: 'payment_transaction', select: '_id status amount currency' },
   ]);
   if (selectSensitive) {
-    query = query.select('+profit_credits +cost_credits +cost_price') as typeof query;
+    query = query.select(
+      '+profit_credits +cost_credits +cost_price',
+    ) as typeof query;
   }
   return await query.lean();
 };
@@ -41,8 +43,16 @@ export const findPaginated = async (
 
   q.populate([
     { path: 'user_wallet', select: '_id credits', justOne: true },
-    { path: 'decrease_source', select: '_id name endpoint credits', justOne: true },
-    { path: 'payment_transaction', select: '_id status amount currency', justOne: true },
+    {
+      path: 'decrease_source',
+      select: '_id name endpoint credits',
+      justOne: true,
+    },
+    {
+      path: 'payment_transaction',
+      select: '_id status amount currency',
+      justOne: true,
+    },
     { path: 'interval', select: '_id name', justOne: true },
   ])
     .search(['email', 'usage_key'])
@@ -59,8 +69,14 @@ export const findPaginated = async (
   return await q.execute([
     { key: 'increase', filter: { type: 'increase' } },
     { key: 'decrease', filter: { type: 'decrease' } },
-    { key: 'from_payment', filter: { type: 'increase', increase_source: 'payment' } },
-    { key: 'from_bonus', filter: { type: 'increase', increase_source: 'bonus' } },
+    {
+      key: 'from_payment',
+      filter: { type: 'increase', increase_source: 'payment' },
+    },
+    {
+      key: 'from_bonus',
+      filter: { type: 'increase', increase_source: 'bonus' },
+    },
   ]);
 };
 

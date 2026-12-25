@@ -5,7 +5,9 @@ import { TNotificationRecipient } from './notification-recipient.type';
 
 export { NotificationRecipient };
 
-export const create = async (data: TNotificationRecipient): Promise<TNotificationRecipient> => {
+export const create = async (
+  data: TNotificationRecipient,
+): Promise<TNotificationRecipient> => {
   const result = await NotificationRecipient.create(data);
   return result.toObject();
 };
@@ -16,7 +18,9 @@ export const findOne = async (
   return await NotificationRecipient.findOne(filter).lean();
 };
 
-export const findById = async (id: string): Promise<TNotificationRecipient | null> => {
+export const findById = async (
+  id: string,
+): Promise<TNotificationRecipient | null> => {
   return await NotificationRecipient.findById(id).lean();
 };
 
@@ -34,7 +38,10 @@ export const findPaginated = async (
   matchFilter: Record<string, unknown> = {},
   groups?: { key: string; filter: Record<string, unknown> }[],
 ): Promise<any> => {
-  const q = new AppAggregationQuery<TNotificationRecipient>(NotificationRecipient, query);
+  const q = new AppAggregationQuery<TNotificationRecipient>(
+    NotificationRecipient,
+    query,
+  );
   if (Object.keys(matchFilter).length > 0) {
     q.pipeline([{ $match: matchFilter }]);
   }
@@ -77,8 +84,12 @@ export const permanentDeleteById = async (id: string): Promise<void> => {
   await NotificationRecipient.findByIdAndDelete(id);
 };
 
-export const permanentDeleteMany = async (filter: Record<string, unknown>): Promise<void> => {
-  await NotificationRecipient.deleteMany(filter).setOptions({ bypassDeleted: true });
+export const permanentDeleteMany = async (
+  filter: Record<string, unknown>,
+): Promise<void> => {
+  await NotificationRecipient.deleteMany(filter).setOptions({
+    bypassDeleted: true,
+  });
 };
 
 export const findOneAndRestore = async (

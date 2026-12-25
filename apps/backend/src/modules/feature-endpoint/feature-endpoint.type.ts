@@ -1,11 +1,7 @@
 import mongoose, { Document, Model, Types } from 'mongoose';
 
 export type TFeatureEndpointMethod =
-  | 'GET'
-  | 'POST'
-  | 'PUT'
-  | 'PATCH'
-  | 'DELETE';
+  'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
 export type TFeatureEndpoint = {
   _id?: Types.ObjectId;
@@ -29,5 +25,3 @@ export interface TFeatureEndpointDocument extends TFeatureEndpoint, Document {
 export type TFeatureEndpointModel = Model<TFeatureEndpointDocument> & {
   isFeatureEndpointExist(_id: string): Promise<TFeatureEndpointDocument | null>;
 };
-
-

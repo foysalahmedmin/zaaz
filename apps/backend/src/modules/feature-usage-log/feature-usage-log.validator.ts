@@ -54,5 +54,3 @@ export const featureUsageLogsOperationValidationSchema = z.object({
     ids: z.array(idSchema).nonempty('At least one log ID is required'),
   }),
 });
-
-

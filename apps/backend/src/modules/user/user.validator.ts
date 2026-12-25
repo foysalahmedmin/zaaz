@@ -83,5 +83,3 @@ export const usersOperationValidationSchema = z.object({
     ids: z.array(idSchema).nonempty('At least one user ID is required'),
   }),
 });
-
-

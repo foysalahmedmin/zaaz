@@ -58,14 +58,15 @@ export const creditsProcessStart = async (
   try {
     // 1. Fetch frequently changing user wallet data directly from DB & frequently accessed endpoint from cache
     // We fetch them in parallel to minimize latency during the "start" phase
-    const [freshWallet, featureEndpoint, activeSubscription] = await Promise.all([
-      UserWalletServices.getFreshWallet(user_id),
-      FeatureEndpointServices.getPublicFeatureEndpointByIdOrValue({
-        _id: feature_endpoint_id,
-        value: feature_endpoint_value,
-      }),
-      UserSubscriptionServices.getActiveSubscription(user_id)
-    ]);
+    const [freshWallet, featureEndpoint, activeSubscription] =
+      await Promise.all([
+        UserWalletServices.getFreshWallet(user_id),
+        FeatureEndpointServices.getPublicFeatureEndpointByIdOrValue({
+          _id: feature_endpoint_id,
+          value: feature_endpoint_value,
+        }),
+        UserSubscriptionServices.getActiveSubscription(user_id),
+      ]);
 
     // Validate feature endpoint existence and status
     if (!featureEndpoint) {
@@ -114,13 +115,20 @@ export const creditsProcessStart = async (
       // 3. Load package features from active subscription (to check permissions)
       if (activeSubscription?.package_snapshot) {
         // The package_snapshot (PackageHistory) already embeds its features array
-        packageFeatures = (activeSubscription.package_snapshot as any).features || [];
+        packageFeatures =
+          (activeSubscription.package_snapshot as any).features || [];
       } else {
         // FALLBACK: If no active subscription, try loading features from the "Initial" package
         const { Package } = await import('../package/package.model');
-        const initialPackage = (await Package.findOne({ is_initial: true, is_active: true, is_deleted: { $ne: true } }).populate('features').lean()) as any;
+        const initialPackage = (await Package.findOne({
+          is_initial: true,
+          is_active: true,
+          is_deleted: { $ne: true },
+        })
+          .populate('features')
+          .lean()) as any;
         if (initialPackage) {
-           packageFeatures = initialPackage.features || [];
+          packageFeatures = initialPackage.features || [];
         }
       }
     }
@@ -136,7 +144,8 @@ export const creditsProcessStart = async (
       if (featureEndpointFeatureId) {
         const hasFeatureInPackage = packageFeatures.some((feature: any) => {
           // In packageHistory, features are embedded objects with _id referring to the Feature
-          const featureId = typeof feature === 'string'
+          const featureId =
+            typeof feature === 'string'
               ? feature
               : (feature?.feature || feature?._id || feature)?.toString();
           return featureId === featureEndpointFeatureId;
@@ -232,6 +241,3 @@ export const creditsProcessEnd = async (
     );
   }
 };
-
-
-

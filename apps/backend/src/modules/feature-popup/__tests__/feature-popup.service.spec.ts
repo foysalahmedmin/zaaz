@@ -48,22 +48,44 @@ describe('FeaturePopup Service Unit Tests', () => {
 
   describe('createFeaturePopup', () => {
     it('should create popup when value is unique and feature exists', async () => {
-      const payload = { name: 'Intro', value: 'intro', feature: 'feat-1', category: 'single-time', is_active: true } as any;
+      const payload = {
+        name: 'Intro',
+        value: 'intro',
+        feature: 'feat-1',
+        category: 'single-time',
+        is_active: true,
+      } as any;
       const mock = { _id: 'popup-new', ...payload };
       (FeaturePopupRepository.findOne as jest.Mock).mockResolvedValue(null);
-      (Feature.findById as jest.Mock).mockReturnValue({ lean: jest.fn().mockResolvedValue({ _id: 'feat-1' }) });
+      (Feature.findById as jest.Mock).mockReturnValue({
+        lean: jest.fn().mockResolvedValue({ _id: 'feat-1' }),
+      });
       (FeaturePopupRepository.create as jest.Mock).mockResolvedValue(mock);
 
-      const result = await FeaturePopupService.createFeaturePopup(payload, { storages: [] } as any);
+      const result = await FeaturePopupService.createFeaturePopup(payload, {
+        storages: [],
+      } as any);
       expect(result).toEqual(mock);
     });
 
     it('should throw 404 if feature not found', async () => {
-      const payload = { name: 'Intro', value: 'intro', feature: 'feat-1', category: 'single-time', is_active: true } as any;
+      const payload = {
+        name: 'Intro',
+        value: 'intro',
+        feature: 'feat-1',
+        category: 'single-time',
+        is_active: true,
+      } as any;
       (FeaturePopupRepository.findOne as jest.Mock).mockResolvedValue(null);
-      (Feature.findById as jest.Mock).mockReturnValue({ lean: jest.fn().mockResolvedValue(null) });
+      (Feature.findById as jest.Mock).mockReturnValue({
+        lean: jest.fn().mockResolvedValue(null),
+      });
 
-      await expect(FeaturePopupService.createFeaturePopup(payload, { storages: [] } as any)).rejects.toThrow(
+      await expect(
+        FeaturePopupService.createFeaturePopup(payload, {
+          storages: [],
+        } as any),
+      ).rejects.toThrow(
         new AppError(httpStatus.NOT_FOUND, 'Feature not found'),
       );
     });
@@ -71,16 +93,24 @@ describe('FeaturePopup Service Unit Tests', () => {
 
   describe('deleteFeaturePopup', () => {
     it('should soft delete if exists', async () => {
-      (FeaturePopupRepository.findById as jest.Mock).mockResolvedValue({ _id: 'popup-1' });
-      (FeaturePopupRepository.softDeleteById as jest.Mock).mockResolvedValue(undefined);
+      (FeaturePopupRepository.findById as jest.Mock).mockResolvedValue({
+        _id: 'popup-1',
+      });
+      (FeaturePopupRepository.softDeleteById as jest.Mock).mockResolvedValue(
+        undefined,
+      );
 
       await FeaturePopupService.deleteFeaturePopup('popup-1');
-      expect(FeaturePopupRepository.softDeleteById).toHaveBeenCalledWith('popup-1');
+      expect(FeaturePopupRepository.softDeleteById).toHaveBeenCalledWith(
+        'popup-1',
+      );
     });
 
     it('should throw 404 if not found', async () => {
       (FeaturePopupRepository.findById as jest.Mock).mockResolvedValue(null);
-      await expect(FeaturePopupService.deleteFeaturePopup('bad')).rejects.toThrow(
+      await expect(
+        FeaturePopupService.deleteFeaturePopup('bad'),
+      ).rejects.toThrow(
         new AppError(httpStatus.NOT_FOUND, 'Feature popup not found'),
       );
     });

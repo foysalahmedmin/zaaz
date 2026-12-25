@@ -23,7 +23,9 @@ describe('Notification Route Integration Tests', () => {
         data: [{ _id: 'notif-1', title: 'Test' }],
         meta: { total: 1, page: 1, limit: 10 },
       };
-      (NotificationService.getNotifications as jest.Mock).mockResolvedValue(mock);
+      (NotificationService.getNotifications as jest.Mock).mockResolvedValue(
+        mock,
+      );
 
       const res = await request(app).get('/api/notifications');
 

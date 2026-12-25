@@ -97,7 +97,7 @@ packagePriceSchema.methods.softDelete = async function () {
   return await this.save();
 };
 
-export const PackagePrice = mongoose.model<TPackagePriceDocument, TPackagePriceModel>(
-  'PackagePrice',
-  packagePriceSchema,
-);
+export const PackagePrice = mongoose.model<
+  TPackagePriceDocument,
+  TPackagePriceModel
+>('PackagePrice', packagePriceSchema);

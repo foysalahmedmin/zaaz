@@ -98,5 +98,3 @@ export const bulkUpsertConfigsValidationSchema = z.object({
     ),
   }),
 });
-
-

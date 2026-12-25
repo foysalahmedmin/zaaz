@@ -17,7 +17,9 @@ describe('PackageFeatureConfig Route Integration Tests', () => {
   describe('GET /api/package-feature-configs', () => {
     it('should return 200 and a list of configs', async () => {
       const mock = [{ _id: 'cfg-1', config: { max_credits: 100 } }];
-      (PackageFeatureConfigService.getPackageFeatureConfigs as jest.Mock).mockResolvedValue(mock);
+      (
+        PackageFeatureConfigService.getPackageFeatureConfigs as jest.Mock
+      ).mockResolvedValue(mock);
 
       const res = await request(app).get('/api/package-feature-configs');
       expect(res.status).toBe(httpStatus.OK);

@@ -202,5 +202,3 @@ export const PackageHistory = mongoose.model<
   TPackageHistoryDocument,
   TPackageHistoryModel
 >('PackageHistory', packageHistorySchema);
-
-

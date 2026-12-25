@@ -23,7 +23,9 @@ describe('FeatureFeedback Route Integration Tests', () => {
         data: [{ _id: 'feedback-1', rating: 5, comment: 'Great!' }],
         meta: { total: 1, page: 1, limit: 10 },
       };
-      (FeatureFeedbackService.getFeatureFeedbacks as jest.Mock).mockResolvedValue(mock);
+      (
+        FeatureFeedbackService.getFeatureFeedbacks as jest.Mock
+      ).mockResolvedValue(mock);
 
       const res = await request(app).get('/api/feature-feedbacks');
 

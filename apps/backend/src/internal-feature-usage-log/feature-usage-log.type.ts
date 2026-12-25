@@ -21,5 +21,3 @@ export type TFeatureUsageLogResponse = {
   message: string;
   data: any;
 };
-
-

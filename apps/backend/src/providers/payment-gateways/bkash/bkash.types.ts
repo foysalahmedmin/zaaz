@@ -102,6 +102,3 @@ export interface BkashRefundResponse {
   charge: string;
   completedTime: string;
 }
-
-
-

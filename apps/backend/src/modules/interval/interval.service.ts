@@ -34,28 +34,35 @@ export const getIntervals = async (
   data: TInterval[];
   meta: { total: number; page: number; limit: number };
 }> => {
-  return withCache(`intervals:${JSON.stringify(query)}`, CACHE_TTL, async () => {
-    const { ...rest } = query;
+  return withCache(
+    `intervals:${JSON.stringify(query)}`,
+    CACHE_TTL,
+    async () => {
+      const { ...rest } = query;
 
-    const filter: Record<string, unknown> = {};
+      const filter: Record<string, unknown> = {};
 
-    const intervalQuery = new AppAggregationQuery<TInterval>(IntervalRepository.Interval, {
-      ...rest,
-      ...filter,
-    })
-      .search(['name', 'description'])
-      .filter()
-      .sort()
-      .paginate()
-      .fields();
+      const intervalQuery = new AppAggregationQuery<TInterval>(
+        IntervalRepository.Interval,
+        {
+          ...rest,
+          ...filter,
+        },
+      )
+        .search(['name', 'description'])
+        .filter()
+        .sort()
+        .paginate()
+        .fields();
 
-    const result = await intervalQuery.execute([
-      { key: 'active', filter: { is_active: true } },
-      { key: 'inactive', filter: { is_active: false } },
-    ]);
+      const result = await intervalQuery.execute([
+        { key: 'active', filter: { is_active: true } },
+        { key: 'inactive', filter: { is_active: false } },
+      ]);
 
-    return result;
-  });
+      return result;
+    },
+  );
 };
 
 export const updateInterval = async (
@@ -67,10 +74,14 @@ export const updateInterval = async (
     throw new AppError(httpStatus.NOT_FOUND, 'Interval not found');
   }
 
-  const result = await IntervalRepository.Interval.findByIdAndUpdate(id, payload, {
-    new: true,
-    runValidators: true,
-  });
+  const result = await IntervalRepository.Interval.findByIdAndUpdate(
+    id,
+    payload,
+    {
+      new: true,
+      runValidators: true,
+    },
+  );
 
   await clearIntervalCache();
   return result!;
@@ -83,7 +94,9 @@ export const updateIntervals = async (
   count: number;
   not_found_ids: string[];
 }> => {
-  const intervals = await IntervalRepository.Interval.find({ _id: { $in: ids } }).lean();
+  const intervals = await IntervalRepository.Interval.find({
+    _id: { $in: ids },
+  }).lean();
   const foundIds = intervals.map((interval) => interval._id.toString());
   const notFoundIds = ids.filter((id) => !foundIds.includes(id));
 
@@ -110,7 +123,9 @@ export const deleteIntervalPermanent = async (id: string): Promise<void> => {
     throw new AppError(httpStatus.NOT_FOUND, 'Interval not found');
   }
 
-  await IntervalRepository.Interval.findByIdAndDelete(id).setOptions({ bypassDeleted: true });
+  await IntervalRepository.Interval.findByIdAndDelete(id).setOptions({
+    bypassDeleted: true,
+  });
   await clearIntervalCache();
 };
 
@@ -120,11 +135,16 @@ export const deleteIntervals = async (
   count: number;
   not_found_ids: string[];
 }> => {
-  const intervals = await IntervalRepository.Interval.find({ _id: { $in: ids } }).lean();
+  const intervals = await IntervalRepository.Interval.find({
+    _id: { $in: ids },
+  }).lean();
   const foundIds = intervals.map((interval) => interval._id.toString());
   const notFoundIds = ids.filter((id) => !foundIds.includes(id));
 
-  await IntervalRepository.Interval.updateMany({ _id: { $in: foundIds } }, { is_deleted: true });
+  await IntervalRepository.Interval.updateMany(
+    { _id: { $in: foundIds } },
+    { is_deleted: true },
+  );
   await clearIntervalCache();
   return { count: foundIds.length, not_found_ids: notFoundIds };
 };
@@ -162,7 +182,10 @@ export const restoreInterval = async (id: string): Promise<TInterval> => {
   );
 
   if (!interval) {
-    throw new AppError(httpStatus.NOT_FOUND, 'Interval not found or not deleted');
+    throw new AppError(
+      httpStatus.NOT_FOUND,
+      'Interval not found or not deleted',
+    );
   }
 
   await clearIntervalCache();
@@ -180,8 +203,12 @@ export const restoreIntervals = async (
     { is_deleted: false },
   );
 
-  const restoredIntervals = await IntervalRepository.Interval.find({ _id: { $in: ids } }).lean();
-  const restoredIds = restoredIntervals.map((interval) => interval._id.toString());
+  const restoredIntervals = await IntervalRepository.Interval.find({
+    _id: { $in: ids },
+  }).lean();
+  const restoredIds = restoredIntervals.map((interval) =>
+    interval._id.toString(),
+  );
   const notFoundIds = ids.filter((id) => !restoredIds.includes(id));
 
   await clearIntervalCache();

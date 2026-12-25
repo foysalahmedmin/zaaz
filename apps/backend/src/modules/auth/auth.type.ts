@@ -26,5 +26,3 @@ export type TResetPassword = {
 export type TGoogleSignin = {
   id_token: string;
 };
-
-

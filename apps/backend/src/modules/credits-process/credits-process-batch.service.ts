@@ -205,5 +205,3 @@ class CreditsBatchAggregator {
 }
 
 export const batchAggregator = new CreditsBatchAggregator();
-
-

@@ -56,5 +56,3 @@ export const creditsProcessEndValidationSchema = z.object({
         'Either feature_endpoint_id or feature_endpoint_value must be provided',
     }),
 });
-
-

@@ -20,9 +20,13 @@ describe('BillingSettingHistory Route Integration Tests', () => {
         data: [{ _id: 'hist-1', billing_setting: '507f1f77bcf86cd799439011' }],
         meta: { total: 1, page: 1, limit: 10 },
       };
-      (BillingSettingHistoryService.getBillingSettingHistories as jest.Mock).mockResolvedValue(mock);
+      (
+        BillingSettingHistoryService.getBillingSettingHistories as jest.Mock
+      ).mockResolvedValue(mock);
 
-      const res = await request(app).get('/api/billing-setting-histories/billing-setting/507f1f77bcf86cd799439011');
+      const res = await request(app).get(
+        '/api/billing-setting-histories/billing-setting/507f1f77bcf86cd799439011',
+      );
       expect(res.status).toBe(httpStatus.OK);
       expect(res.body.success).toBe(true);
       expect(res.body.data).toEqual(mock.data);

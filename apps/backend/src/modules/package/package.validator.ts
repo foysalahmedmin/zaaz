@@ -132,5 +132,3 @@ export const packagesOperationValidationSchema = z.object({
     ids: z.array(idSchema).nonempty('At least one package ID is required'),
   }),
 });
-
-

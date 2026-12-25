@@ -17,7 +17,12 @@ export const getRevenueByMonth = async (filter: {
         status: 'success',
         is_deleted: { $ne: true },
         ...(filter.startDate
-          ? { created_at: { $gte: filter.startDate, ...(filter.endDate ? { $lte: filter.endDate } : {}) } }
+          ? {
+              created_at: {
+                $gte: filter.startDate,
+                ...(filter.endDate ? { $lte: filter.endDate } : {}),
+              },
+            }
           : {}),
       },
     },
@@ -25,16 +30,32 @@ export const getRevenueByMonth = async (filter: {
   ]);
 };
 
-export const countUsers = async (filter: Record<string, unknown>): Promise<number> => {
-  return User.countDocuments({ is_deleted: { $ne: true }, status: { $ne: 'blocked' }, ...filter });
+export const countUsers = async (
+  filter: Record<string, unknown>,
+): Promise<number> => {
+  return User.countDocuments({
+    is_deleted: { $ne: true },
+    status: { $ne: 'blocked' },
+    ...filter,
+  });
 };
 
-export const countPaymentTransactions = async (filter: Record<string, unknown>): Promise<number> => {
-  return PaymentTransaction.countDocuments({ is_deleted: { $ne: true }, ...filter });
+export const countPaymentTransactions = async (
+  filter: Record<string, unknown>,
+): Promise<number> => {
+  return PaymentTransaction.countDocuments({
+    is_deleted: { $ne: true },
+    ...filter,
+  });
 };
 
-export const countPackageTransactions = async (filter: Record<string, unknown>): Promise<number> => {
-  return PackageTransaction.countDocuments({ is_deleted: { $ne: true }, ...filter });
+export const countPackageTransactions = async (
+  filter: Record<string, unknown>,
+): Promise<number> => {
+  return PackageTransaction.countDocuments({
+    is_deleted: { $ne: true },
+    ...filter,
+  });
 };
 
 export const getTotalCredits = async (): Promise<number> => {
@@ -45,7 +66,10 @@ export const getTotalCredits = async (): Promise<number> => {
   return result[0]?.total || 0;
 };
 
-export const getCreditsIncreaseByMonth = async (startDate: Date, endDate?: Date): Promise<number> => {
+export const getCreditsIncreaseByMonth = async (
+  startDate: Date,
+  endDate?: Date,
+): Promise<number> => {
   const result = await CreditsTransaction.aggregate([
     {
       $match: {
@@ -59,14 +83,22 @@ export const getCreditsIncreaseByMonth = async (startDate: Date, endDate?: Date)
   return result[0]?.total || 0;
 };
 
-export const getTotalCreditsConsumed = async (startDate?: Date, endDate?: Date): Promise<number> => {
+export const getTotalCreditsConsumed = async (
+  startDate?: Date,
+  endDate?: Date,
+): Promise<number> => {
   const result = await CreditsTransaction.aggregate([
     {
       $match: {
         is_deleted: { $ne: true },
         type: 'decrease',
         ...(startDate
-          ? { created_at: { $gte: startDate, ...(endDate ? { $lte: endDate } : {}) } }
+          ? {
+              created_at: {
+                $gte: startDate,
+                ...(endDate ? { $lte: endDate } : {}),
+              },
+            }
           : {}),
       },
     },
@@ -76,10 +108,16 @@ export const getTotalCreditsConsumed = async (startDate?: Date, endDate?: Date):
 };
 
 export const countActiveSubscriptions = async (): Promise<number> => {
-  return UserSubscription.countDocuments({ is_deleted: { $ne: true }, status: 'active' });
+  return UserSubscription.countDocuments({
+    is_deleted: { $ne: true },
+    status: 'active',
+  });
 };
 
-export const getRevenueByPeriod = async (startDate: Date, endDate: Date): Promise<any[]> => {
+export const getRevenueByPeriod = async (
+  startDate: Date,
+  endDate: Date,
+): Promise<any[]> => {
   return PaymentTransaction.aggregate([
     {
       $match: {
@@ -133,12 +171,20 @@ export const getPaymentMethodBreakdown = async (): Promise<any[]> => {
         as: 'paymentMethodData',
       },
     },
-    { $unwind: { path: '$paymentMethodData', preserveNullAndEmptyArrays: true } },
+    {
+      $unwind: { path: '$paymentMethodData', preserveNullAndEmptyArrays: true },
+    },
     {
       $group: {
         _id: '$payment_method',
         method_name: { $first: '$paymentMethodData.name' },
-        transactions: { $push: { currency: '$currency', amount: '$amount', status: '$status' } },
+        transactions: {
+          $push: {
+            currency: '$currency',
+            amount: '$amount',
+            status: '$status',
+          },
+        },
       },
     },
     {
@@ -153,7 +199,12 @@ export const getPaymentMethodBreakdown = async (): Promise<any[]> => {
                   $filter: {
                     input: '$transactions',
                     as: 't',
-                    cond: { $and: [{ $eq: ['$$t.currency', 'USD'] }, { $eq: ['$$t.status', 'success'] }] },
+                    cond: {
+                      $and: [
+                        { $eq: ['$$t.currency', 'USD'] },
+                        { $eq: ['$$t.status', 'success'] },
+                      ],
+                    },
                   },
                 },
                 as: 't',
@@ -168,7 +219,12 @@ export const getPaymentMethodBreakdown = async (): Promise<any[]> => {
                   $filter: {
                     input: '$transactions',
                     as: 't',
-                    cond: { $and: [{ $eq: ['$$t.currency', 'BDT'] }, { $eq: ['$$t.status', 'success'] }] },
+                    cond: {
+                      $and: [
+                        { $eq: ['$$t.currency', 'BDT'] },
+                        { $eq: ['$$t.status', 'success'] },
+                      ],
+                    },
                   },
                 },
                 as: 't',
@@ -183,7 +239,10 @@ export const getPaymentMethodBreakdown = async (): Promise<any[]> => {
   ]);
 };
 
-export const getCreditsFlowByPeriod = async (startDate: Date, endDate: Date): Promise<any[]> => {
+export const getCreditsFlowByPeriod = async (
+  startDate: Date,
+  endDate: Date,
+): Promise<any[]> => {
   return CreditsTransaction.aggregate([
     {
       $match: {
@@ -210,7 +269,10 @@ export const getCreditsFlowByPeriod = async (startDate: Date, endDate: Date): Pr
   ]);
 };
 
-export const getUserGrowthByPeriod = async (startDate: Date, endDate: Date): Promise<any[]> => {
+export const getUserGrowthByPeriod = async (
+  startDate: Date,
+  endDate: Date,
+): Promise<any[]> => {
   return User.aggregate([
     {
       $match: {
@@ -255,7 +317,13 @@ export const getPackagePerformance = async (): Promise<any[]> => {
           USD: {
             $sum: {
               $map: {
-                input: { $filter: { input: '$purchases', as: 'p', cond: { $eq: ['$$p.currency', 'USD'] } } },
+                input: {
+                  $filter: {
+                    input: '$purchases',
+                    as: 'p',
+                    cond: { $eq: ['$$p.currency', 'USD'] },
+                  },
+                },
                 as: 'p',
                 in: '$$p.amount',
               },
@@ -264,7 +332,13 @@ export const getPackagePerformance = async (): Promise<any[]> => {
           BDT: {
             $sum: {
               $map: {
-                input: { $filter: { input: '$purchases', as: 'p', cond: { $eq: ['$$p.currency', 'BDT'] } } },
+                input: {
+                  $filter: {
+                    input: '$purchases',
+                    as: 'p',
+                    cond: { $eq: ['$$p.currency', 'BDT'] },
+                  },
+                },
                 as: 'p',
                 in: '$$p.amount',
               },
@@ -288,7 +362,9 @@ export const getFeaturePerformance = async (): Promise<any[]> => {
         as: 'featureEndpoints',
       },
     },
-    { $unwind: { path: '$featureEndpoints', preserveNullAndEmptyArrays: true } },
+    {
+      $unwind: { path: '$featureEndpoints', preserveNullAndEmptyArrays: true },
+    },
     {
       $match: {
         $or: [
@@ -315,7 +391,12 @@ export const getFeaturePerformance = async (): Promise<any[]> => {
               $filter: {
                 input: '$creditsTransactions',
                 as: 'tt',
-                cond: { $and: [{ $ne: ['$$tt.is_deleted', true] }, { $eq: ['$$tt.type', 'decrease'] }] },
+                cond: {
+                  $and: [
+                    { $ne: ['$$tt.is_deleted', true] },
+                    { $eq: ['$$tt.type', 'decrease'] },
+                  ],
+                },
               },
             },
           },
@@ -328,7 +409,12 @@ export const getFeaturePerformance = async (): Promise<any[]> => {
                   $filter: {
                     input: '$creditsTransactions',
                     as: 'ct',
-                    cond: { $and: [{ $ne: ['$$ct.is_deleted', true] }, { $eq: ['$$ct.type', 'decrease'] }] },
+                    cond: {
+                      $and: [
+                        { $ne: ['$$ct.is_deleted', true] },
+                        { $eq: ['$$ct.type', 'decrease'] },
+                      ],
+                    },
                   },
                 },
                 as: 'ct',
@@ -370,7 +456,10 @@ export const getAiModelUsage = async (): Promise<any[]> => {
   ]);
 };
 
-export const getPackageAssignmentsByPeriod = async (startDate: Date, endDate: Date): Promise<any[]> => {
+export const getPackageAssignmentsByPeriod = async (
+  startDate: Date,
+  endDate: Date,
+): Promise<any[]> => {
   return PackageTransaction.aggregate([
     {
       $match: {

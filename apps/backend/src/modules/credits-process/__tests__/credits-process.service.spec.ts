@@ -8,9 +8,12 @@ jest.mock('../../feature-endpoint/feature-endpoint.service', () => ({
 jest.mock('../../user-subscription/user-subscription.service', () => ({
   getActiveSubscription: jest.fn(),
 }));
-jest.mock('../../package-feature-config/package-feature-config.service', () => ({
-  getEffectiveConfig: jest.fn(),
-}));
+jest.mock(
+  '../../package-feature-config/package-feature-config.service',
+  () => ({
+    getEffectiveConfig: jest.fn(),
+  }),
+);
 jest.mock('../../package/package.model', () => ({
   Package: {
     findOne: jest.fn().mockReturnValue({
@@ -33,7 +36,10 @@ import * as FeatureEndpointServices from '../../feature-endpoint/feature-endpoin
 import * as UserSubscriptionServices from '../../user-subscription/user-subscription.service';
 import * as PackageFeatureConfigServices from '../../package-feature-config/package-feature-config.service';
 import { batchAggregator } from '../credits-process-batch.service';
-import { creditsProcessStart, creditsProcessEnd } from '../credits-process.service';
+import {
+  creditsProcessStart,
+  creditsProcessEnd,
+} from '../credits-process.service';
 
 const USER_ID = '507f1f77bcf86cd799439001';
 const FEATURE_ENDPOINT_ID = '507f1f77bcf86cd799439011';
@@ -59,9 +65,15 @@ describe('CreditsProcess Service', () => {
     };
 
     it('should return not-accessible if feature endpoint not found', async () => {
-      (FeatureEndpointServices.getPublicFeatureEndpointByIdOrValue as jest.Mock).mockResolvedValue(null);
-      (UserWalletServices.getFreshWallet as jest.Mock).mockResolvedValue({ credits: 100 });
-      (UserSubscriptionServices.getActiveSubscription as jest.Mock).mockResolvedValue(null);
+      (
+        FeatureEndpointServices.getPublicFeatureEndpointByIdOrValue as jest.Mock
+      ).mockResolvedValue(null);
+      (UserWalletServices.getFreshWallet as jest.Mock).mockResolvedValue({
+        credits: 100,
+      });
+      (
+        UserSubscriptionServices.getActiveSubscription as jest.Mock
+      ).mockResolvedValue(null);
 
       const result = await creditsProcessStart(basePayload);
 
@@ -70,11 +82,15 @@ describe('CreditsProcess Service', () => {
     });
 
     it('should return not-accessible if feature endpoint is inactive', async () => {
-      (FeatureEndpointServices.getPublicFeatureEndpointByIdOrValue as jest.Mock).mockResolvedValue(
-        mockFeatureEndpoint({ is_active: false }),
-      );
-      (UserWalletServices.getFreshWallet as jest.Mock).mockResolvedValue({ credits: 100 });
-      (UserSubscriptionServices.getActiveSubscription as jest.Mock).mockResolvedValue(null);
+      (
+        FeatureEndpointServices.getPublicFeatureEndpointByIdOrValue as jest.Mock
+      ).mockResolvedValue(mockFeatureEndpoint({ is_active: false }));
+      (UserWalletServices.getFreshWallet as jest.Mock).mockResolvedValue({
+        credits: 100,
+      });
+      (
+        UserSubscriptionServices.getActiveSubscription as jest.Mock
+      ).mockResolvedValue(null);
 
       const result = await creditsProcessStart(basePayload);
 
@@ -83,11 +99,15 @@ describe('CreditsProcess Service', () => {
     });
 
     it('should return not-accessible if user has insufficient credits', async () => {
-      (FeatureEndpointServices.getPublicFeatureEndpointByIdOrValue as jest.Mock).mockResolvedValue(
-        mockFeatureEndpoint({ min_credits: 50 }),
-      );
-      (UserWalletServices.getFreshWallet as jest.Mock).mockResolvedValue({ credits: 10 });
-      (UserSubscriptionServices.getActiveSubscription as jest.Mock).mockResolvedValue(null);
+      (
+        FeatureEndpointServices.getPublicFeatureEndpointByIdOrValue as jest.Mock
+      ).mockResolvedValue(mockFeatureEndpoint({ min_credits: 50 }));
+      (UserWalletServices.getFreshWallet as jest.Mock).mockResolvedValue({
+        credits: 10,
+      });
+      (
+        UserSubscriptionServices.getActiveSubscription as jest.Mock
+      ).mockResolvedValue(null);
 
       const result = await creditsProcessStart(basePayload);
 
@@ -97,11 +117,15 @@ describe('CreditsProcess Service', () => {
     });
 
     it('should return accessible when user has enough credits', async () => {
-      (FeatureEndpointServices.getPublicFeatureEndpointByIdOrValue as jest.Mock).mockResolvedValue(
-        mockFeatureEndpoint({ min_credits: 10 }),
-      );
-      (UserWalletServices.getFreshWallet as jest.Mock).mockResolvedValue({ credits: 100 });
-      (UserSubscriptionServices.getActiveSubscription as jest.Mock).mockResolvedValue(null);
+      (
+        FeatureEndpointServices.getPublicFeatureEndpointByIdOrValue as jest.Mock
+      ).mockResolvedValue(mockFeatureEndpoint({ min_credits: 10 }));
+      (UserWalletServices.getFreshWallet as jest.Mock).mockResolvedValue({
+        credits: 100,
+      });
+      (
+        UserSubscriptionServices.getActiveSubscription as jest.Mock
+      ).mockResolvedValue(null);
 
       const result = await creditsProcessStart(basePayload);
 
@@ -113,11 +137,15 @@ describe('CreditsProcess Service', () => {
 
     it('should return not-accessible if feature not in subscription package', async () => {
       const otherFeatureId = '507f1f77bcf86cd799439099';
-      (FeatureEndpointServices.getPublicFeatureEndpointByIdOrValue as jest.Mock).mockResolvedValue(
-        mockFeatureEndpoint(),
-      );
-      (UserWalletServices.getFreshWallet as jest.Mock).mockResolvedValue({ credits: 100 });
-      (UserSubscriptionServices.getActiveSubscription as jest.Mock).mockResolvedValue({
+      (
+        FeatureEndpointServices.getPublicFeatureEndpointByIdOrValue as jest.Mock
+      ).mockResolvedValue(mockFeatureEndpoint());
+      (UserWalletServices.getFreshWallet as jest.Mock).mockResolvedValue({
+        credits: 100,
+      });
+      (
+        UserSubscriptionServices.getActiveSubscription as jest.Mock
+      ).mockResolvedValue({
         package: 'pkg-1',
         package_snapshot: {
           features: [{ _id: otherFeatureId, toString: () => otherFeatureId }],
@@ -127,16 +155,22 @@ describe('CreditsProcess Service', () => {
       const result = await creditsProcessStart(basePayload);
 
       expect(result.status).toBe('not-accessible');
-      expect(result.message).toContain('subscription does not include this feature');
+      expect(result.message).toContain(
+        'subscription does not include this feature',
+      );
     });
 
     it('should create wallet on-the-fly if user has no wallet', async () => {
-      (FeatureEndpointServices.getPublicFeatureEndpointByIdOrValue as jest.Mock).mockResolvedValue(
-        mockFeatureEndpoint({ min_credits: 0 }),
-      );
+      (
+        FeatureEndpointServices.getPublicFeatureEndpointByIdOrValue as jest.Mock
+      ).mockResolvedValue(mockFeatureEndpoint({ min_credits: 0 }));
       (UserWalletServices.getFreshWallet as jest.Mock).mockResolvedValue(null);
-      (UserSubscriptionServices.getActiveSubscription as jest.Mock).mockResolvedValue(null);
-      (UserWalletServices.createUserWallet as jest.Mock).mockResolvedValue({ credits: 0 });
+      (
+        UserSubscriptionServices.getActiveSubscription as jest.Mock
+      ).mockResolvedValue(null);
+      (UserWalletServices.createUserWallet as jest.Mock).mockResolvedValue({
+        credits: 0,
+      });
 
       const result = await creditsProcessStart(basePayload);
 
@@ -145,12 +179,16 @@ describe('CreditsProcess Service', () => {
     });
 
     it('should return not-accessible if wallet creation fails', async () => {
-      (FeatureEndpointServices.getPublicFeatureEndpointByIdOrValue as jest.Mock).mockResolvedValue(
-        mockFeatureEndpoint(),
-      );
+      (
+        FeatureEndpointServices.getPublicFeatureEndpointByIdOrValue as jest.Mock
+      ).mockResolvedValue(mockFeatureEndpoint());
       (UserWalletServices.getFreshWallet as jest.Mock).mockResolvedValue(null);
-      (UserSubscriptionServices.getActiveSubscription as jest.Mock).mockResolvedValue(null);
-      (UserWalletServices.createUserWallet as jest.Mock).mockRejectedValue(new Error('DB error'));
+      (
+        UserSubscriptionServices.getActiveSubscription as jest.Mock
+      ).mockResolvedValue(null);
+      (UserWalletServices.createUserWallet as jest.Mock).mockRejectedValue(
+        new Error('DB error'),
+      );
 
       const result = await creditsProcessStart(basePayload);
 
@@ -159,17 +197,23 @@ describe('CreditsProcess Service', () => {
     });
 
     it('should use effective config min_credits over endpoint min_credits', async () => {
-      (FeatureEndpointServices.getPublicFeatureEndpointByIdOrValue as jest.Mock).mockResolvedValue(
-        mockFeatureEndpoint({ min_credits: 5 }),
-      );
-      (UserWalletServices.getFreshWallet as jest.Mock).mockResolvedValue({ credits: 8 });
-      (UserSubscriptionServices.getActiveSubscription as jest.Mock).mockResolvedValue({
+      (
+        FeatureEndpointServices.getPublicFeatureEndpointByIdOrValue as jest.Mock
+      ).mockResolvedValue(mockFeatureEndpoint({ min_credits: 5 }));
+      (UserWalletServices.getFreshWallet as jest.Mock).mockResolvedValue({
+        credits: 8,
+      });
+      (
+        UserSubscriptionServices.getActiveSubscription as jest.Mock
+      ).mockResolvedValue({
         package: '507f1f77bcf86cd799439030',
         package_snapshot: {
           features: [{ _id: FEATURE_ID, toString: () => FEATURE_ID }],
         },
       });
-      (PackageFeatureConfigServices.getEffectiveConfig as jest.Mock).mockResolvedValue({
+      (
+        PackageFeatureConfigServices.getEffectiveConfig as jest.Mock
+      ).mockResolvedValue({
         min_credits: 20,
       });
 
@@ -202,9 +246,13 @@ describe('CreditsProcess Service', () => {
     });
 
     it('should throw INTERNAL_SERVER_ERROR if batch aggregator fails', async () => {
-      (batchAggregator.addToBatch as jest.Mock).mockRejectedValue(new Error('Queue full'));
+      (batchAggregator.addToBatch as jest.Mock).mockRejectedValue(
+        new Error('Queue full'),
+      );
 
-      await expect(creditsProcessEnd(basePayload)).rejects.toThrow('Credits process failed: Queue full');
+      await expect(creditsProcessEnd(basePayload)).rejects.toThrow(
+        'Credits process failed: Queue full',
+      );
     });
   });
 });

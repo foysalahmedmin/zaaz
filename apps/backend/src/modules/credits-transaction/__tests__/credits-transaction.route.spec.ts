@@ -23,7 +23,9 @@ describe('CreditsTransaction Route Integration Tests', () => {
         data: [{ _id: 'txn-1', credits: 50, type: 'increase' }],
         meta: { total: 1, page: 1, limit: 10 },
       };
-      (CreditsTransactionService.getCreditsTransactions as jest.Mock).mockResolvedValue(mock);
+      (
+        CreditsTransactionService.getCreditsTransactions as jest.Mock
+      ).mockResolvedValue(mock);
 
       const res = await request(app).get('/api/credits-transactions');
 

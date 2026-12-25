@@ -139,5 +139,3 @@ export const FeatureEndpoint = mongoose.model<
   TFeatureEndpointDocument,
   TFeatureEndpointModel
 >('FeatureEndpoint', featureEndpointSchema);
-
-

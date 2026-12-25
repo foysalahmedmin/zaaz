@@ -14,7 +14,11 @@ jest.mock('../feature-usage-log.repository', () => ({
   permanentDeleteMany: jest.fn(),
 }));
 jest.mock('../../feature-endpoint/feature-endpoint.model', () => ({
-  FeatureEndpoint: { find: jest.fn().mockReturnValue({ select: jest.fn().mockResolvedValue([]) }) },
+  FeatureEndpoint: {
+    find: jest
+      .fn()
+      .mockReturnValue({ select: jest.fn().mockResolvedValue([]) }),
+  },
 }));
 jest.mock('../../feature-endpoint/feature-endpoint.service', () => ({
   getPublicFeatureEndpointByIdOrValue: jest.fn(),
@@ -33,10 +37,15 @@ describe('FeatureUsageLog Service Unit Tests', () => {
 
   describe('createFeatureUsageLog', () => {
     it('should create a log entry', async () => {
-      const payload = { user: 'user-1', email: 'u@test.com', status: 'success' } as any;
+      const payload = {
+        user: 'user-1',
+        email: 'u@test.com',
+        status: 'success',
+      } as any;
       const mock = { _id: 'log-1', ...payload };
       (FeatureUsageLogRepository.create as jest.Mock).mockResolvedValue(mock);
-      const result = await FeatureUsageLogService.createFeatureUsageLog(payload);
+      const result =
+        await FeatureUsageLogService.createFeatureUsageLog(payload);
       expect(result).toEqual(mock);
     });
   });
@@ -51,7 +60,9 @@ describe('FeatureUsageLog Service Unit Tests', () => {
 
     it('should throw 404 if not found', async () => {
       (FeatureUsageLogRepository.findById as jest.Mock).mockResolvedValue(null);
-      await expect(FeatureUsageLogService.getFeatureUsageLog('bad')).rejects.toThrow(
+      await expect(
+        FeatureUsageLogService.getFeatureUsageLog('bad'),
+      ).rejects.toThrow(
         new AppError(httpStatus.NOT_FOUND, 'Feature usage log not found'),
       );
     });
@@ -59,15 +70,23 @@ describe('FeatureUsageLog Service Unit Tests', () => {
 
   describe('deleteFeatureUsageLog', () => {
     it('should soft delete if found', async () => {
-      (FeatureUsageLogRepository.findMany as jest.Mock).mockResolvedValue([{ _id: 'log-1' }]);
-      (FeatureUsageLogRepository.softDeleteById as jest.Mock).mockResolvedValue(undefined);
+      (FeatureUsageLogRepository.findMany as jest.Mock).mockResolvedValue([
+        { _id: 'log-1' },
+      ]);
+      (FeatureUsageLogRepository.softDeleteById as jest.Mock).mockResolvedValue(
+        undefined,
+      );
       await FeatureUsageLogService.deleteFeatureUsageLog('log-1');
-      expect(FeatureUsageLogRepository.softDeleteById).toHaveBeenCalledWith('log-1');
+      expect(FeatureUsageLogRepository.softDeleteById).toHaveBeenCalledWith(
+        'log-1',
+      );
     });
 
     it('should throw 404 if not found', async () => {
       (FeatureUsageLogRepository.findMany as jest.Mock).mockResolvedValue([]);
-      await expect(FeatureUsageLogService.deleteFeatureUsageLog('bad')).rejects.toThrow(
+      await expect(
+        FeatureUsageLogService.deleteFeatureUsageLog('bad'),
+      ).rejects.toThrow(
         new AppError(httpStatus.NOT_FOUND, 'Feature usage log not found'),
       );
     });

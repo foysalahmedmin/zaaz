@@ -34,5 +34,3 @@ export const updateCreditsUsageValidationSchema = z.object({
     is_active: z.boolean().optional(),
   }),
 });
-
-

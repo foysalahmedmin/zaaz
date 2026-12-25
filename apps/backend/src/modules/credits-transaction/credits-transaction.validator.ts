@@ -113,5 +113,3 @@ export const creditsTransactionsOperationValidationSchema = z.object({
       .nonempty('At least one credits transaction ID is required'),
   }),
 });
-
-

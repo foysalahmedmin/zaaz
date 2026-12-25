@@ -24,8 +24,7 @@ export type TNotificationRecipient = {
 };
 
 export interface TNotificationRecipientDocument
-  extends TNotificationRecipient,
-    Document {
+  extends TNotificationRecipient, Document {
   _id: Types.ObjectId;
   softDelete(): Promise<TNotificationRecipientDocument | null>;
 }
@@ -36,5 +35,3 @@ export type TNotificationRecipientModel =
       _id: string,
     ): Promise<TNotificationRecipientDocument | null>;
   };
-
-

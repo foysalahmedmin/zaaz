@@ -73,5 +73,3 @@ router.post(
 const AiModelHistoryRoutes = router;
 
 export default AiModelHistoryRoutes;
-
-

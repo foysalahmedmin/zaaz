@@ -34,6 +34,3 @@ const developmentAuth = () => {
 };
 
 export default developmentAuth;
-
-
-

@@ -14,7 +14,12 @@ describe('Contact Service Unit Tests', () => {
 
   describe('createContact', () => {
     it('should create a contact', async () => {
-      const payload = { name: 'John', email: 'john@test.com', subject: 'Hi', message: 'Hello' };
+      const payload = {
+        name: 'John',
+        email: 'john@test.com',
+        subject: 'Hi',
+        message: 'Hello',
+      };
       const mock = { _id: 'contact-1', ...payload };
       (ContactRepository.create as jest.Mock).mockResolvedValue(mock);
 
@@ -38,8 +43,9 @@ describe('Contact Service Unit Tests', () => {
     it('should throw 404 if not found', async () => {
       (ContactRepository.findById as jest.Mock).mockResolvedValue(null);
 
-      await expect(ContactService.getContact('bad-id'))
-        .rejects.toThrow(new AppError(httpStatus.NOT_FOUND, 'Contact not found'));
+      await expect(ContactService.getContact('bad-id')).rejects.toThrow(
+        new AppError(httpStatus.NOT_FOUND, 'Contact not found'),
+      );
     });
   });
 
@@ -47,18 +53,23 @@ describe('Contact Service Unit Tests', () => {
     it('should soft delete if exists', async () => {
       const existing = { _id: 'contact-1', name: 'John' };
       (ContactRepository.findById as jest.Mock).mockResolvedValue(existing);
-      (ContactRepository.softDeleteById as jest.Mock).mockResolvedValue(undefined);
+      (ContactRepository.softDeleteById as jest.Mock).mockResolvedValue(
+        undefined,
+      );
 
       await ContactService.deleteContact('contact-1');
 
-      expect(ContactRepository.softDeleteById).toHaveBeenCalledWith('contact-1');
+      expect(ContactRepository.softDeleteById).toHaveBeenCalledWith(
+        'contact-1',
+      );
     });
 
     it('should throw 404 if not found', async () => {
       (ContactRepository.findById as jest.Mock).mockResolvedValue(null);
 
-      await expect(ContactService.deleteContact('bad-id'))
-        .rejects.toThrow(new AppError(httpStatus.NOT_FOUND, 'Contact not found'));
+      await expect(ContactService.deleteContact('bad-id')).rejects.toThrow(
+        new AppError(httpStatus.NOT_FOUND, 'Contact not found'),
+      );
     });
   });
 
@@ -75,8 +86,9 @@ describe('Contact Service Unit Tests', () => {
     it('should throw 404 if not found or not deleted', async () => {
       (ContactRepository.restore as jest.Mock).mockResolvedValue(null);
 
-      await expect(ContactService.restoreContact('bad-id'))
-        .rejects.toThrow(new AppError(httpStatus.NOT_FOUND, 'Contact not found or not deleted'));
+      await expect(ContactService.restoreContact('bad-id')).rejects.toThrow(
+        new AppError(httpStatus.NOT_FOUND, 'Contact not found or not deleted'),
+      );
     });
   });
 });

@@ -69,21 +69,28 @@ export const handleWebhook = catchAsync(async (req, res) => {
 
   const raw_body = (req as any).rawBody;
   const content_type = req.headers['content-type'] || '';
-  const is_stripe = content_type.includes('application/json') && signature.includes('t=');
+  const is_stripe =
+    content_type.includes('application/json') && signature.includes('t=');
 
   let payload: any;
   if (is_stripe) {
     payload = Buffer.isBuffer(raw_body)
       ? raw_body
       : raw_body
-        ? Buffer.from(typeof raw_body === 'string' ? raw_body : JSON.stringify(raw_body))
+        ? Buffer.from(
+            typeof raw_body === 'string' ? raw_body : JSON.stringify(raw_body),
+          )
         : (req as any).body;
   } else {
     payload = (req as any).body || raw_body;
   }
 
   try {
-    await PaymentService.handlePaymentWebhook(payment_method_id, payload, signature);
+    await PaymentService.handlePaymentWebhook(
+      payment_method_id,
+      payload,
+      signature,
+    );
 
     responseFormatter(res, {
       status: httpStatus.OK,
@@ -93,7 +100,8 @@ export const handleWebhook = catchAsync(async (req, res) => {
     });
   } catch (error: any) {
     const status_code =
-      error.status === httpStatus.NOT_FOUND || error.status === httpStatus.BAD_REQUEST
+      error.status === httpStatus.NOT_FOUND ||
+      error.status === httpStatus.BAD_REQUEST
         ? httpStatus.OK
         : httpStatus.INTERNAL_SERVER_ERROR;
 
@@ -139,7 +147,10 @@ export const createPayment = catchAsync(async (req, res) => {
 export const updatePayment = catchAsync(async (req, res) => {
   const { id } = req.params;
   const { status } = req.body;
-  const result = await PaymentService.updatePaymentTransactionStatus(id, status);
+  const result = await PaymentService.updatePaymentTransactionStatus(
+    id,
+    status,
+  );
   responseFormatter(res, {
     status: httpStatus.OK,
     success: true,

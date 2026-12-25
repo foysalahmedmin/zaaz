@@ -67,5 +67,3 @@ export type TCreditsProcesresponseFormatter = {
     cost_price: number;
   }[];
 };
-
-

@@ -22,7 +22,7 @@ describe('Package Route Integration Tests', () => {
     it('should return 200 and packages list', async () => {
       const mockResult = {
         data: [{ _id: 'pkg-1', name: 'Standard' }],
-        meta: { total: 1, page: 1, limit: 10 }
+        meta: { total: 1, page: 1, limit: 10 },
       };
       (PackageService.getPackages as jest.Mock).mockResolvedValue(mockResult);
 

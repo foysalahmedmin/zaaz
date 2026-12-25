@@ -91,5 +91,3 @@ router.post(
 const FeatureRoutes = router;
 
 export default FeatureRoutes;
-
-

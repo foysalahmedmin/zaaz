@@ -15,5 +15,3 @@ export interface TCreditsProfitHistoryDocument
 }
 
 export type TCreditsProfitHistoryModel = Model<TCreditsProfitHistoryDocument>;
-
-

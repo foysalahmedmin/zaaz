@@ -11,14 +11,24 @@ export const createPackagePrice = async (
   data: TPackagePrice,
   session?: mongoose.ClientSession,
 ): Promise<TPackagePrice> => {
-  const interval = await Interval.findById(data.interval).session(session || null).lean();
+  const interval = await Interval.findById(data.interval)
+    .session(session || null)
+    .lean();
   if (!interval || !interval.is_active) {
-    throw new AppError(httpStatus.BAD_REQUEST, 'Interval not found or is not active');
+    throw new AppError(
+      httpStatus.BAD_REQUEST,
+      'Interval not found or is not active',
+    );
   }
 
-  const packageData = await Package.findById(data.package).session(session || null).lean();
+  const packageData = await Package.findById(data.package)
+    .session(session || null)
+    .lean();
   if (!packageData || !packageData.is_active) {
-    throw new AppError(httpStatus.BAD_REQUEST, 'Package not found or is not active');
+    throw new AppError(
+      httpStatus.BAD_REQUEST,
+      'Package not found or is not active',
+    );
   }
 
   const existing = await PackagePriceRepository.findOne(
@@ -27,7 +37,10 @@ export const createPackagePrice = async (
     true,
   );
   if (existing) {
-    throw new AppError(httpStatus.BAD_REQUEST, 'Package-price combination already exists');
+    throw new AppError(
+      httpStatus.BAD_REQUEST,
+      'Package-price combination already exists',
+    );
   }
 
   if (data.is_initial) {
@@ -90,11 +103,16 @@ export const getPackagePrice = async (id: string): Promise<TPackagePrice> => {
 
 export const getPackagePrices = async (
   query: Record<string, unknown>,
-): Promise<{ data: TPackagePrice[]; meta: { total: number; page: number; limit: number } }> => {
+): Promise<{
+  data: TPackagePrice[];
+  meta: { total: number; page: number; limit: number };
+}> => {
   const { package: packageId, interval: intervalId, ...rest } = query;
   const filter: Record<string, unknown> = {};
-  if (packageId) filter.package = new mongoose.Types.ObjectId(packageId as string);
-  if (intervalId) filter.interval = new mongoose.Types.ObjectId(intervalId as string);
+  if (packageId)
+    filter.package = new mongoose.Types.ObjectId(packageId as string);
+  if (intervalId)
+    filter.interval = new mongoose.Types.ObjectId(intervalId as string);
 
   return await PackagePriceRepository.findPaginated(rest, filter, [
     { key: 'active', filter: { is_active: true } },
@@ -139,16 +157,26 @@ export const updatePackagePrice = async (
   }
 
   if (payload.interval) {
-    const interval = await Interval.findById(payload.interval).session(session || null).lean();
+    const interval = await Interval.findById(payload.interval)
+      .session(session || null)
+      .lean();
     if (!interval || !interval.is_active) {
-      throw new AppError(httpStatus.BAD_REQUEST, 'Interval not found or is not active');
+      throw new AppError(
+        httpStatus.BAD_REQUEST,
+        'Interval not found or is not active',
+      );
     }
   }
 
   if (payload.package) {
-    const packageData = await Package.findById(payload.package).session(session || null).lean();
+    const packageData = await Package.findById(payload.package)
+      .session(session || null)
+      .lean();
     if (!packageData || !packageData.is_active) {
-      throw new AppError(httpStatus.BAD_REQUEST, 'Package not found or is not active');
+      throw new AppError(
+        httpStatus.BAD_REQUEST,
+        'Package not found or is not active',
+      );
     }
   }
 

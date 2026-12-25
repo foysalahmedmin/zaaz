@@ -20,7 +20,9 @@ describe('FeatureEndpoint Route Integration Tests', () => {
         data: [{ _id: 'ep-1', name: 'Generate', value: 'generate' }],
         meta: { total: 1, page: 1, limit: 10 },
       };
-      (FeatureEndpointService.getFeatureEndpoints as jest.Mock).mockResolvedValue(mock);
+      (
+        FeatureEndpointService.getFeatureEndpoints as jest.Mock
+      ).mockResolvedValue(mock);
 
       const res = await request(app).get('/api/feature-endpoints');
       expect(res.status).toBe(httpStatus.OK);

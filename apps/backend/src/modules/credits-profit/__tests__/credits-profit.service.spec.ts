@@ -29,8 +29,11 @@ describe('CreditsProfit Service Unit Tests', () => {
     it('should throw 404 if not found', async () => {
       (CreditsProfitRepository.findById as jest.Mock).mockResolvedValue(null);
 
-      await expect(CreditsProfitService.getCreditsProfit('bad-id'))
-        .rejects.toThrow(new AppError(httpStatus.NOT_FOUND, 'Credits profit not found'));
+      await expect(
+        CreditsProfitService.getCreditsProfit('bad-id'),
+      ).rejects.toThrow(
+        new AppError(httpStatus.NOT_FOUND, 'Credits profit not found'),
+      );
     });
   });
 
@@ -43,19 +46,42 @@ describe('CreditsProfit Service Unit Tests', () => {
       const result = await CreditsProfitService.createCreditsProfit(payload);
 
       expect(result).toEqual(mock);
-      expect(CreditsProfitRepository.create).toHaveBeenCalledWith(payload, undefined);
+      expect(CreditsProfitRepository.create).toHaveBeenCalledWith(
+        payload,
+        undefined,
+      );
     });
   });
 
   describe('updateCreditsProfit', () => {
     it('should update and create history', async () => {
-      const existing = { _id: 'profit-1', name: 'Old', percentage: 5, is_active: true, is_deleted: false };
-      const updated = { _id: 'profit-1', name: 'New', percentage: 15, is_active: true };
-      (CreditsProfitRepository.findById as jest.Mock).mockResolvedValue(existing);
-      (CreditsProfitRepository.createHistory as jest.Mock).mockResolvedValue(undefined);
-      (CreditsProfitRepository.updateById as jest.Mock).mockResolvedValue(updated);
+      const existing = {
+        _id: 'profit-1',
+        name: 'Old',
+        percentage: 5,
+        is_active: true,
+        is_deleted: false,
+      };
+      const updated = {
+        _id: 'profit-1',
+        name: 'New',
+        percentage: 15,
+        is_active: true,
+      };
+      (CreditsProfitRepository.findById as jest.Mock).mockResolvedValue(
+        existing,
+      );
+      (CreditsProfitRepository.createHistory as jest.Mock).mockResolvedValue(
+        undefined,
+      );
+      (CreditsProfitRepository.updateById as jest.Mock).mockResolvedValue(
+        updated,
+      );
 
-      const result = await CreditsProfitService.updateCreditsProfit('profit-1', { name: 'New', percentage: 15 });
+      const result = await CreditsProfitService.updateCreditsProfit(
+        'profit-1',
+        { name: 'New', percentage: 15 },
+      );
 
       expect(result).toEqual(updated);
       expect(CreditsProfitRepository.createHistory).toHaveBeenCalled();
@@ -64,33 +90,47 @@ describe('CreditsProfit Service Unit Tests', () => {
     it('should throw 404 if not found', async () => {
       (CreditsProfitRepository.findById as jest.Mock).mockResolvedValue(null);
 
-      await expect(CreditsProfitService.updateCreditsProfit('bad-id', {}))
-        .rejects.toThrow(new AppError(httpStatus.NOT_FOUND, 'Credits profit not found'));
+      await expect(
+        CreditsProfitService.updateCreditsProfit('bad-id', {}),
+      ).rejects.toThrow(
+        new AppError(httpStatus.NOT_FOUND, 'Credits profit not found'),
+      );
     });
   });
 
   describe('deleteCreditsProfit', () => {
     it('should soft delete if exists', async () => {
       const existing = { _id: 'profit-1', name: 'Base' };
-      (CreditsProfitRepository.findById as jest.Mock).mockResolvedValue(existing);
-      (CreditsProfitRepository.softDeleteById as jest.Mock).mockResolvedValue(undefined);
+      (CreditsProfitRepository.findById as jest.Mock).mockResolvedValue(
+        existing,
+      );
+      (CreditsProfitRepository.softDeleteById as jest.Mock).mockResolvedValue(
+        undefined,
+      );
 
       await CreditsProfitService.deleteCreditsProfit('profit-1');
 
-      expect(CreditsProfitRepository.softDeleteById).toHaveBeenCalledWith('profit-1');
+      expect(CreditsProfitRepository.softDeleteById).toHaveBeenCalledWith(
+        'profit-1',
+      );
     });
 
     it('should throw 404 if not found', async () => {
       (CreditsProfitRepository.findById as jest.Mock).mockResolvedValue(null);
 
-      await expect(CreditsProfitService.deleteCreditsProfit('bad-id'))
-        .rejects.toThrow(new AppError(httpStatus.NOT_FOUND, 'Credits profit not found'));
+      await expect(
+        CreditsProfitService.deleteCreditsProfit('bad-id'),
+      ).rejects.toThrow(
+        new AppError(httpStatus.NOT_FOUND, 'Credits profit not found'),
+      );
     });
   });
 
   describe('getTotalProfitPercentage', () => {
     it('should return total percentage via cache', async () => {
-      (CreditsProfitRepository.getTotalProfitPercentage as jest.Mock).mockResolvedValue(35);
+      (
+        CreditsProfitRepository.getTotalProfitPercentage as jest.Mock
+      ).mockResolvedValue(35);
 
       const result = await CreditsProfitService.getTotalProfitPercentage();
 

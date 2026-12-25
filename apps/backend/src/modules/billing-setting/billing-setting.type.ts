@@ -20,5 +20,3 @@ export interface TBillingSettingDocument extends TBillingSetting, Document {
 export type TBillingSettingModel = Model<TBillingSettingDocument> & {
   isBillingSettingExist(id: string): Promise<TBillingSettingDocument | null>;
 };
-
-

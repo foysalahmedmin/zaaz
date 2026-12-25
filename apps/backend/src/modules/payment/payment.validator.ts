@@ -29,7 +29,10 @@ export const createPaymentValidationSchema = z.object({
     user_wallet: id_schema,
     status: status_enum.optional(),
     payment_method: id_schema,
-    gateway_transaction_id: z.string().trim().min(1, 'Gateway transaction ID is required'),
+    gateway_transaction_id: z
+      .string()
+      .trim()
+      .min(1, 'Gateway transaction ID is required'),
     package: id_schema,
     amount: z
       .number({ invalid_type_error: 'Amount must be a number' })

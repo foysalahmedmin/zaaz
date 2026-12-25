@@ -298,6 +298,3 @@ const storage = (...files: TStorageFile[]) => {
 };
 
 export default storage;
-
-
-

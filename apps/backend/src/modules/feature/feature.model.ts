@@ -133,5 +133,3 @@ export const Feature = mongoose.model<TFeatureDocument, TFeatureModel>(
   'Feature',
   featureSchema,
 );
-
-

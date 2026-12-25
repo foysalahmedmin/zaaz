@@ -14,7 +14,9 @@ export { Package };
 /**
  * Find a package by ID.
  */
-export const findById = async (id: string | mongoose.Types.ObjectId): Promise<TPackage | null> => {
+export const findById = async (
+  id: string | mongoose.Types.ObjectId,
+): Promise<TPackage | null> => {
   return await Package.findById(id).lean();
 };
 
@@ -22,14 +24,16 @@ export const findById = async (id: string | mongoose.Types.ObjectId): Promise<TP
  * Find all active packages.
  */
 export const findActive = async (): Promise<TPackage[]> => {
-  return await Package.find({ is_active: true, is_deleted: false }).sort({ order: 1 }).lean();
+  return await Package.find({ is_active: true, is_deleted: false })
+    .sort({ order: 1 })
+    .lean();
 };
 
 /**
  * Find paginated packages.
  */
 export const findPaginated = async (
-  query: Record<string, unknown>
+  query: Record<string, unknown>,
 ): Promise<{
   data: TPackage[];
   meta: { total: number; page: number; limit: number };
@@ -57,14 +61,23 @@ export const create = async (payload: Partial<TPackage>): Promise<TPackage> => {
  */
 export const updateById = async (
   id: string | mongoose.Types.ObjectId,
-  payload: Partial<TPackage>
+  payload: Partial<TPackage>,
 ): Promise<TPackage | null> => {
-  return await Package.findByIdAndUpdate(id, payload, { new: true, runValidators: true }).lean();
+  return await Package.findByIdAndUpdate(id, payload, {
+    new: true,
+    runValidators: true,
+  }).lean();
 };
 
 /**
  * Partial delete (soft delete).
  */
-export const softDelete = async (id: string | mongoose.Types.ObjectId): Promise<TPackage | null> => {
-  return await Package.findByIdAndUpdate(id, { is_deleted: true }, { new: true }).lean();
+export const softDelete = async (
+  id: string | mongoose.Types.ObjectId,
+): Promise<TPackage | null> => {
+  return await Package.findByIdAndUpdate(
+    id,
+    { is_deleted: true },
+    { new: true },
+  ).lean();
 };

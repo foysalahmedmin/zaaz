@@ -160,5 +160,3 @@ export const logoutAllSessions = catchAsync(async (req, res) => {
     data: result,
   });
 });
-
-

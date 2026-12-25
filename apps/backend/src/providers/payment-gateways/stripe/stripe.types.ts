@@ -12,7 +12,3 @@ export interface StripeInitiateData {
   returnUrl: string;
   cancelUrl: string;
 }
-
-
-
-

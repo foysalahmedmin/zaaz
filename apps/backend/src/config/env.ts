@@ -18,19 +18,27 @@ const config = {
 
   // 🔐 Security Configuration
   bcrypt_salt_rounds: process.env.BCRYPT_SALT_ROUNDS as string,
-  session_secret: (process.env.SESSION_SECRET as string) || 'default_session_secret',
+  session_secret:
+    (process.env.SESSION_SECRET as string) || 'default_session_secret',
   server_api_key: process.env.SERVER_API_KEY as string,
   default_password: process.env.DEFAULT_PASSWORD as string,
 
   // 🪪 JWT Configuration
-  jwt_access_secret: (process.env.JWT_ACCESS_SECRET as string) || 'access_secret',
-  jwt_access_secret_expires_in: (process.env.JWT_ACCESS_SECRET_EXPIRES_IN as ExpiresIn) || '1h',
-  jwt_refresh_secret: (process.env.JWT_REFRESH_SECRET as string) || 'refresh_secret',
-  jwt_refresh_secret_expires_in: (process.env.JWT_REFRESH_SECRET_EXPIRES_IN as ExpiresIn) || '7d',
+  jwt_access_secret:
+    (process.env.JWT_ACCESS_SECRET as string) || 'access_secret',
+  jwt_access_secret_expires_in:
+    (process.env.JWT_ACCESS_SECRET_EXPIRES_IN as ExpiresIn) || '1h',
+  jwt_refresh_secret:
+    (process.env.JWT_REFRESH_SECRET as string) || 'refresh_secret',
+  jwt_refresh_secret_expires_in:
+    (process.env.JWT_REFRESH_SECRET_EXPIRES_IN as ExpiresIn) || '7d',
   jwt_reset_password_secret: process.env.JWT_RESET_PASSWORD_SECRET as string,
-  jwt_reset_password_secret_expires_in: process.env.JWT_RESET_PASSWORD_SECRET_EXPIRES_IN as ExpiresIn,
-  jwt_email_verification_secret: process.env.JWT_EMAIL_VERIFICATION_SECRET as string,
-  jwt_email_verification_secret_expires_in: process.env.JWT_EMAIL_VERIFICATION_SECRET_EXPIRES_IN as ExpiresIn,
+  jwt_reset_password_secret_expires_in: process.env
+    .JWT_RESET_PASSWORD_SECRET_EXPIRES_IN as ExpiresIn,
+  jwt_email_verification_secret: process.env
+    .JWT_EMAIL_VERIFICATION_SECRET as string,
+  jwt_email_verification_secret_expires_in: process.env
+    .JWT_EMAIL_VERIFICATION_SECRET_EXPIRES_IN as ExpiresIn,
 
   // ⚙️ Cluster Configuration
   cluster_enabled: process.env.CLUSTER_ENABLED === 'true',
@@ -92,8 +100,10 @@ const config = {
   google_client_secret: process.env.GOOGLE_CLIENT_SECRET as string,
 
   // ☁️ Google Cloud Configuration
-  google_application_credentials: process.env.GOOGLE_APPLICATION_CREDENTIALS as string,
-  google_cloud_storage_bucket: process.env.GOOGLE_CLOUD_STORAGE_BUCKET as string,
+  google_application_credentials: process.env
+    .GOOGLE_APPLICATION_CREDENTIALS as string,
+  google_cloud_storage_bucket: process.env
+    .GOOGLE_CLOUD_STORAGE_BUCKET as string,
   google_cloud_project_id: process.env.GOOGLE_CLOUD_PROJECT_ID as string,
 
   // 💳 Stripe Configuration
@@ -102,7 +112,8 @@ const config = {
   stripe_webhook_secret_key: process.env.STRIPE_WEBHOOK_SECRET_KEY as string,
   stripe_public_key_test: process.env.STRIPE_PUBLIC_KEY_TEST as string,
   stripe_secret_key_test: process.env.STRIPE_SECRET_KEY_TEST as string,
-  stripe_webhook_secret_key_test: process.env.STRIPE_WEBHOOK_SECRET_KEY_TEST as string,
+  stripe_webhook_secret_key_test: process.env
+    .STRIPE_WEBHOOK_SECRET_KEY_TEST as string,
 
   // 💰 bKash Configuration
   bkash_username: process.env.BKASH_USERNAME as string,
@@ -121,7 +132,8 @@ const config = {
   sslcommerz_store_password: process.env.SSLCOMMERZ_STORE_PASSWORD as string,
   sslcommerz_base_url: process.env.SSLCOMMERZ_BASE_URL as string,
   sslcommerz_store_id_test: process.env.SSLCOMMERZ_STORE_ID_TEST as string,
-  sslcommerz_store_password_test: process.env.SSLCOMMERZ_STORE_PASSWORD_TEST as string,
+  sslcommerz_store_password_test: process.env
+    .SSLCOMMERZ_STORE_PASSWORD_TEST as string,
   sslcommerz_base_url_test: process.env.SSLCOMMERZ_BASE_URL_TEST as string,
 
   // 🪙 Currency Configuration
@@ -132,5 +144,3 @@ const config = {
 };
 
 export default config;
-
-

@@ -14,5 +14,3 @@ export type TPackageFeature = {
 
 export type TPackageFeatureDocument = TPackageFeature & Document;
 export type TPackageFeatureModel = Model<TPackageFeatureDocument>;
-
-

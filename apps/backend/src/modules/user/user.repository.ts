@@ -22,7 +22,9 @@ export const findByIdForUpdate = async (id: string) => {
   return await User.findById(id);
 };
 
-export const findByIdWithDeleted = async (id: string): Promise<TUser | null> => {
+export const findByIdWithDeleted = async (
+  id: string,
+): Promise<TUser | null> => {
   return await User.findById(id).setOptions({ bypassDeleted: true }).lean();
 };
 

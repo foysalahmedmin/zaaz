@@ -19,7 +19,9 @@ jest.mock('../dashboard.repository', () => ({
   getPackageAssignmentsByPeriod: jest.fn(),
 }));
 jest.mock('../../../utils/cache.utils', () => ({
-  withCache: jest.fn().mockImplementation((_key: any, _ttl: any, fn: any) => fn()),
+  withCache: jest
+    .fn()
+    .mockImplementation((_key: any, _ttl: any, fn: any) => fn()),
 }));
 
 import * as DashboardRepository from '../dashboard.repository';
@@ -35,11 +37,21 @@ describe('Dashboard Service Unit Tests', () => {
         { _id: 'BDT', total: 11000 },
       ]);
       (DashboardRepository.countUsers as jest.Mock).mockResolvedValue(50);
-      (DashboardRepository.countPaymentTransactions as jest.Mock).mockResolvedValue(20);
-      (DashboardRepository.countPackageTransactions as jest.Mock).mockResolvedValue(10);
-      (DashboardRepository.getTotalCredits as jest.Mock).mockResolvedValue(5000);
-      (DashboardRepository.getTotalCreditsConsumed as jest.Mock).mockResolvedValue(500);
-      (DashboardRepository.countActiveSubscriptions as jest.Mock).mockResolvedValue(8);
+      (
+        DashboardRepository.countPaymentTransactions as jest.Mock
+      ).mockResolvedValue(20);
+      (
+        DashboardRepository.countPackageTransactions as jest.Mock
+      ).mockResolvedValue(10);
+      (DashboardRepository.getTotalCredits as jest.Mock).mockResolvedValue(
+        5000,
+      );
+      (
+        DashboardRepository.getTotalCreditsConsumed as jest.Mock
+      ).mockResolvedValue(500);
+      (
+        DashboardRepository.countActiveSubscriptions as jest.Mock
+      ).mockResolvedValue(8);
 
       const result = await DashboardService.getDashboardStatistics();
 
@@ -75,7 +87,9 @@ describe('Dashboard Service Unit Tests', () => {
 
   describe('getDashboardUserGrowth', () => {
     it('should return user growth data', async () => {
-      (DashboardRepository.getUserGrowthByPeriod as jest.Mock).mockResolvedValue([
+      (
+        DashboardRepository.getUserGrowthByPeriod as jest.Mock
+      ).mockResolvedValue([
         { _id: '2026-04-01', count: 5 },
         { _id: '2026-04-02', count: 8 },
       ]);
@@ -88,8 +102,14 @@ describe('Dashboard Service Unit Tests', () => {
 
   describe('getDashboardFeatures', () => {
     it('should return feature performance data', async () => {
-      (DashboardRepository.getFeaturePerformance as jest.Mock).mockResolvedValue([
-        { feature_name: 'AI Generator', usage_count: 100, total_credits_used: 500 },
+      (
+        DashboardRepository.getFeaturePerformance as jest.Mock
+      ).mockResolvedValue([
+        {
+          feature_name: 'AI Generator',
+          usage_count: 100,
+          total_credits_used: 500,
+        },
       ]);
 
       const result = await DashboardService.getDashboardFeatures();

@@ -67,12 +67,16 @@ export const softDeleteById = async (
   id: string,
   session?: mongoose.ClientSession,
 ): Promise<void> => {
-  const config = await PackageFeatureConfig.findById(id).session(session || null);
+  const config = await PackageFeatureConfig.findById(id).session(
+    session || null,
+  );
   if (config) await config.softDelete();
 };
 
 export const permanentDeleteById = async (id: string): Promise<void> => {
-  await PackageFeatureConfig.findByIdAndDelete(id).setOptions({ bypassDeleted: true });
+  await PackageFeatureConfig.findByIdAndDelete(id).setOptions({
+    bypassDeleted: true,
+  });
 };
 
 export const updateManyByPackage = async (

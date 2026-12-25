@@ -104,5 +104,3 @@ router.post(
 const UserRoutes = router;
 
 export default UserRoutes;
-
-

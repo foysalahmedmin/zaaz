@@ -122,6 +122,3 @@ const auth = (...roles: (TRole | 'guest')[]) => {
 };
 
 export default auth;
-
-
-

@@ -20,7 +20,9 @@ describe('FeatureUsageLog Route Integration Tests', () => {
         data: [{ _id: 'log-1', status: 'success' }],
         meta: { total: 1, page: 1, limit: 10 },
       };
-      (FeatureUsageLogService.getFeatureUsageLogs as jest.Mock).mockResolvedValue(mock);
+      (
+        FeatureUsageLogService.getFeatureUsageLogs as jest.Mock
+      ).mockResolvedValue(mock);
 
       const res = await request(app).get('/api/feature-usage-logs');
       expect(res.status).toBe(httpStatus.OK);

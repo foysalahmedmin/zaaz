@@ -218,5 +218,3 @@ export const getTransactionFailedTemplate = (data: {
 </html>
   `;
 };
-
-

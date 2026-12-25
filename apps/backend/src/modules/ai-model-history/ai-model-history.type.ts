@@ -21,5 +21,3 @@ export interface TAiModelHistoryDocument extends TAiModelHistory, Document {
 }
 
 export type TAiModelHistoryModel = Model<TAiModelHistoryDocument>;
-
-

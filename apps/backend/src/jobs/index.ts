@@ -19,7 +19,9 @@ export const initializeJobs = () => {
     try {
       const stats = await reconcilePendingTransactions();
       if (stats.success > 0 || stats.failed > 0) {
-        console.log(`[Cron] Reconciliation done — success: ${stats.success}, failed: ${stats.failed}, skipped: ${stats.skipped}, error: ${stats.error}`);
+        console.log(
+          `[Cron] Reconciliation done — success: ${stats.success}, failed: ${stats.failed}, skipped: ${stats.skipped}, error: ${stats.error}`,
+        );
       }
     } catch (error) {
       console.error('[Cron] Reconciliation job failed:', error);
@@ -44,20 +46,22 @@ export const initializeJobs = () => {
  */
 export const expireSubscriptions = async () => {
   const now = new Date();
-  
+
   try {
     const result = await UserSubscription.updateMany(
       {
         status: 'active',
-        current_period_end: { $lt: now }
+        current_period_end: { $lt: now },
       },
       {
-        $set: { status: 'expired' }
-      }
+        $set: { status: 'expired' },
+      },
     );
-    
+
     if (result.modifiedCount > 0) {
-      console.log(`✅ [Expiration Job] Expired ${result.modifiedCount} subscriptions.`);
+      console.log(
+        `✅ [Expiration Job] Expired ${result.modifiedCount} subscriptions.`,
+      );
     }
   } catch (error) {
     console.error('❌ [Expiration Job] Failed:', error);

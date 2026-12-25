@@ -49,5 +49,3 @@ export const sendFeatureUsageLog = async (
 ) => {
   await KafkaClient.publishToTopic(FEATURE_USAGE_TOPIC, payload);
 };
-
-

@@ -4,12 +4,16 @@ import { TFeatureUsageLog } from './feature-usage-log.type';
 
 export { FeatureUsageLog };
 
-export const create = async (data: Partial<TFeatureUsageLog>): Promise<TFeatureUsageLog> => {
+export const create = async (
+  data: Partial<TFeatureUsageLog>,
+): Promise<TFeatureUsageLog> => {
   const result = await FeatureUsageLog.create(data);
   return result;
 };
 
-export const findById = async (id: string): Promise<TFeatureUsageLog | null> => {
+export const findById = async (
+  id: string,
+): Promise<TFeatureUsageLog | null> => {
   return await FeatureUsageLog.findById(id)
     .populate('feature_endpoint')
     .select('+profit_credits +cost_credits +cost_price');
@@ -24,7 +28,9 @@ export const findByIdRaw = async (
   return await query.lean();
 };
 
-export const findMany = async (filter: Record<string, unknown>): Promise<TFeatureUsageLog[]> => {
+export const findMany = async (
+  filter: Record<string, unknown>,
+): Promise<TFeatureUsageLog[]> => {
   return await FeatureUsageLog.find(filter).lean();
 };
 
@@ -73,6 +79,8 @@ export const updateMany = async (
   await FeatureUsageLog.updateMany(filter, update);
 };
 
-export const permanentDeleteMany = async (filter: Record<string, unknown>): Promise<void> => {
+export const permanentDeleteMany = async (
+  filter: Record<string, unknown>,
+): Promise<void> => {
   await FeatureUsageLog.deleteMany(filter).setOptions({ bypassDeleted: true });
 };

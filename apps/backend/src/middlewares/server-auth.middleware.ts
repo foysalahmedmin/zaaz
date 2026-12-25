@@ -36,6 +36,3 @@ const serverAuth = () => {
 };
 
 export default serverAuth;
-
-
-

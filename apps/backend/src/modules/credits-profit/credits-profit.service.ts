@@ -55,7 +55,9 @@ export const getTotalProfitPercentage = async (): Promise<number> => {
 export const getPublicCreditsProfits = async (
   query: Record<string, unknown>,
 ): Promise<{ data: TCreditsProfit[]; meta: any }> => {
-  return await CreditsProfitRepository.findPaginated(query, { is_active: true });
+  return await CreditsProfitRepository.findPaginated(query, {
+    is_active: true,
+  });
 };
 
 export const getCreditsProfits = async (
@@ -87,7 +89,11 @@ export const updateCreditsProfit = async (
     session,
   );
 
-  const result = await CreditsProfitRepository.updateById(id, { ...payload, version: current_version + 1 }, session);
+  const result = await CreditsProfitRepository.updateById(
+    id,
+    { ...payload, version: current_version + 1 },
+    session,
+  );
   await invalidateCache(TOTAL_PERCENTAGE_KEY);
   return result!;
 };

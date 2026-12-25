@@ -25,5 +25,3 @@ export interface TPackageDocument extends TPackage, Document {
 export type TPackageModel = Model<TPackageDocument> & {
   isPackageExist(_id: string): Promise<TPackageDocument | null>;
 };
-
-

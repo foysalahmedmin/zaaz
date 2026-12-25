@@ -20,7 +20,9 @@ describe('PackageTransaction Route Integration Tests', () => {
         data: [{ _id: 'tx-1', credits: 100 }],
         meta: { total: 1, page: 1, limit: 10 },
       };
-      (PackageTransactionService.getPackageTransactions as jest.Mock).mockResolvedValue(mock);
+      (
+        PackageTransactionService.getPackageTransactions as jest.Mock
+      ).mockResolvedValue(mock);
 
       const res = await request(app).get('/api/package-transactions');
       expect(res.status).toBe(httpStatus.OK);

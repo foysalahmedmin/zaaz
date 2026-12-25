@@ -104,5 +104,3 @@ export const PackageTransaction = mongoose.model<
   TPackageTransactionDocument,
   TPackageTransactionModel
 >('PackageTransaction', packageTransactionSchema);
-
-

@@ -75,5 +75,3 @@ export const mapUsageAuditDetails = (usageInfo: any, audit: any) => {
     credit_price: usageInfo.credit_price,
   };
 };
-
-

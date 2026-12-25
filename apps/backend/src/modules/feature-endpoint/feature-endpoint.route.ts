@@ -101,6 +101,3 @@ router.post(
 const FeatureEndpointRoutes = router;
 
 export default FeatureEndpointRoutes;
-
-
-

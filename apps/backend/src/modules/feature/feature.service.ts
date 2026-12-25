@@ -205,7 +205,10 @@ export const deleteFeaturesPermanent = async (
 export const restoreFeature = async (id: string): Promise<TFeature> => {
   const result = await FeatureRepository.restore(id);
   if (!result) {
-    throw new AppError(httpStatus.NOT_FOUND, 'Feature not found or not deleted');
+    throw new AppError(
+      httpStatus.NOT_FOUND,
+      'Feature not found or not deleted',
+    );
   }
   await clearFeatureCache();
   return result;

@@ -130,5 +130,3 @@ export const PackageFeatureConfig = mongoose.model<
   TPackageFeatureConfigDocument,
   TPackageFeatureConfigModel
 >('PackageFeatureConfig', packageFeatureConfigSchema);
-
-

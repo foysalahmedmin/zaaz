@@ -120,5 +120,3 @@ export const Package = mongoose.model<TPackageDocument, TPackageModel>(
   'Package',
   packageSchema,
 );
-
-

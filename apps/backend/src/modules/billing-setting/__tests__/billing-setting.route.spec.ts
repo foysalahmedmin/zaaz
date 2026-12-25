@@ -23,7 +23,9 @@ describe('BillingSetting Route Integration Tests', () => {
         data: [{ _id: 'setting-1', credit_price: 0.01 }],
         meta: { total: 1, page: 1, limit: 10 },
       };
-      (BillingSettingService.getAllBillingSettings as jest.Mock).mockResolvedValue(mock);
+      (
+        BillingSettingService.getAllBillingSettings as jest.Mock
+      ).mockResolvedValue(mock);
 
       const res = await request(app).get('/api/billing-settings');
 

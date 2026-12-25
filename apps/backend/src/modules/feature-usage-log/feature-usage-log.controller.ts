@@ -111,5 +111,3 @@ export const deleteFeatureUsageLogsPermanent = catchAsync(async (req, res) => {
     },
   });
 });
-
-

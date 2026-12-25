@@ -305,5 +305,3 @@ export const restoreNotificationRecipients = catchAsync(async (req, res) => {
     },
   });
 });
-
-

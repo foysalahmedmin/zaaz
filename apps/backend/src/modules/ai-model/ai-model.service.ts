@@ -174,7 +174,11 @@ export const updateAiModel = async (
     // Looking at package implementation: it seems to just unset others if payload is true.
 
     const next_version = (existingAiModel.version || 1) + 1;
-    const result = await AiModelRepository.updateById(id, { ...payload, version: next_version }, session);
+    const result = await AiModelRepository.updateById(
+      id,
+      { ...payload, version: next_version },
+      session,
+    );
 
     if (!result) {
       throw new AppError(httpStatus.NOT_FOUND, 'AI Model not found');
@@ -228,7 +232,10 @@ export const deleteAiModels = async (
   const foundIds = models.map((model) => model._id!.toString());
   const notFoundIds = ids.filter((id) => !foundIds.includes(id));
 
-  await AiModelRepository.updateMany({ _id: { $in: foundIds } }, { $set: { is_deleted: true } });
+  await AiModelRepository.updateMany(
+    { _id: { $in: foundIds } },
+    { $set: { is_deleted: true } },
+  );
 
   return {
     count: foundIds.length,
@@ -242,7 +249,11 @@ export const deleteAiModelsPermanent = async (
   count: number;
   not_found_ids: string[];
 }> => {
-  const models = await AiModelRepository.findByIds(ids, { is_deleted: true }, true);
+  const models = await AiModelRepository.findByIds(
+    ids,
+    { is_deleted: true },
+    true,
+  );
 
   const foundIds = models.map((model) => model._id!.toString());
   const notFoundIds = ids.filter((id) => !foundIds.includes(id));
@@ -276,7 +287,7 @@ export const restoreAiModels = async (
 }> => {
   const result = await AiModelRepository.updateMany(
     { _id: { $in: ids }, is_deleted: true },
-    { $set: { is_deleted: false } }
+    { $set: { is_deleted: false } },
   );
 
   const restoredModels = await AiModelRepository.findByIds(ids);
@@ -288,7 +299,3 @@ export const restoreAiModels = async (
     not_found_ids: notFoundIds,
   };
 };
-
-
-
-

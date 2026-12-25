@@ -190,5 +190,3 @@ router.post(
 const NotificationRecipientRoutes = router;
 
 export default NotificationRecipientRoutes;
-
-

@@ -170,7 +170,3 @@ export const CouponServices = {
   validateCoupon,
   isCouponExist: CouponRepository.isCouponExist,
 };
-
-
-
-

@@ -167,5 +167,3 @@ export const restoreUsers = catchAsync(async (req, res) => {
     },
   });
 });
-
-

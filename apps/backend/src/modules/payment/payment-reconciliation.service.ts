@@ -29,7 +29,9 @@ export const reconcilePendingTransactions = async () => {
         continue;
       }
 
-      const gateway = PaymentGatewayFactory.create(transaction.payment_method as any);
+      const gateway = PaymentGatewayFactory.create(
+        transaction.payment_method as any,
+      );
       const verification_response = await gateway.verifyPayment(
         transaction.gateway_transaction_id,
       );

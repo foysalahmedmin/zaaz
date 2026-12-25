@@ -155,6 +155,3 @@ const file = (...files: TFile[]) => {
 };
 
 export default file;
-
-
-

@@ -92,7 +92,10 @@ export const deleteContactsPermanent = async (
 export const restoreContact = async (id: string): Promise<TContact> => {
   const result = await ContactRepository.restore(id);
   if (!result) {
-    throw new AppError(httpStatus.NOT_FOUND, 'Contact not found or not deleted');
+    throw new AppError(
+      httpStatus.NOT_FOUND,
+      'Contact not found or not deleted',
+    );
   }
   return result;
 };

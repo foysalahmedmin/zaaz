@@ -25,6 +25,8 @@ export const paymentTransactionOperationValidationSchema = z.object({
 
 export const paymentTransactionsOperationValidationSchema = z.object({
   body: z.object({
-    ids: z.array(id_schema).nonempty('At least one payment transaction ID is required'),
+    ids: z
+      .array(id_schema)
+      .nonempty('At least one payment transaction ID is required'),
   }),
 });

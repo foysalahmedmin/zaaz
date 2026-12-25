@@ -99,6 +99,3 @@ router.patch(
 const FeaturePopupRoutes = router;
 
 export default FeaturePopupRoutes;
-
-
-

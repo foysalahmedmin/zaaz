@@ -15,7 +15,7 @@ describe('Auth Route Integration Tests', () => {
       const mockResult = {
         access_token: 'access-token',
         refresh_token: 'refresh-token',
-        info: { name: 'Test User', email: 'test@example.com' }
+        info: { name: 'Test User', email: 'test@example.com' },
       };
       (AuthServices.signin as jest.Mock).mockResolvedValue(mockResult);
 
@@ -27,14 +27,12 @@ describe('Auth Route Integration Tests', () => {
       expect(response.body.success).toBe(true);
       expect(response.body.data).toEqual({
         token: mockResult.access_token,
-        info: mockResult.info
+        info: mockResult.info,
       });
     });
 
     it('should return 400 if validation fails (empty payload)', async () => {
-      const response = await request(app)
-        .post('/api/auth/signin')
-        .send({});
+      const response = await request(app).post('/api/auth/signin').send({});
 
       expect(response.status).toBe(httpStatus.BAD_REQUEST);
       expect(response.body.success).toBe(false);

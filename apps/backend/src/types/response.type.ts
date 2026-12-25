@@ -5,5 +5,3 @@ export type TResponse<T> = {
   data: T;
   meta?: Record<string, unknown>;
 };
-
-

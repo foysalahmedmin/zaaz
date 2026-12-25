@@ -19,9 +19,7 @@ export const findById = async (
 export const findByIdWithDeleted = async (
   id: string | mongoose.Types.ObjectId,
 ): Promise<TContact | null> => {
-  return await Contact.findById(id)
-    .setOptions({ bypassDeleted: true })
-    .lean();
+  return await Contact.findById(id).setOptions({ bypassDeleted: true }).lean();
 };
 
 export const findPaginated = async (

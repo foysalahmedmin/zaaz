@@ -36,7 +36,3 @@ export interface SSLCommerzPostData {
   value_b: string;
   value_c: string;
 }
-
-
-
-

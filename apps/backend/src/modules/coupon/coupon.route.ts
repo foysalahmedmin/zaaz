@@ -38,5 +38,3 @@ router.delete('/:id', auth('admin'), CouponControllers.deleteCoupon);
 
 const CouponRoutes = router;
 export default CouponRoutes;
-
-

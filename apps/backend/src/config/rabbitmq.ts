@@ -279,5 +279,3 @@ export const initializeRabbitMQ = async () => {
     console.warn('⚠️ RabbitMQ setup failed', error);
   }
 };
-
-

@@ -42,5 +42,3 @@ const sanitizeMiddleware = (
 };
 
 export default sanitizeMiddleware;
-
-

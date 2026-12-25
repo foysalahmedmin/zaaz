@@ -9,14 +9,30 @@ export const findPaginated = async (
   billingSettingId: string,
   query: Record<string, unknown> = {},
 ): Promise<any> => {
-  const q = new AppAggregationQuery<TBillingSettingHistory>(BillingSettingHistory, query);
-  q.pipeline([{ $match: { billing_setting: new mongoose.Types.ObjectId(billingSettingId) } }]);
-  q.populate([{ path: 'billing_setting', justOne: true }]).sort().paginate().fields();
+  const q = new AppAggregationQuery<TBillingSettingHistory>(
+    BillingSettingHistory,
+    query,
+  );
+  q.pipeline([
+    {
+      $match: {
+        billing_setting: new mongoose.Types.ObjectId(billingSettingId),
+      },
+    },
+  ]);
+  q.populate([{ path: 'billing_setting', justOne: true }])
+    .sort()
+    .paginate()
+    .fields();
   return await q.execute();
 };
 
-export const findById = async (id: string): Promise<TBillingSettingHistory | null> => {
-  return await BillingSettingHistory.findById(id).populate([{ path: 'billing_setting' }]);
+export const findById = async (
+  id: string,
+): Promise<TBillingSettingHistory | null> => {
+  return await BillingSettingHistory.findById(id).populate([
+    { path: 'billing_setting' },
+  ]);
 };
 
 export const findMany = async (
@@ -40,8 +56,12 @@ export const updateMany = async (
   await BillingSettingHistory.updateMany(filter, update);
 };
 
-export const permanentDeleteMany = async (filter: Record<string, unknown>): Promise<void> => {
-  await BillingSettingHistory.deleteMany(filter).setOptions({ bypassDeleted: true });
+export const permanentDeleteMany = async (
+  filter: Record<string, unknown>,
+): Promise<void> => {
+  await BillingSettingHistory.deleteMany(filter).setOptions({
+    bypassDeleted: true,
+  });
 };
 
 export const findOneAndRestore = async (

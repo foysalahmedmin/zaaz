@@ -24,9 +24,11 @@ describe('AiModel Route Integration Tests', () => {
     it('should return 200 and a list of AI models', async () => {
       const mockResult = {
         data: [{ _id: 'model-1', name: 'GPT-4' }],
-        meta: { total: 1, page: 1, limit: 10 }
+        meta: { total: 1, page: 1, limit: 10 },
       };
-      (AiModelService.getAllAiModels as jest.Mock).mockResolvedValue(mockResult);
+      (AiModelService.getAllAiModels as jest.Mock).mockResolvedValue(
+        mockResult,
+      );
 
       const response = await request(app).get('/api/ai-models');
 

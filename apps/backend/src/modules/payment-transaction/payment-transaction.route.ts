@@ -10,25 +10,33 @@ const router = express.Router();
 router.get(
   '/self',
   auth('user', 'admin'),
-  validation(PaymentTransactionValidations.getPaymentTransactionsValidationSchema),
+  validation(
+    PaymentTransactionValidations.getPaymentTransactionsValidationSchema,
+  ),
   PaymentTransactionControllers.getSelfPaymentTransactions,
 );
 router.get(
   '/',
   auth('admin'),
-  validation(PaymentTransactionValidations.getPaymentTransactionsValidationSchema),
+  validation(
+    PaymentTransactionValidations.getPaymentTransactionsValidationSchema,
+  ),
   PaymentTransactionControllers.getPaymentTransactions,
 );
 router.get(
   '/:id/status',
   auth('user', 'admin'),
-  validation(PaymentTransactionValidations.paymentTransactionOperationValidationSchema),
+  validation(
+    PaymentTransactionValidations.paymentTransactionOperationValidationSchema,
+  ),
   PaymentTransactionControllers.getPaymentTransactionStatus,
 );
 router.get(
   '/:id',
   auth('admin'),
-  validation(PaymentTransactionValidations.paymentTransactionOperationValidationSchema),
+  validation(
+    PaymentTransactionValidations.paymentTransactionOperationValidationSchema,
+  ),
   PaymentTransactionControllers.getPaymentTransaction,
 );
 
@@ -36,25 +44,33 @@ router.get(
 router.delete(
   '/bulk/permanent',
   auth('admin'),
-  validation(PaymentTransactionValidations.paymentTransactionsOperationValidationSchema),
+  validation(
+    PaymentTransactionValidations.paymentTransactionsOperationValidationSchema,
+  ),
   PaymentTransactionControllers.deletePaymentTransactionsPermanent,
 );
 router.delete(
   '/bulk',
   auth('admin'),
-  validation(PaymentTransactionValidations.paymentTransactionsOperationValidationSchema),
+  validation(
+    PaymentTransactionValidations.paymentTransactionsOperationValidationSchema,
+  ),
   PaymentTransactionControllers.deletePaymentTransactions,
 );
 router.delete(
   '/:id/permanent',
   auth('admin'),
-  validation(PaymentTransactionValidations.paymentTransactionOperationValidationSchema),
+  validation(
+    PaymentTransactionValidations.paymentTransactionOperationValidationSchema,
+  ),
   PaymentTransactionControllers.deletePaymentTransactionPermanent,
 );
 router.delete(
   '/:id',
   auth('admin'),
-  validation(PaymentTransactionValidations.paymentTransactionOperationValidationSchema),
+  validation(
+    PaymentTransactionValidations.paymentTransactionOperationValidationSchema,
+  ),
   PaymentTransactionControllers.deletePaymentTransaction,
 );
 
@@ -62,13 +78,17 @@ router.delete(
 router.post(
   '/bulk/restore',
   auth('admin'),
-  validation(PaymentTransactionValidations.paymentTransactionsOperationValidationSchema),
+  validation(
+    PaymentTransactionValidations.paymentTransactionsOperationValidationSchema,
+  ),
   PaymentTransactionControllers.restorePaymentTransactions,
 );
 router.post(
   '/:id/restore',
   auth('admin'),
-  validation(PaymentTransactionValidations.paymentTransactionOperationValidationSchema),
+  validation(
+    PaymentTransactionValidations.paymentTransactionOperationValidationSchema,
+  ),
   PaymentTransactionControllers.restorePaymentTransaction,
 );
 

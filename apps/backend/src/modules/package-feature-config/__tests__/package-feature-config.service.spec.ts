@@ -14,17 +14,31 @@ jest.mock('../package-feature-config.repository', () => ({
   bulkWrite: jest.fn(),
 }));
 jest.mock('../../package/package.model', () => ({
-  Package: { findById: jest.fn().mockReturnValue({ session: jest.fn().mockReturnValue({ lean: jest.fn() }) }) },
+  Package: {
+    findById: jest.fn().mockReturnValue({
+      session: jest.fn().mockReturnValue({ lean: jest.fn() }),
+    }),
+  },
 }));
 jest.mock('../../feature/feature.model', () => ({
-  Feature: { findById: jest.fn().mockReturnValue({ session: jest.fn().mockReturnValue({ lean: jest.fn() }) }) },
+  Feature: {
+    findById: jest.fn().mockReturnValue({
+      session: jest.fn().mockReturnValue({ lean: jest.fn() }),
+    }),
+  },
 }));
 jest.mock('../../feature-endpoint/feature-endpoint.model', () => ({
-  FeatureEndpoint: { findById: jest.fn().mockReturnValue({ session: jest.fn().mockReturnValue({ lean: jest.fn() }) }) },
+  FeatureEndpoint: {
+    findById: jest.fn().mockReturnValue({
+      session: jest.fn().mockReturnValue({ lean: jest.fn() }),
+    }),
+  },
 }));
 jest.mock('../../../utils/cache.utils', () => ({
   invalidateCacheByPattern: jest.fn().mockResolvedValue(undefined),
-  withCache: jest.fn().mockImplementation((_key: any, _ttl: any, fn: any) => fn()),
+  withCache: jest
+    .fn()
+    .mockImplementation((_key: any, _ttl: any, fn: any) => fn()),
 }));
 
 import * as PackageFeatureConfigRepository from '../package-feature-config.repository';
@@ -37,15 +51,22 @@ describe('PackageFeatureConfig Service Unit Tests', () => {
   describe('getPackageFeatureConfig', () => {
     it('should return config if found', async () => {
       const mock = { _id: 'cfg-1', config: { max_credits: 100 } };
-      (PackageFeatureConfigRepository.findById as jest.Mock).mockResolvedValue(mock);
+      (PackageFeatureConfigRepository.findById as jest.Mock).mockResolvedValue(
+        mock,
+      );
 
-      const result = await PackageFeatureConfigService.getPackageFeatureConfig('cfg-1');
+      const result =
+        await PackageFeatureConfigService.getPackageFeatureConfig('cfg-1');
       expect(result).toEqual(mock);
     });
 
     it('should throw 404 if not found', async () => {
-      (PackageFeatureConfigRepository.findById as jest.Mock).mockResolvedValue(null);
-      await expect(PackageFeatureConfigService.getPackageFeatureConfig('bad')).rejects.toThrow(
+      (PackageFeatureConfigRepository.findById as jest.Mock).mockResolvedValue(
+        null,
+      );
+      await expect(
+        PackageFeatureConfigService.getPackageFeatureConfig('bad'),
+      ).rejects.toThrow(
         new AppError(httpStatus.NOT_FOUND, 'Package feature config not found'),
       );
     });
@@ -58,10 +79,14 @@ describe('PackageFeatureConfig Service Unit Tests', () => {
         config: { max_credits: 100 },
       } as any;
       (Package.findById as jest.Mock).mockReturnValue({
-        session: jest.fn().mockReturnValue({ lean: jest.fn().mockResolvedValue(null) }),
+        session: jest
+          .fn()
+          .mockReturnValue({ lean: jest.fn().mockResolvedValue(null) }),
       });
 
-      await expect(PackageFeatureConfigService.createPackageFeatureConfig(payload)).rejects.toThrow(
+      await expect(
+        PackageFeatureConfigService.createPackageFeatureConfig(payload),
+      ).rejects.toThrow(
         new AppError(httpStatus.NOT_FOUND, 'Package not found'),
       );
     });
@@ -70,27 +95,42 @@ describe('PackageFeatureConfig Service Unit Tests', () => {
       const payload = { package: 'pkg-1', config: { max_credits: 100 } } as any;
       const mock = { _id: 'cfg-1', ...payload };
       (Package.findById as jest.Mock).mockReturnValue({
-        session: jest.fn().mockReturnValue({ lean: jest.fn().mockResolvedValue({ _id: 'pkg-1' }) }),
+        session: jest.fn().mockReturnValue({
+          lean: jest.fn().mockResolvedValue({ _id: 'pkg-1' }),
+        }),
       });
-      (PackageFeatureConfigRepository.create as jest.Mock).mockResolvedValue(mock);
+      (PackageFeatureConfigRepository.create as jest.Mock).mockResolvedValue(
+        mock,
+      );
 
-      const result = await PackageFeatureConfigService.createPackageFeatureConfig(payload);
+      const result =
+        await PackageFeatureConfigService.createPackageFeatureConfig(payload);
       expect(result).toEqual(mock);
     });
   });
 
   describe('deletePackageFeatureConfig', () => {
     it('should soft delete if found', async () => {
-      (PackageFeatureConfigRepository.findByIdRaw as jest.Mock).mockResolvedValue({ _id: 'cfg-1' });
-      (PackageFeatureConfigRepository.softDeleteById as jest.Mock).mockResolvedValue(undefined);
+      (
+        PackageFeatureConfigRepository.findByIdRaw as jest.Mock
+      ).mockResolvedValue({ _id: 'cfg-1' });
+      (
+        PackageFeatureConfigRepository.softDeleteById as jest.Mock
+      ).mockResolvedValue(undefined);
 
       await PackageFeatureConfigService.deletePackageFeatureConfig('cfg-1');
-      expect(PackageFeatureConfigRepository.softDeleteById).toHaveBeenCalledWith('cfg-1', undefined);
+      expect(
+        PackageFeatureConfigRepository.softDeleteById,
+      ).toHaveBeenCalledWith('cfg-1', undefined);
     });
 
     it('should throw 404 if not found', async () => {
-      (PackageFeatureConfigRepository.findByIdRaw as jest.Mock).mockResolvedValue(null);
-      await expect(PackageFeatureConfigService.deletePackageFeatureConfig('bad')).rejects.toThrow(
+      (
+        PackageFeatureConfigRepository.findByIdRaw as jest.Mock
+      ).mockResolvedValue(null);
+      await expect(
+        PackageFeatureConfigService.deletePackageFeatureConfig('bad'),
+      ).rejects.toThrow(
         new AppError(httpStatus.NOT_FOUND, 'Package feature config not found'),
       );
     });

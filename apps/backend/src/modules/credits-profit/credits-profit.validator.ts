@@ -61,5 +61,3 @@ export const creditsProfitsOperationValidationSchema = z.object({
       .nonempty('At least one credits profit ID is required'),
   }),
 });
-
-

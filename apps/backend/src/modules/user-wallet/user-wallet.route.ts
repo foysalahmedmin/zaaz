@@ -141,5 +141,3 @@ router.post(
 const UserWalletRoutes = router;
 
 export default UserWalletRoutes;
-
-

@@ -169,12 +169,18 @@ export class StripeService implements IPaymentGateway {
     };
   }
 
-  async refund(transactionId: string, amount: number, currency: string): Promise<RefundResponse> {
+  async refund(
+    transactionId: string,
+    amount: number,
+    currency: string,
+  ): Promise<RefundResponse> {
     try {
-      const session = await this.stripe.checkout.sessions.retrieve(transactionId);
-      const payment_intent_id = typeof session.payment_intent === 'string'
-        ? session.payment_intent
-        : session.payment_intent?.id;
+      const session =
+        await this.stripe.checkout.sessions.retrieve(transactionId);
+      const payment_intent_id =
+        typeof session.payment_intent === 'string'
+          ? session.payment_intent
+          : session.payment_intent?.id;
 
       if (!payment_intent_id) {
         throw new Error('No payment intent found for this session');
@@ -196,6 +202,3 @@ export class StripeService implements IPaymentGateway {
     }
   }
 }
-
-
-

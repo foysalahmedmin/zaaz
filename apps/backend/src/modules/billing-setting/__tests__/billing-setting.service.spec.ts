@@ -36,14 +36,19 @@ describe('BillingSetting Service Unit Tests', () => {
       const result = await BillingSettingService.getBillingSetting('setting-1');
 
       expect(result).toEqual(mock);
-      expect(BillingSettingRepository.findById).toHaveBeenCalledWith('setting-1');
+      expect(BillingSettingRepository.findById).toHaveBeenCalledWith(
+        'setting-1',
+      );
     });
 
     it('should throw 404 if not found', async () => {
       (BillingSettingRepository.findById as jest.Mock).mockResolvedValue(null);
 
-      await expect(BillingSettingService.getBillingSetting('bad-id'))
-        .rejects.toThrow(new AppError(httpStatus.NOT_FOUND, 'Billing Setting not found'));
+      await expect(
+        BillingSettingService.getBillingSetting('bad-id'),
+      ).rejects.toThrow(
+        new AppError(httpStatus.NOT_FOUND, 'Billing Setting not found'),
+      );
     });
   });
 
@@ -69,18 +74,27 @@ describe('BillingSetting Service Unit Tests', () => {
   describe('deleteBillingSetting', () => {
     it('should soft delete if exists', async () => {
       const mock = { _id: 'setting-1', credit_price: 0.01 };
-      (BillingSettingRepository.softDeleteById as jest.Mock).mockResolvedValue(mock);
+      (BillingSettingRepository.softDeleteById as jest.Mock).mockResolvedValue(
+        mock,
+      );
 
       await BillingSettingService.deleteBillingSetting('setting-1');
 
-      expect(BillingSettingRepository.softDeleteById).toHaveBeenCalledWith('setting-1');
+      expect(BillingSettingRepository.softDeleteById).toHaveBeenCalledWith(
+        'setting-1',
+      );
     });
 
     it('should throw 404 if not found', async () => {
-      (BillingSettingRepository.softDeleteById as jest.Mock).mockResolvedValue(null);
+      (BillingSettingRepository.softDeleteById as jest.Mock).mockResolvedValue(
+        null,
+      );
 
-      await expect(BillingSettingService.deleteBillingSetting('bad-id'))
-        .rejects.toThrow(new AppError(httpStatus.NOT_FOUND, 'Billing Setting not found'));
+      await expect(
+        BillingSettingService.deleteBillingSetting('bad-id'),
+      ).rejects.toThrow(
+        new AppError(httpStatus.NOT_FOUND, 'Billing Setting not found'),
+      );
     });
   });
 
@@ -89,7 +103,8 @@ describe('BillingSetting Service Unit Tests', () => {
       const mock = { _id: 'setting-1', is_deleted: false };
       (BillingSettingRepository.restore as jest.Mock).mockResolvedValue(mock);
 
-      const result = await BillingSettingService.restoreBillingSetting('setting-1');
+      const result =
+        await BillingSettingService.restoreBillingSetting('setting-1');
 
       expect(result).toEqual(mock);
     });
@@ -97,8 +112,14 @@ describe('BillingSetting Service Unit Tests', () => {
     it('should throw 404 if not found or not deleted', async () => {
       (BillingSettingRepository.restore as jest.Mock).mockResolvedValue(null);
 
-      await expect(BillingSettingService.restoreBillingSetting('bad-id'))
-        .rejects.toThrow(new AppError(httpStatus.NOT_FOUND, 'Billing Setting not found or not deleted'));
+      await expect(
+        BillingSettingService.restoreBillingSetting('bad-id'),
+      ).rejects.toThrow(
+        new AppError(
+          httpStatus.NOT_FOUND,
+          'Billing Setting not found or not deleted',
+        ),
+      );
     });
   });
 });

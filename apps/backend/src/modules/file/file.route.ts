@@ -38,17 +38,9 @@ router.post(
 
 // ─── GET (List & Single) ─────────────────────────────────────────────────────
 
-router.get(
-  '/',
-  auth('super-admin', 'admin'),
-  FileControllers.getFiles,
-);
+router.get('/', auth('super-admin', 'admin'), FileControllers.getFiles);
 
-router.get(
-  '/self',
-  auth('super-admin', 'admin'),
-  FileControllers.getSelfFiles,
-);
+router.get('/self', auth('super-admin', 'admin'), FileControllers.getSelfFiles);
 
 router.get(
   '/:id',

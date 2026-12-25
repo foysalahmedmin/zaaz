@@ -2,8 +2,8 @@ import { LRUCache } from 'lru-cache';
 import config from '../../config/env';
 import { cacheClient } from '../../config/redis';
 import {
-    creditsCacheHits,
-    creditsCacheMisses,
+  creditsCacheHits,
+  creditsCacheMisses,
 } from './credits-process.metrics';
 
 /**
@@ -23,7 +23,7 @@ class CreditsProcessCache {
    */
   async get(key: string): Promise<any> {
     // Try L1 first (always available)
-    let value = this.l1Cache.get(key);
+    const value = this.l1Cache.get(key);
     if (value) {
       console.log(`[Cache] L1 HIT: ${key}`);
       creditsCacheHits.inc({ cache_type: 'l1' });
@@ -125,5 +125,3 @@ class CreditsProcessCache {
 }
 
 export const creditsCache = new CreditsProcessCache();
-
-

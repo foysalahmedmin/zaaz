@@ -21,5 +21,3 @@ const validation = (schema: ZodTypeAny) => {
 };
 
 export default validation;
-
-

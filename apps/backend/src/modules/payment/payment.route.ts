@@ -37,7 +37,11 @@ router.post(
 router.post(
   '/webhook/:payment_method_id',
   express.raw({
-    type: ['application/json', 'application/x-www-form-urlencoded', 'text/plain'],
+    type: [
+      'application/json',
+      'application/x-www-form-urlencoded',
+      'text/plain',
+    ],
     verify: (req: express.Request, _res: express.Response, buf: Buffer) => {
       // Capture raw buffer before any parsing — Stripe requires this for signature verification
       (req as any).rawBody = buf;
@@ -48,7 +52,11 @@ router.post(
 );
 
 // POST - Reconcile pending transactions (admin only)
-router.post('/reconcile', auth('admin'), PaymentControllers.reconcileTransactions);
+router.post(
+  '/reconcile',
+  auth('admin'),
+  PaymentControllers.reconcileTransactions,
+);
 
 // POST - Admin direct create
 router.post(

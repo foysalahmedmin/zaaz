@@ -15,5 +15,3 @@ export interface TUserWalletDocument extends TUserWallet, Document {
 }
 
 export type TUserWalletModel = Model<TUserWalletDocument>;
-
-

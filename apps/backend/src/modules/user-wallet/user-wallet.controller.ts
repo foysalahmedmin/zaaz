@@ -229,5 +229,3 @@ export const assignPackage = catchAsync(async (req, res) => {
     data: result,
   });
 });
-
-

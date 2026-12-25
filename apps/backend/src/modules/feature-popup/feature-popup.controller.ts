@@ -132,5 +132,3 @@ export const restoreFeaturePopups = catchAsync(async (req, res) => {
     },
   });
 });
-
-

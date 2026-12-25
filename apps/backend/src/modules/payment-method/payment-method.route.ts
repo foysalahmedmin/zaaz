@@ -87,6 +87,3 @@ router.post(
 const PaymentMethodRoutes = router;
 
 export default PaymentMethodRoutes;
-
-
-

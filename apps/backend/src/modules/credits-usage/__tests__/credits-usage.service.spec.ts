@@ -13,7 +13,9 @@ describe('CreditsUsage Service Unit Tests', () => {
   describe('getCreditsUsageById', () => {
     it('should return log if it exists', async () => {
       const mockResult = { _id: 'usage-1', credits: 10 };
-      (CreditsUsageRepository.findById as jest.Mock).mockResolvedValue(mockResult);
+      (CreditsUsageRepository.findById as jest.Mock).mockResolvedValue(
+        mockResult,
+      );
 
       const result = await CreditsUsageService.getCreditsUsageById('usage-1');
 
@@ -24,20 +26,32 @@ describe('CreditsUsage Service Unit Tests', () => {
     it('should throw 404 if log not found', async () => {
       (CreditsUsageRepository.findById as jest.Mock).mockResolvedValue(null);
 
-      await expect(CreditsUsageService.getCreditsUsageById('invalid-id'))
-        .rejects.toThrow(new AppError(httpStatus.NOT_FOUND, 'Credits usage log not found'));
+      await expect(
+        CreditsUsageService.getCreditsUsageById('invalid-id'),
+      ).rejects.toThrow(
+        new AppError(httpStatus.NOT_FOUND, 'Credits usage log not found'),
+      );
     });
   });
 
   describe('createCreditsUsage', () => {
     it('should create credits usage log', async () => {
-      const mockPayload = { user: 'user-id', usage_key: 'test', cost_credits: 5 } as any;
+      const mockPayload = {
+        user: 'user-id',
+        usage_key: 'test',
+        cost_credits: 5,
+      } as any;
       const mockResult = { _id: 'usage-new', ...mockPayload };
-      (CreditsUsageRepository.create as jest.Mock).mockResolvedValue(mockResult);
+      (CreditsUsageRepository.create as jest.Mock).mockResolvedValue(
+        mockResult,
+      );
 
       const result = await CreditsUsageService.createCreditsUsage(mockPayload);
       expect(result).toEqual(mockResult);
-      expect(CreditsUsageRepository.create).toHaveBeenCalledWith(mockPayload, undefined);
+      expect(CreditsUsageRepository.create).toHaveBeenCalledWith(
+        mockPayload,
+        undefined,
+      );
     });
   });
 });

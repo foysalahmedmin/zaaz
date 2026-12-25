@@ -26,5 +26,3 @@ export interface TCreditsTransactionDocument
 }
 
 export type TCreditsTransactionModel = Model<TCreditsTransactionDocument>;
-
-

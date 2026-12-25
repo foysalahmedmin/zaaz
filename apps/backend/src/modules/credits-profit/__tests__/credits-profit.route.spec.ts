@@ -23,7 +23,9 @@ describe('CreditsProfit Route Integration Tests', () => {
         data: [{ _id: 'profit-1', name: 'Base', percentage: 10 }],
         meta: { total: 1, page: 1, limit: 10 },
       };
-      (CreditsProfitService.getCreditsProfits as jest.Mock).mockResolvedValue(mock);
+      (CreditsProfitService.getCreditsProfits as jest.Mock).mockResolvedValue(
+        mock,
+      );
 
       const res = await request(app).get('/api/credits-profits');
 
@@ -37,7 +39,9 @@ describe('CreditsProfit Route Integration Tests', () => {
     it('should return 200 with a single profit', async () => {
       const validId = '507f1f77bcf86cd799439011';
       const mock = { _id: validId, name: 'Base', percentage: 10 };
-      (CreditsProfitService.getCreditsProfit as jest.Mock).mockResolvedValue(mock);
+      (CreditsProfitService.getCreditsProfit as jest.Mock).mockResolvedValue(
+        mock,
+      );
 
       const res = await request(app).get(`/api/credits-profits/${validId}`);
 

@@ -20,7 +20,9 @@ describe('NotificationRecipient Route Integration Tests', () => {
         data: [{ _id: 'nr-1', is_read: false }],
         meta: { total: 1, page: 1, limit: 10 },
       };
-      (NotificationRecipientService.getNotificationRecipients as jest.Mock).mockResolvedValue(mock);
+      (
+        NotificationRecipientService.getNotificationRecipients as jest.Mock
+      ).mockResolvedValue(mock);
 
       const res = await request(app).get('/api/notification-recipients');
       expect(res.status).toBe(httpStatus.OK);

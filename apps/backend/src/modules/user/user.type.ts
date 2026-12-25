@@ -29,5 +29,3 @@ export type TUserModel = Model<TUserDocument> & {
   isUserExist(_id: string): Promise<TUserDocument | null>;
   isUserExistByEmail(email: string): Promise<TUserDocument | null>;
 };
-
-

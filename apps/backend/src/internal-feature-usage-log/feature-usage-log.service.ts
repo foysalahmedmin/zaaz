@@ -26,5 +26,3 @@ export const createFeatureUsageLog = async (
   );
   return res.data;
 };
-
-

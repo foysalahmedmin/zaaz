@@ -59,10 +59,7 @@ export const getPaymentMethods = catchAsync(async (req, res) => {
 
 export const updatePaymentMethod = catchAsync(async (req, res) => {
   const { id } = req.params;
-  const result = await PaymentMethodServices.updatePaymentMethod(
-    id,
-    req.body,
-  );
+  const result = await PaymentMethodServices.updatePaymentMethod(id, req.body);
   responseFormatter(res, {
     status: httpStatus.OK,
     success: true,
@@ -73,10 +70,7 @@ export const updatePaymentMethod = catchAsync(async (req, res) => {
 
 export const updatePaymentMethods = catchAsync(async (req, res) => {
   const { ids, ...payload } = req.body;
-  const result = await PaymentMethodServices.updatePaymentMethods(
-    ids,
-    payload,
-  );
+  const result = await PaymentMethodServices.updatePaymentMethods(ids, payload);
   responseFormatter(res, {
     status: httpStatus.OK,
     success: true,
@@ -156,6 +150,3 @@ export const restorePaymentMethods = catchAsync(async (req, res) => {
     },
   });
 });
-
-
-

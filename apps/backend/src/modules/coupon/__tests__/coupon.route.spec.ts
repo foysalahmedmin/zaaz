@@ -26,7 +26,7 @@ describe('Coupon Route Integration Tests', () => {
     it('should return 200 and a list of coupons', async () => {
       const mockResult = {
         data: [{ _id: 'coupon-1', code: 'WINTER2025' }],
-        meta: { total: 1, page: 1, limit: 10 }
+        meta: { total: 1, page: 1, limit: 10 },
       };
       (CouponServices.getAllCoupons as jest.Mock).mockResolvedValue(mockResult);
 

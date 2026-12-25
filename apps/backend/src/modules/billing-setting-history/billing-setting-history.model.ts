@@ -90,5 +90,3 @@ export const BillingSettingHistory = mongoose.model<
   TBillingSettingHistoryDocument,
   TBillingSettingHistoryModel
 >('BillingSettingHistory', billingSettingHistorySchema);
-
-

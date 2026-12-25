@@ -84,5 +84,3 @@ router.post(
 const ContactRoutes = router;
 
 export default ContactRoutes;
-
-

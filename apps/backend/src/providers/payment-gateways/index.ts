@@ -55,7 +55,11 @@ export interface IPaymentGateway {
   verifyPayment(transactionId: string): Promise<PaymentVerificationResponse>;
   handleWebhook(payload: any, signature: string): Promise<WebhookResponse>;
   processRedirect(params: any): Promise<PaymentRedirectResult>;
-  refund(transactionId: string, amount: number, currency: string): Promise<RefundResponse>;
+  refund(
+    transactionId: string,
+    amount: number,
+    currency: string,
+  ): Promise<RefundResponse>;
 }
 
 export interface PaymentRedirectResult {
@@ -81,6 +85,3 @@ export class PaymentGatewayFactory {
     }
   }
 }
-
-
-

@@ -374,5 +374,3 @@ export const initializeKafka = async () => {
     console.warn('⚠️ Kafka setup failed', error);
   }
 };
-
-

@@ -17,5 +17,3 @@ export type TJwtPayload = {
   auth_source?: 'email' | 'google';
   token_version?: number;
 };
-
-

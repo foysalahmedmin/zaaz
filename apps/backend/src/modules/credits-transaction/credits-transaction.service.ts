@@ -37,7 +37,10 @@ export const executeCreditsTransaction = async (
     );
   } else if (data.type === 'decrease') {
     if (wallet.credits < data.credits) {
-      throw new AppError(httpStatus.BAD_REQUEST, 'Insufficient credits in wallet');
+      throw new AppError(
+        httpStatus.BAD_REQUEST,
+        'Insufficient credits in wallet',
+      );
     }
     await CreditsTransactionRepository.updateWalletCredits(
       data.user_wallet,
@@ -59,11 +62,17 @@ export const getCreditsTransactions = async (
 
   const filter: Record<string, unknown> = {};
   if (user) filter.user = new mongoose.Types.ObjectId(user as string);
-  if (user_wallet) filter.user_wallet = new mongoose.Types.ObjectId(user_wallet as string);
+  if (user_wallet)
+    filter.user_wallet = new mongoose.Types.ObjectId(user_wallet as string);
   if (email) filter.email = email;
   if (type) filter.type = type;
 
-  const sensitiveFields = ['profit_credits', 'cost_credits', 'cost_price', 'credit_price'];
+  const sensitiveFields = [
+    'profit_credits',
+    'cost_credits',
+    'cost_price',
+    'credit_price',
+  ];
   let fieldOverrides: string | undefined;
 
   if (options.isPublic) {
@@ -78,7 +87,11 @@ export const getCreditsTransactions = async (
     }
   }
 
-  return await CreditsTransactionRepository.findPaginated(rest, filter, fieldOverrides);
+  return await CreditsTransactionRepository.findPaginated(
+    rest,
+    filter,
+    fieldOverrides,
+  );
 };
 
 export const getCreditsTransaction = async (
@@ -143,7 +156,9 @@ export const deleteCreditsTransactions = async (
   const not_found_ids = ids.filter((id) => !foundIds.includes(id));
 
   for (const t of transactions) {
-    const wallet = await CreditsTransactionRepository.findWalletById(t.user_wallet);
+    const wallet = await CreditsTransactionRepository.findWalletById(
+      t.user_wallet,
+    );
     if (wallet) {
       wallet.credits =
         t.type === 'increase'
@@ -166,7 +181,9 @@ export const deleteCreditsTransactionsPermanent = async (
   const not_found_ids = ids.filter((id) => !foundIds.includes(id));
 
   for (const t of transactions) {
-    const wallet = await CreditsTransactionRepository.findWalletById(t.user_wallet);
+    const wallet = await CreditsTransactionRepository.findWalletById(
+      t.user_wallet,
+    );
     if (wallet) {
       wallet.credits =
         t.type === 'increase'
@@ -217,7 +234,9 @@ export const restoreCreditsTransactions = async (
   const not_found_ids = ids.filter((id) => !restoredIds.includes(id));
 
   for (const t of restored) {
-    const wallet = await CreditsTransactionRepository.findWalletById(t.user_wallet);
+    const wallet = await CreditsTransactionRepository.findWalletById(
+      t.user_wallet,
+    );
     if (wallet) {
       wallet.credits =
         t.type === 'increase'

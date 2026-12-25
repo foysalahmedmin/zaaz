@@ -1,6 +1,10 @@
 import { NextFunction, Request, Response } from 'express';
 
-export const parseWebhookBody = (req: Request, _res: Response, next: NextFunction): void => {
+export const parseWebhookBody = (
+  req: Request,
+  _res: Response,
+  next: NextFunction,
+): void => {
   if (!(req as any).rawBody) {
     if (Buffer.isBuffer(req.body)) {
       (req as any).rawBody = req.body;
@@ -14,7 +18,11 @@ export const parseWebhookBody = (req: Request, _res: Response, next: NextFunctio
   try {
     const contentType = req.headers['content-type'] || '';
 
-    if (typeof req.body === 'object' && !Buffer.isBuffer(req.body) && req.body !== null) {
+    if (
+      typeof req.body === 'object' &&
+      !Buffer.isBuffer(req.body) &&
+      req.body !== null
+    ) {
       if (!(req as any).rawBody || !Buffer.isBuffer((req as any).rawBody)) {
         (req as any).rawBody = Buffer.from(JSON.stringify(req.body));
       }
@@ -37,14 +45,18 @@ export const parseWebhookBody = (req: Request, _res: Response, next: NextFunctio
         contentType.includes('text/plain')
       ) {
         try {
-          (req as any).body = Object.fromEntries(new URLSearchParams(bodyString));
+          (req as any).body = Object.fromEntries(
+            new URLSearchParams(bodyString),
+          );
         } catch {
           (req as any).body = bodyBuffer;
         }
       } else {
         // Unknown content-type — SSLCommerz sometimes omits it; try form-data parsing
         try {
-          (req as any).body = Object.fromEntries(new URLSearchParams(bodyString));
+          (req as any).body = Object.fromEntries(
+            new URLSearchParams(bodyString),
+          );
         } catch {
           (req as any).body = bodyBuffer;
         }

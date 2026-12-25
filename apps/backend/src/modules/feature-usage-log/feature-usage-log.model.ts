@@ -77,5 +77,3 @@ export const FeatureUsageLog = model<TFeatureUsageLog, FeatureUsageLogModel>(
   'FeatureUsageLog',
   featureUsageLogSchema,
 );
-
-

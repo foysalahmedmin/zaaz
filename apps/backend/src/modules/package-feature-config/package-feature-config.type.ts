@@ -43,5 +43,3 @@ export type TPackageFeatureConfigModel =
       _id: string,
     ): Promise<TPackageFeatureConfigDocument | null>;
   };
-
-

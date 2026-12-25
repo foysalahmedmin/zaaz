@@ -49,5 +49,3 @@ export const googleSigninValidationSchema = z.object({
     id_token: z.string(),
   }),
 });
-
-

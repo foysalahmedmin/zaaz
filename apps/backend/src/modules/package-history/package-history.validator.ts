@@ -30,5 +30,3 @@ export const packageHistoriesOperationValidationSchema = z.object({
       .nonempty('At least one package history ID is required'),
   }),
 });
-
-

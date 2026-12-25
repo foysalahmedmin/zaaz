@@ -3,20 +3,9 @@ import mongoose, { Document, Model, Types } from 'mongoose';
 export type TFeaturePopupCategory = 'single-time' | 'multi-time';
 export type TFeaturePopupActionType = 'link' | 'other';
 export type TFeaturePopupActionVariant =
-  | 'default'
-  | 'primary'
-  | 'secondary'
-  | 'outline'
-  | 'destructive'
-  | 'link';
+  'default' | 'primary' | 'secondary' | 'outline' | 'destructive' | 'link';
 export type TFeaturePopupActionSize =
-  | 'full'
-  | 'default'
-  | 'sm'
-  | 'lg'
-  | 'icon'
-  | 'icon-sm'
-  | 'icon-lg';
+  'full' | 'default' | 'sm' | 'lg' | 'icon' | 'icon-sm' | 'icon-lg';
 export type TFeaturePopupActionPosition = 'header' | 'footer' | 'content';
 export type TFeaturePopupSize = 'sm' | 'md' | 'lg' | 'xl' | 'full';
 
@@ -55,6 +44,3 @@ export interface TFeaturePopupDocument extends TFeaturePopup, Document {
 export type TFeaturePopupModel = Model<TFeaturePopupDocument> & {
   isFeaturePopupExist(_id: string): Promise<TFeaturePopupDocument | null>;
 };
-
-
-

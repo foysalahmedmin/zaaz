@@ -90,10 +90,7 @@ export const findByIds = async (
 };
 
 export const softDeleteMany = async (ids: string[]): Promise<void> => {
-  await BillingSetting.updateMany(
-    { _id: { $in: ids } },
-    { is_deleted: true },
-  );
+  await BillingSetting.updateMany({ _id: { $in: ids } }, { is_deleted: true });
 };
 
 export const permanentDeleteMany = async (ids: string[]): Promise<void> => {

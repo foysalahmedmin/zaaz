@@ -20,5 +20,3 @@ export interface TBillingSettingHistoryDocument
 }
 
 export type TBillingSettingHistoryModel = Model<TBillingSettingHistoryDocument>;
-
-

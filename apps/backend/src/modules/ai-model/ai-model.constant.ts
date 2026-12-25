@@ -10,5 +10,3 @@ export const DEFAULT_AI_MODEL = {
   is_initial: true,
   is_active: true,
 };
-
-

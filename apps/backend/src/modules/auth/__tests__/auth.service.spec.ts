@@ -23,7 +23,7 @@ describe('Auth Service Unit Tests', () => {
         token_version: 1,
         auth_source: 'email',
         is_deleted: false,
-        status: 'active'
+        status: 'active',
       };
 
       (AuthRepository.findByEmail as jest.Mock).mockResolvedValue(mockUser);
@@ -31,7 +31,7 @@ describe('Auth Service Unit Tests', () => {
 
       const result = await AuthServices.signin({
         email: 'test@example.com',
-        password: 'password123'
+        password: 'password123',
       });
 
       expect(result).toHaveProperty('access_token');
@@ -45,15 +45,17 @@ describe('Auth Service Unit Tests', () => {
         email: 'test@example.com',
         password: 'hashed-password',
         is_deleted: false,
-        status: 'active'
+        status: 'active',
       };
 
       (AuthRepository.findByEmail as jest.Mock).mockResolvedValue(mockUser);
       (bcrypt.compare as jest.Mock).mockResolvedValue(false);
 
       await expect(
-        AuthServices.signin({ email: 'test@example.com', password: 'wrong' })
-      ).rejects.toThrow(new AppError(httpStatus.FORBIDDEN, 'Password do not matched!'));
+        AuthServices.signin({ email: 'test@example.com', password: 'wrong' }),
+      ).rejects.toThrow(
+        new AppError(httpStatus.FORBIDDEN, 'Password do not matched!'),
+      );
     });
   });
 
@@ -66,14 +68,14 @@ describe('Auth Service Unit Tests', () => {
         email: 'new@example.com',
         role: 'user',
         token_version: 1,
-        auth_source: 'email'
+        auth_source: 'email',
       };
       (AuthRepository.createUser as jest.Mock).mockResolvedValue(newUser);
 
       const result = await AuthServices.signup({
         name: 'New User',
         email: 'new@example.com',
-        password: 'password123'
+        password: 'password123',
       });
 
       expect(result).toHaveProperty('access_token');

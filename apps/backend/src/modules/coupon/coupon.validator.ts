@@ -108,5 +108,3 @@ export const validateCouponValidationSchema = z.object({
     currency: z.enum(['USD', 'BDT']),
   }),
 });
-
-

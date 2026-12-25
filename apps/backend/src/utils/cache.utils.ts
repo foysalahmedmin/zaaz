@@ -78,5 +78,3 @@ export const invalidateCacheByPattern = async (pattern: string) => {
     console.warn(`Invalidate pattern cache error:`, error);
   }
 };
-
-

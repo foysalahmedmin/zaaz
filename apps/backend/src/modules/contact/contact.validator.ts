@@ -51,6 +51,3 @@ export const contactsOperationValidationSchema = z.object({
     ids: z.array(idSchema).nonempty('At least one contact ID is required'),
   }),
 });
-
-
-

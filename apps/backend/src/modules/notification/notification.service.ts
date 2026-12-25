@@ -29,7 +29,9 @@ export const getNotifications = async (
 
 export const updateNotification = async (
   id: string,
-  payload: Partial<Pick<TNotification, 'title' | 'message' | 'type' | 'priority'>>,
+  payload: Partial<
+    Pick<TNotification, 'title' | 'message' | 'type' | 'priority'>
+  >,
 ): Promise<TNotification> => {
   const existing = await NotificationRepository.findById(id);
   if (!existing) {
@@ -59,7 +61,9 @@ export const deleteNotification = async (id: string): Promise<void> => {
   await NotificationRepository.softDeleteById(id);
 };
 
-export const deleteNotificationPermanent = async (id: string): Promise<void> => {
+export const deleteNotificationPermanent = async (
+  id: string,
+): Promise<void> => {
   const existing = await NotificationRepository.findByIdWithDeleted(id);
   if (!existing) {
     throw new AppError(httpStatus.NOT_FOUND, 'Notification not found');
@@ -89,7 +93,9 @@ export const deleteNotificationsPermanent = async (
   return { count: foundIds.length, not_found_ids };
 };
 
-export const restoreNotification = async (id: string): Promise<TNotification> => {
+export const restoreNotification = async (
+  id: string,
+): Promise<TNotification> => {
   const result = await NotificationRepository.restore(id);
   if (!result) {
     throw new AppError(
@@ -138,7 +144,9 @@ export const notifyAdmins = async (
       is_read: false,
     });
 
-    const populatedRecipient = await NotificationRecipient.findById(recipient._id)
+    const populatedRecipient = await NotificationRecipient.findById(
+      recipient._id,
+    )
       .populate('notification')
       .lean();
 

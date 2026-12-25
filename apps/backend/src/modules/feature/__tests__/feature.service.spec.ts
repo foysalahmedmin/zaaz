@@ -55,7 +55,11 @@ describe('Feature Service Unit Tests', () => {
 
   describe('createFeature', () => {
     it('should create a feature', async () => {
-      const payload = { name: 'Writing', value: 'writing', is_active: true } as any;
+      const payload = {
+        name: 'Writing',
+        value: 'writing',
+        is_active: true,
+      } as any;
       const mock = { _id: 'feat-new', ...payload };
       (FeatureRepository.findOne as jest.Mock).mockResolvedValue(null);
       (FeatureRepository.create as jest.Mock).mockResolvedValue(mock);
@@ -65,18 +69,31 @@ describe('Feature Service Unit Tests', () => {
     });
 
     it('should throw 409 on duplicate value', async () => {
-      const payload = { name: 'Writing', value: 'writing', is_active: true } as any;
-      (FeatureRepository.findOne as jest.Mock).mockResolvedValue({ _id: 'existing' });
+      const payload = {
+        name: 'Writing',
+        value: 'writing',
+        is_active: true,
+      } as any;
+      (FeatureRepository.findOne as jest.Mock).mockResolvedValue({
+        _id: 'existing',
+      });
       await expect(FeatureService.createFeature(payload)).rejects.toThrow(
-        new AppError(httpStatus.CONFLICT, "Feature with value 'writing' already exists"),
+        new AppError(
+          httpStatus.CONFLICT,
+          "Feature with value 'writing' already exists",
+        ),
       );
     });
   });
 
   describe('deleteFeature', () => {
     it('should soft delete if exists', async () => {
-      (FeatureRepository.findById as jest.Mock).mockResolvedValue({ _id: 'feat-1' });
-      (FeatureRepository.softDeleteById as jest.Mock).mockResolvedValue(undefined);
+      (FeatureRepository.findById as jest.Mock).mockResolvedValue({
+        _id: 'feat-1',
+      });
+      (FeatureRepository.softDeleteById as jest.Mock).mockResolvedValue(
+        undefined,
+      );
 
       await FeatureService.deleteFeature('feat-1');
       expect(FeatureRepository.softDeleteById).toHaveBeenCalledWith('feat-1');

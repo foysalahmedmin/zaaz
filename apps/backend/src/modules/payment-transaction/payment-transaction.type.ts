@@ -1,10 +1,7 @@
 import mongoose, { Document, Model, Types } from 'mongoose';
 
 export type TPaymentTransactionStatus =
-  | 'pending'
-  | 'success'
-  | 'failed'
-  | 'refunded';
+  'pending' | 'success' | 'failed' | 'refunded';
 
 export type TCurrency = 'USD' | 'BDT';
 
@@ -48,5 +45,3 @@ export interface TPaymentTransactionDocument
 }
 
 export type TPaymentTransactionModel = Model<TPaymentTransactionDocument>;
-
-

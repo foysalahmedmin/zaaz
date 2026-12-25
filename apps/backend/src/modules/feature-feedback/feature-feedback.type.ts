@@ -21,5 +21,3 @@ export interface TFeatureFeedbackDocument extends TFeatureFeedback, Document {
 export type TFeatureFeedbackModel = Model<TFeatureFeedbackDocument> & {
   isFeedbackExist(_id: string): Promise<TFeatureFeedbackDocument | null>;
 };
-
-

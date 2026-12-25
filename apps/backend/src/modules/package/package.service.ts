@@ -140,11 +140,17 @@ export const createPackage = async (
   const { prices, features, ...packageData } = data;
 
   if (!prices || prices.length === 0) {
-    throw new AppError(httpStatus.BAD_REQUEST, 'At least one price is required');
+    throw new AppError(
+      httpStatus.BAD_REQUEST,
+      'At least one price is required',
+    );
   }
 
   if (!features || features.length === 0) {
-    throw new AppError(httpStatus.BAD_REQUEST, 'At least one feature is required');
+    throw new AppError(
+      httpStatus.BAD_REQUEST,
+      'At least one feature is required',
+    );
   }
 
   if (packageData.is_initial === true) {
@@ -155,7 +161,9 @@ export const createPackage = async (
     );
   }
 
-  const result = await PackageRepository.Package.create([packageData], { session });
+  const result = await PackageRepository.Package.create([packageData], {
+    session,
+  });
   const packageId = result[0]._id.toString();
 
   const intervalIds: mongoose.Types.ObjectId[] = prices.map((p: any) => {
@@ -174,7 +182,10 @@ export const createPackage = async (
     .lean();
 
   if (intervalDocs.length !== intervalIds.length) {
-    throw new AppError(httpStatus.BAD_REQUEST, 'One or more intervals not found or not active');
+    throw new AppError(
+      httpStatus.BAD_REQUEST,
+      'One or more intervals not found or not active',
+    );
   }
 
   const initialPrices = prices.filter((p: any) => p.is_initial === true);
@@ -219,7 +230,9 @@ export const createPackage = async (
 
   const createdPackage = await getPackage(packageId);
 
-  const embeddedFeatures = (createdPackage.features || []).map((feature: any) => ({ ...feature }));
+  const embeddedFeatures = (createdPackage.features || []).map(
+    (feature: any) => ({ ...feature }),
+  );
   const embeddedPrices = (createdPackage.prices || []).map((pp: any) => ({
     _id: pp._id,
     interval: pp.interval,
@@ -232,22 +245,27 @@ export const createPackage = async (
     updated_at: pp.updated_at,
   }));
 
-  await PackageHistory.create([{
-    package: packageId,
-    value: createdPackage.value,
-    name: createdPackage.name,
-    description: createdPackage.description,
-    content: createdPackage.content,
-    type: createdPackage.type,
-    badge: createdPackage.badge,
-    points: createdPackage.points,
-    features: embeddedFeatures,
-    prices: embeddedPrices,
-    sequence: createdPackage.sequence,
-    is_active: createdPackage.is_active,
-    version: createdPackage.version || 1,
-    is_deleted: createdPackage.is_deleted,
-  }], { session });
+  await PackageHistory.create(
+    [
+      {
+        package: packageId,
+        value: createdPackage.value,
+        name: createdPackage.name,
+        description: createdPackage.description,
+        content: createdPackage.content,
+        type: createdPackage.type,
+        badge: createdPackage.badge,
+        points: createdPackage.points,
+        features: embeddedFeatures,
+        prices: embeddedPrices,
+        sequence: createdPackage.sequence,
+        is_active: createdPackage.is_active,
+        version: createdPackage.version || 1,
+        is_deleted: createdPackage.is_deleted,
+      },
+    ],
+    { session },
+  );
 
   return createdPackage;
 };
@@ -345,10 +363,13 @@ export const getPublicPackages = async (
       ];
 
       const { _id: _, ...restQuery } = query;
-      const packageQuery = new AppAggregationQuery<TPackage>(PackageRepository.Package, {
-        ...restQuery,
-        ...baseFilter,
-      })
+      const packageQuery = new AppAggregationQuery<TPackage>(
+        PackageRepository.Package,
+        {
+          ...restQuery,
+          ...baseFilter,
+        },
+      )
         .search(['name', 'description', 'value'])
         .filter()
         .addPipeline(lookupStages)
@@ -383,10 +404,13 @@ export const getPackages = async (
     ...getPricesLookupStage(),
   ];
 
-  const packageQuery = new AppAggregationQuery<TPackage>(PackageRepository.Package, {
-    ...rest,
-    ...filter,
-  })
+  const packageQuery = new AppAggregationQuery<TPackage>(
+    PackageRepository.Package,
+    {
+      ...rest,
+      ...filter,
+    },
+  )
     .search(['name', 'description', 'value'])
     .filter()
     .addPipeline(lookupStages)
@@ -442,7 +466,6 @@ export const updatePackage = async (
     throw new AppError(httpStatus.NOT_FOUND, 'Package not found');
   }
 
-
   if (payload.prices !== undefined) {
     const { updatePackagePrice, deletePackagePrice } =
       await import('../package-price/package-price.service');
@@ -483,7 +506,8 @@ export const updatePackage = async (
       return !newIntervalIds.includes(intervalId);
     });
     const existingPriceInputs = newPackagePriceInputs.filter((p) => {
-      const intervalId = typeof p.interval === 'string' ? p.interval : p.interval.toString();
+      const intervalId =
+        typeof p.interval === 'string' ? p.interval : p.interval.toString();
       return oldIntervalIds.includes(intervalId);
     });
 
@@ -532,7 +556,9 @@ export const updatePackage = async (
       await Promise.all(
         existingPriceInputs.map(async (input) => {
           const inputIntervalId =
-            typeof input.interval === 'string' ? input.interval : input.interval.toString();
+            typeof input.interval === 'string'
+              ? input.interval
+              : input.interval.toString();
           const existingPackagePrice = currentPackagePrices.find((pp) => {
             const ppIntervalId =
               typeof pp.interval === 'object' && pp.interval?._id
@@ -561,7 +587,9 @@ export const updatePackage = async (
     const initialPrices = allCurrentPackagePrices.filter((pp) => pp.is_initial);
 
     if (allCurrentPackagePrices.length > 0 && initialPrices.length === 0) {
-      const firstActivePrice = allCurrentPackagePrices.find((pp) => pp.is_active);
+      const firstActivePrice = allCurrentPackagePrices.find(
+        (pp) => pp.is_active,
+      );
       if (firstActivePrice) {
         await updatePackagePrice(
           (firstActivePrice as any)._id.toString(),
@@ -607,44 +635,57 @@ export const updatePackage = async (
   const currentVersion = packageData.version || 1;
   const nextVersion = currentVersion + 1;
 
-  await PackageRepository.Package.findByIdAndUpdate(id, { ...packageFieldsToUpdate, version: nextVersion }, {
-    new: true,
-    runValidators: true,
-  }).session(session || null);
+  await PackageRepository.Package.findByIdAndUpdate(
+    id,
+    { ...packageFieldsToUpdate, version: nextVersion },
+    {
+      new: true,
+      runValidators: true,
+    },
+  ).session(session || null);
 
   await clearPackageCache();
 
   const finalPopulatedPackage = await getPackage(id);
 
-  const finalEmbeddedFeatures = (finalPopulatedPackage.features || []).map((feature: any) => ({ ...feature }));
-  const finalEmbeddedPrices = (finalPopulatedPackage.prices || []).map((pp: any) => ({
-    _id: pp._id,
-    interval: pp.interval,
-    price: pp.price,
-    previous_price: pp.previous_price,
-    credits: pp.credits,
-    is_initial: pp.is_initial,
-    is_active: pp.is_active,
-    created_at: pp.created_at,
-    updated_at: pp.updated_at,
-  }));
+  const finalEmbeddedFeatures = (finalPopulatedPackage.features || []).map(
+    (feature: any) => ({ ...feature }),
+  );
+  const finalEmbeddedPrices = (finalPopulatedPackage.prices || []).map(
+    (pp: any) => ({
+      _id: pp._id,
+      interval: pp.interval,
+      price: pp.price,
+      previous_price: pp.previous_price,
+      credits: pp.credits,
+      is_initial: pp.is_initial,
+      is_active: pp.is_active,
+      created_at: pp.created_at,
+      updated_at: pp.updated_at,
+    }),
+  );
 
-  await PackageHistory.create([{
-    package: id,
-    value: finalPopulatedPackage.value,
-    name: finalPopulatedPackage.name,
-    description: finalPopulatedPackage.description,
-    content: finalPopulatedPackage.content,
-    type: finalPopulatedPackage.type,
-    badge: finalPopulatedPackage.badge,
-    points: finalPopulatedPackage.points,
-    features: finalEmbeddedFeatures,
-    prices: finalEmbeddedPrices,
-    sequence: finalPopulatedPackage.sequence,
-    is_active: finalPopulatedPackage.is_active,
-    version: finalPopulatedPackage.version || nextVersion,
-    is_deleted: finalPopulatedPackage.is_deleted,
-  }], { session });
+  await PackageHistory.create(
+    [
+      {
+        package: id,
+        value: finalPopulatedPackage.value,
+        name: finalPopulatedPackage.name,
+        description: finalPopulatedPackage.description,
+        content: finalPopulatedPackage.content,
+        type: finalPopulatedPackage.type,
+        badge: finalPopulatedPackage.badge,
+        points: finalPopulatedPackage.points,
+        features: finalEmbeddedFeatures,
+        prices: finalEmbeddedPrices,
+        sequence: finalPopulatedPackage.sequence,
+        is_active: finalPopulatedPackage.is_active,
+        version: finalPopulatedPackage.version || nextVersion,
+        is_deleted: finalPopulatedPackage.is_deleted,
+      },
+    ],
+    { session },
+  );
 
   return finalPopulatedPackage;
 };
@@ -665,7 +706,9 @@ export const updatePackages = async (
   count: number;
   not_found_ids: string[];
 }> => {
-  const foundPackages = await PackageRepository.Package.find({ _id: { $in: ids } }).lean();
+  const foundPackages = await PackageRepository.Package.find({
+    _id: { $in: ids },
+  }).lean();
   const foundIds = foundPackages.map((pkg) => pkg._id.toString());
   const notFoundIds = ids.filter((id) => !foundIds.includes(id));
 
@@ -705,7 +748,9 @@ export const deletePackagePermanent = async (id: string): Promise<void> => {
     throw new AppError(httpStatus.NOT_FOUND, 'Package not found');
   }
 
-  await PackageRepository.Package.findByIdAndDelete(id).setOptions({ bypassDeleted: true });
+  await PackageRepository.Package.findByIdAndDelete(id).setOptions({
+    bypassDeleted: true,
+  });
   // Also permanently delete associated package-prices and package-feature-configs
   const { PackagePrice } = await import('../package-price/package-price.model');
   await PackagePrice.deleteMany({ package: id }).setOptions({
@@ -727,11 +772,16 @@ export const deletePackages = async (
   count: number;
   not_found_ids: string[];
 }> => {
-  const packages = await PackageRepository.Package.find({ _id: { $in: ids } }).lean();
+  const packages = await PackageRepository.Package.find({
+    _id: { $in: ids },
+  }).lean();
   const foundIds = packages.map((pkg) => pkg._id.toString());
   const notFoundIds = ids.filter((id) => !foundIds.includes(id));
 
-  await PackageRepository.Package.updateMany({ _id: { $in: foundIds } }, { is_deleted: true });
+  await PackageRepository.Package.updateMany(
+    { _id: { $in: foundIds } },
+    { is_deleted: true },
+  );
   // Also soft delete associated package-prices and package-feature-configs
   await Promise.all(
     foundIds.map((packageId) => deletePackagePricesByPackage(packageId)),
@@ -772,10 +822,13 @@ export const deletePackagesPermanent = async (
     is_deleted: true,
   }).setOptions({ bypassDeleted: true });
   // Also permanently delete associated package-prices and package-feature-configs
-  const { PackagePrice: PackagePriceModel } = await import('../package-price/package-price.model');
-  await PackagePriceModel.deleteMany({ package: { $in: foundIds } }).setOptions({
-    bypassDeleted: true,
-  });
+  const { PackagePrice: PackagePriceModel } =
+    await import('../package-price/package-price.model');
+  await PackagePriceModel.deleteMany({ package: { $in: foundIds } }).setOptions(
+    {
+      bypassDeleted: true,
+    },
+  );
   const { PackageFeatureConfig } =
     await import('../package-feature-config/package-feature-config.model');
   await PackageFeatureConfig.deleteMany({
@@ -827,7 +880,9 @@ export const restorePackages = async (
     { is_deleted: false },
   );
 
-  const restoredPackages = await PackageRepository.Package.find({ _id: { $in: ids } }).lean();
+  const restoredPackages = await PackageRepository.Package.find({
+    _id: { $in: ids },
+  }).lean();
   const restoredIds = restoredPackages.map((pkg) => pkg._id.toString());
   const notFoundIds = ids.filter((id) => !restoredIds.includes(id));
 
@@ -953,7 +1008,3 @@ export const groupConfigsByFeatureAndEndpoint = (
 
   return grouped;
 };
-
-
-
-

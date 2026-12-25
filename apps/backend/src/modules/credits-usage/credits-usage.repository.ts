@@ -27,7 +27,7 @@ export const create = async (
  */
 export const findPaginated = async (
   query_params: Record<string, unknown>,
-  filter: Record<string, any>
+  filter: Record<string, any>,
 ): Promise<any> => {
   const appQuery = new AppAggregationQuery(CreditsUsage, query_params);
 
@@ -52,7 +52,9 @@ export const findPaginated = async (
 /**
  * Get aggregate statistics for credits usages.
  */
-export const getAggregateStats = async (filter: Record<string, any> = {}): Promise<any> => {
+export const getAggregateStats = async (
+  filter: Record<string, any> = {},
+): Promise<any> => {
   const result = await CreditsUsage.aggregate([
     { $match: filter },
     {
@@ -74,7 +76,9 @@ export const getAggregateStats = async (filter: Record<string, any> = {}): Promi
 /**
  * Find single credits usage log by ID.
  */
-export const findById = async (id: string | mongoose.Types.ObjectId): Promise<TCreditsUsage | null> => {
+export const findById = async (
+  id: string | mongoose.Types.ObjectId,
+): Promise<TCreditsUsage | null> => {
   return await CreditsUsage.findById(id)
     .populate(['user_wallet', 'credits_transaction'])
     .select('+profit_credits +cost_credits +cost_price')
@@ -84,19 +88,25 @@ export const findById = async (id: string | mongoose.Types.ObjectId): Promise<TC
 /**
  * Soft delete credits usage log.
  */
-export const softDelete = async (id: string | mongoose.Types.ObjectId): Promise<void> => {
+export const softDelete = async (
+  id: string | mongoose.Types.ObjectId,
+): Promise<void> => {
   await CreditsUsage.findByIdAndUpdate(id, { is_deleted: true });
 };
 
 /**
  * Find credits usage logs by usage_key.
  */
-export const findByUsageKey = async (usage_key: string): Promise<TCreditsUsage[]> => {
+export const findByUsageKey = async (
+  usage_key: string,
+): Promise<TCreditsUsage[]> => {
   return await CreditsUsage.find({
     usage_key,
     is_deleted: { $ne: true },
   })
     .populate(['user_wallet', 'credits_transaction'])
-    .select('+profit_credits +cost_credits +cost_price +rounding_credits +rounding_price')
+    .select(
+      '+profit_credits +cost_credits +cost_price +rounding_credits +rounding_price',
+    )
     .lean();
 };

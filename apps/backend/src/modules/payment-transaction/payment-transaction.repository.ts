@@ -15,7 +15,9 @@ export { PaymentTransaction };
 /**
  * Find a transaction by ID.
  */
-export const findById = async (id: string | mongoose.Types.ObjectId): Promise<TPaymentTransaction | null> => {
+export const findById = async (
+  id: string | mongoose.Types.ObjectId,
+): Promise<TPaymentTransaction | null> => {
   return await PaymentTransaction.findById(id).lean();
 };
 
@@ -24,7 +26,7 @@ export const findById = async (id: string | mongoose.Types.ObjectId): Promise<TP
  */
 export const findByIdWithSession = async (
   id: string | mongoose.Types.ObjectId,
-  session: mongoose.ClientSession | null
+  session: mongoose.ClientSession | null,
 ): Promise<TPaymentTransaction | null> => {
   return await PaymentTransaction.findById(id).session(session).lean();
 };
@@ -32,14 +34,20 @@ export const findByIdWithSession = async (
 /**
  * Find a transaction by gateway session ID.
  */
-export const findByGatewaySessionId = async (sessionId: string): Promise<TPaymentTransaction | null> => {
-  return await PaymentTransaction.findOne({ gateway_session_id: sessionId }).lean();
+export const findByGatewaySessionId = async (
+  sessionId: string,
+): Promise<TPaymentTransaction | null> => {
+  return await PaymentTransaction.findOne({
+    gateway_session_id: sessionId,
+  }).lean();
 };
 
 /**
  * Find transactions by multiple IDs.
  */
-export const findMany = async (ids: string[] | mongoose.Types.ObjectId[]): Promise<TPaymentTransaction[]> => {
+export const findMany = async (
+  ids: string[] | mongoose.Types.ObjectId[],
+): Promise<TPaymentTransaction[]> => {
   return await PaymentTransaction.find({ _id: { $in: ids } }).lean();
 };
 
@@ -47,13 +55,21 @@ export const findMany = async (ids: string[] | mongoose.Types.ObjectId[]): Promi
  * Find paginated transactions.
  */
 export const findPaginated = async (
-  query: Record<string, unknown>
+  query: Record<string, unknown>,
 ): Promise<{
   data: TPaymentTransaction[];
   meta: { total: number; page: number; limit: number };
 }> => {
-  const appQuery = new AppAggregationQuery<TPaymentTransaction>(PaymentTransaction, query)
-    .search(['email', 'customer_email', 'gateway_transaction_id', 'gateway_session_id'])
+  const appQuery = new AppAggregationQuery<TPaymentTransaction>(
+    PaymentTransaction,
+    query,
+  )
+    .search([
+      'email',
+      'customer_email',
+      'gateway_transaction_id',
+      'gateway_session_id',
+    ])
     .filter()
     .sort(['created_at', 'updated_at', 'amount'] as any)
     .paginate()
@@ -67,7 +83,7 @@ export const findPaginated = async (
  */
 export const create = async (
   payload: Partial<TPaymentTransaction>[],
-  options?: mongoose.SaveOptions
+  options?: mongoose.SaveOptions,
 ): Promise<TPaymentTransaction[]> => {
   return await PaymentTransaction.create(payload, options);
 };
@@ -78,7 +94,7 @@ export const create = async (
 export const updateById = async (
   id: string | mongoose.Types.ObjectId,
   payload: Partial<TPaymentTransaction>,
-  options = { new: true, runValidators: true }
+  options = { new: true, runValidators: true },
 ): Promise<TPaymentTransaction | null> => {
   return await PaymentTransaction.findByIdAndUpdate(id, payload, options);
 };
@@ -89,7 +105,7 @@ export const updateById = async (
 export const updateByIdWithSession = async (
   id: string | mongoose.Types.ObjectId,
   payload: Partial<TPaymentTransaction>,
-  session: mongoose.ClientSession | null
+  session: mongoose.ClientSession | null,
 ): Promise<TPaymentTransaction | null> => {
   return await PaymentTransaction.findByIdAndUpdate(id, payload, {
     new: true,
@@ -103,12 +119,12 @@ export const updateByIdWithSession = async (
  */
 export const updateByGatewaySessionId = async (
   sessionId: string,
-  payload: Partial<TPaymentTransaction>
+  payload: Partial<TPaymentTransaction>,
 ): Promise<TPaymentTransaction | null> => {
   return await PaymentTransaction.findOneAndUpdate(
     { gateway_session_id: sessionId },
     payload,
-    { new: true, runValidators: true }
+    { new: true, runValidators: true },
   );
 };
 
@@ -117,7 +133,7 @@ export const updateByGatewaySessionId = async (
  */
 export const createAuditLog = async (
   payload: any[],
-  options?: mongoose.SaveOptions
+  options?: mongoose.SaveOptions,
 ): Promise<any> => {
   return await PaymentAuditLog.create(payload, options);
 };
@@ -125,6 +141,10 @@ export const createAuditLog = async (
 /**
  * Find transactions for a specific user.
  */
-export const findByUserId = async (userId: string): Promise<TPaymentTransaction[]> => {
-  return await PaymentTransaction.find({ user: userId }).sort({ created_at: -1 }).lean();
+export const findByUserId = async (
+  userId: string,
+): Promise<TPaymentTransaction[]> => {
+  return await PaymentTransaction.find({ user: userId })
+    .sort({ created_at: -1 })
+    .lean();
 };

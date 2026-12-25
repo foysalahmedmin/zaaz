@@ -22,9 +22,11 @@ describe('PaymentMethod Route Integration Tests', () => {
     it('should return 200 and list of public payment methods', async () => {
       const mockResult = {
         data: [{ name: 'Stripe', value: 'stripe' }],
-        meta: { total: 1, page: 1, limit: 10 }
+        meta: { total: 1, page: 1, limit: 10 },
       };
-      (PaymentMethodService.getPublicPaymentMethods as jest.Mock).mockResolvedValue(mockResult);
+      (
+        PaymentMethodService.getPublicPaymentMethods as jest.Mock
+      ).mockResolvedValue(mockResult);
 
       const response = await request(app).get('/api/payment-methods/public');
 
@@ -38,7 +40,9 @@ describe('PaymentMethod Route Integration Tests', () => {
   describe('POST /api/payment-methods', () => {
     it('should create a new payment method', async () => {
       const mockData = { name: 'PayPal', value: 'paypal', currencies: ['USD'] };
-      (PaymentMethodService.createPaymentMethod as jest.Mock).mockResolvedValue(mockData);
+      (PaymentMethodService.createPaymentMethod as jest.Mock).mockResolvedValue(
+        mockData,
+      );
 
       const response = await request(app)
         .post('/api/payment-methods')

@@ -62,5 +62,3 @@ export const PackageFeature = mongoose.model<
   TPackageFeatureDocument,
   TPackageFeatureModel
 >('PackageFeature', packageFeatureSchema);
-
-

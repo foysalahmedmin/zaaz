@@ -9,7 +9,9 @@ export const findById = async (
   id: string | mongoose.Types.ObjectId,
   session?: mongoose.ClientSession,
 ): Promise<TPackagePrice | null> => {
-  return await PackagePrice.findById(id).session(session || null).lean();
+  return await PackagePrice.findById(id)
+    .session(session || null)
+    .lean();
 };
 
 export const findOne = async (
@@ -55,7 +57,10 @@ export const findPaginated = async (
   filter: Record<string, unknown> = {},
   groups?: { key: string; filter: Record<string, unknown> }[],
 ): Promise<any> => {
-  const q = new AppAggregationQuery<TPackagePrice>(PackagePrice, { ...query, ...filter });
+  const q = new AppAggregationQuery<TPackagePrice>(PackagePrice, {
+    ...query,
+    ...filter,
+  });
   q.populate({ path: 'interval', justOne: true })
     .populate({ path: 'package', justOne: true })
     .search([])
@@ -97,7 +102,11 @@ export const softDeleteByPackage = async (
   packageId: string,
   session?: mongoose.ClientSession,
 ): Promise<void> => {
-  await PackagePrice.updateMany({ package: packageId }, { is_deleted: true }, { session });
+  await PackagePrice.updateMany(
+    { package: packageId },
+    { is_deleted: true },
+    { session },
+  );
 };
 
 export const restoreByPackage = async (

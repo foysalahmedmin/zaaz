@@ -106,4 +106,3 @@ export const getDashboardPackageAssignments = catchAsync(async (req, res) => {
     data: result,
   });
 });
-

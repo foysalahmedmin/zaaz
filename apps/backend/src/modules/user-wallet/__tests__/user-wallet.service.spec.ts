@@ -18,7 +18,9 @@ jest.mock('../user-wallet.repository', () => ({
 }));
 jest.mock('../../../utils/cache.utils', () => ({
   invalidateCache: jest.fn().mockResolvedValue(undefined),
-  withCache: jest.fn().mockImplementation((_key: any, _ttl: any, fn: any) => fn()),
+  withCache: jest
+    .fn()
+    .mockImplementation((_key: any, _ttl: any, fn: any) => fn()),
 }));
 jest.mock('../../package-price/package-price.model', () => ({
   PackagePrice: { findOne: jest.fn() },
@@ -71,7 +73,11 @@ describe('UserWallet Service Unit Tests', () => {
   // ------------------------------------------------------------------ //
   describe('createUserWallet', () => {
     it('should create wallet if user does not have one', async () => {
-      const payload = { user: 'user-1', credits: 0, initial_credits_given: false } as any;
+      const payload = {
+        user: 'user-1',
+        credits: 0,
+        initial_credits_given: false,
+      } as any;
       const mock = { _id: 'wallet-1', ...payload };
       (UserWalletRepository.findOne as jest.Mock).mockResolvedValue(null);
       (UserWalletRepository.create as jest.Mock).mockResolvedValue(mock);
@@ -82,10 +88,15 @@ describe('UserWallet Service Unit Tests', () => {
 
     it('should throw BAD_REQUEST if wallet already exists', async () => {
       const payload = { user: 'user-1', credits: 0 } as any;
-      (UserWalletRepository.findOne as jest.Mock).mockResolvedValue({ _id: 'existing' });
+      (UserWalletRepository.findOne as jest.Mock).mockResolvedValue({
+        _id: 'existing',
+      });
 
       await expect(UserWalletService.createUserWallet(payload)).rejects.toThrow(
-        new AppError(httpStatus.BAD_REQUEST, 'User already has a wallet. Update existing wallet instead.'),
+        new AppError(
+          httpStatus.BAD_REQUEST,
+          'User already has a wallet. Update existing wallet instead.',
+        ),
       );
     });
   });
@@ -112,8 +123,15 @@ describe('UserWallet Service Unit Tests', () => {
   // ------------------------------------------------------------------ //
   describe('decrementWalletCredits', () => {
     it('should decrement credits and return updated wallet', async () => {
-      const mock = { _id: 'w-1', user: 'u-1', credits: 50, toObject: () => ({ _id: 'w-1', credits: 50 }) };
-      (UserWalletRepository.findOneAndUpdate as jest.Mock).mockResolvedValue(mock);
+      const mock = {
+        _id: 'w-1',
+        user: 'u-1',
+        credits: 50,
+        toObject: () => ({ _id: 'w-1', credits: 50 }),
+      };
+      (UserWalletRepository.findOneAndUpdate as jest.Mock).mockResolvedValue(
+        mock,
+      );
 
       const result = await UserWalletService.decrementWalletCredits('u-1', 50);
       expect(UserWalletRepository.findOneAndUpdate).toHaveBeenCalledWith(
@@ -125,9 +143,13 @@ describe('UserWallet Service Unit Tests', () => {
     });
 
     it('should throw 404 if wallet not found', async () => {
-      (UserWalletRepository.findOneAndUpdate as jest.Mock).mockResolvedValue(null);
+      (UserWalletRepository.findOneAndUpdate as jest.Mock).mockResolvedValue(
+        null,
+      );
 
-      await expect(UserWalletService.decrementWalletCredits('bad', 10)).rejects.toThrow(
+      await expect(
+        UserWalletService.decrementWalletCredits('bad', 10),
+      ).rejects.toThrow(
         new AppError(httpStatus.NOT_FOUND, 'User wallet not found'),
       );
     });
@@ -138,10 +160,15 @@ describe('UserWallet Service Unit Tests', () => {
     it('should soft-delete wallet if found', async () => {
       const mock = { _id: 'wallet-1', user: 'user-1' };
       (UserWalletRepository.findById as jest.Mock).mockResolvedValue(mock);
-      (UserWalletRepository.findByIdAndUpdate as jest.Mock).mockResolvedValue(undefined);
+      (UserWalletRepository.findByIdAndUpdate as jest.Mock).mockResolvedValue(
+        undefined,
+      );
 
       await UserWalletService.deleteUserWallet('wallet-1');
-      expect(UserWalletRepository.findByIdAndUpdate).toHaveBeenCalledWith('wallet-1', { is_deleted: true });
+      expect(UserWalletRepository.findByIdAndUpdate).toHaveBeenCalledWith(
+        'wallet-1',
+        { is_deleted: true },
+      );
     });
 
     it('should throw 404 if wallet not found', async () => {
@@ -157,17 +184,24 @@ describe('UserWallet Service Unit Tests', () => {
   describe('restoreUserWallet', () => {
     it('should restore deleted wallet', async () => {
       const mock = { _id: 'wallet-1', user: 'user-1', is_deleted: false };
-      (UserWalletRepository.findOneAndRestore as jest.Mock).mockResolvedValue(mock);
+      (UserWalletRepository.findOneAndRestore as jest.Mock).mockResolvedValue(
+        mock,
+      );
 
       const result = await UserWalletService.restoreUserWallet('wallet-1');
       expect(result).toEqual(mock);
     });
 
     it('should throw 404 if wallet not found or not deleted', async () => {
-      (UserWalletRepository.findOneAndRestore as jest.Mock).mockResolvedValue(null);
+      (UserWalletRepository.findOneAndRestore as jest.Mock).mockResolvedValue(
+        null,
+      );
 
       await expect(UserWalletService.restoreUserWallet('bad')).rejects.toThrow(
-        new AppError(httpStatus.NOT_FOUND, 'User wallet not found or not deleted'),
+        new AppError(
+          httpStatus.NOT_FOUND,
+          'User wallet not found or not deleted',
+        ),
       );
     });
   });
@@ -177,7 +211,9 @@ describe('UserWallet Service Unit Tests', () => {
     it('should throw UNAUTHORIZED if user is not verified', async () => {
       await expect(
         UserWalletService.giveInitialPackage('user-1', false),
-      ).rejects.toThrow(new AppError(httpStatus.UNAUTHORIZED, 'User is not verified'));
+      ).rejects.toThrow(
+        new AppError(httpStatus.UNAUTHORIZED, 'User is not verified'),
+      );
     });
 
     it('should throw 404 if no initial package exists', async () => {
@@ -186,7 +222,10 @@ describe('UserWallet Service Unit Tests', () => {
       await expect(
         UserWalletService.giveInitialPackage('user-1', true),
       ).rejects.toThrow(
-        new AppError(httpStatus.NOT_FOUND, 'No initial package found. Please set a package as initial first.'),
+        new AppError(
+          httpStatus.NOT_FOUND,
+          'No initial package found. Please set a package as initial first.',
+        ),
       );
     });
 
@@ -200,7 +239,10 @@ describe('UserWallet Service Unit Tests', () => {
       await expect(
         UserWalletService.giveInitialPackage('user-1', true),
       ).rejects.toThrow(
-        new AppError(httpStatus.NOT_FOUND, 'No initial price found for the initial package.'),
+        new AppError(
+          httpStatus.NOT_FOUND,
+          'No initial price found for the initial package.',
+        ),
       );
     });
 
@@ -213,7 +255,9 @@ describe('UserWallet Service Unit Tests', () => {
 
       await expect(
         UserWalletService.giveInitialPackage('user-1', true),
-      ).rejects.toThrow(new AppError(httpStatus.NOT_FOUND, 'Interval not found'));
+      ).rejects.toThrow(
+        new AppError(httpStatus.NOT_FOUND, 'Interval not found'),
+      );
     });
   });
 
@@ -233,22 +277,45 @@ describe('UserWallet Service Unit Tests', () => {
     };
 
     const HIST_ID = '507f1f77bcf86cd799439024';
-    const mockPackagePrice = { _id: PKG_ID, credits: 500, package: PKG_ID, interval: INTERVAL_ID };
+    const mockPackagePrice = {
+      _id: PKG_ID,
+      credits: 500,
+      package: PKG_ID,
+      interval: INTERVAL_ID,
+    };
     const mockInterval = { _id: INTERVAL_ID, name: 'Monthly', duration: 30 };
-    const mockWallet = { _id: ID1, user: USER_ID, toObject: () => ({ _id: ID1, credits: 500 }) };
+    const mockWallet = {
+      _id: ID1,
+      user: USER_ID,
+      toObject: () => ({ _id: ID1, credits: 500 }),
+    };
 
     beforeEach(() => {
-      (CreditsTransaction.findOne as jest.Mock).mockReturnValue(mockChainSession(null));
-      (PackagePrice.findOne as jest.Mock).mockReturnValue(mockChainSession(mockPackagePrice));
-      (Interval.findById as jest.Mock).mockReturnValue(mockChainSession(mockInterval));
-      (UserWalletRepository.findOne as jest.Mock).mockResolvedValue({ _id: ID1 });
-      (UserWalletRepository.findOneAndUpdate as jest.Mock).mockResolvedValue(mockWallet);
-      (Package.findById as jest.Mock) = jest.fn().mockReturnValue(mockChainSession({ _id: PKG_ID, version: 1 }));
+      (CreditsTransaction.findOne as jest.Mock).mockReturnValue(
+        mockChainSession(null),
+      );
+      (PackagePrice.findOne as jest.Mock).mockReturnValue(
+        mockChainSession(mockPackagePrice),
+      );
+      (Interval.findById as jest.Mock).mockReturnValue(
+        mockChainSession(mockInterval),
+      );
+      (UserWalletRepository.findOne as jest.Mock).mockResolvedValue({
+        _id: ID1,
+      });
+      (UserWalletRepository.findOneAndUpdate as jest.Mock).mockResolvedValue(
+        mockWallet,
+      );
+      (Package.findById as jest.Mock) = jest
+        .fn()
+        .mockReturnValue(mockChainSession({ _id: PKG_ID, version: 1 }));
       (PackageHistory.findOne as jest.Mock) = jest.fn().mockReturnValue({
         ...mockChainSession({ _id: HIST_ID }),
         sort: jest.fn().mockReturnThis(),
       });
-      (PackageTransaction.findOne as jest.Mock).mockReturnValue(mockChainSession(null));
+      (PackageTransaction.findOne as jest.Mock).mockReturnValue(
+        mockChainSession(null),
+      );
       (PackageTransaction.create as jest.Mock).mockResolvedValue(undefined);
       (CreditsTransaction.create as jest.Mock).mockResolvedValue(undefined);
       (createSubscription as jest.Mock).mockResolvedValue(undefined);
@@ -259,23 +326,34 @@ describe('UserWallet Service Unit Tests', () => {
       (CreditsTransaction.findOne as jest.Mock).mockReturnValue(
         mockChainSession({ _id: ID1, type: 'increase' }),
       );
-      (UserWalletRepository.findOne as jest.Mock).mockResolvedValue(existingWallet);
+      (UserWalletRepository.findOne as jest.Mock).mockResolvedValue(
+        existingWallet,
+      );
 
       const result = await UserWalletService.assignPackage(data);
       expect(result).toEqual(existingWallet);
     });
 
     it('should throw 404 if package-price not found or not active', async () => {
-      (CreditsTransaction.findOne as jest.Mock).mockReturnValue(mockChainSession(null));
-      (PackagePrice.findOne as jest.Mock).mockReturnValue(mockChainSession(null));
+      (CreditsTransaction.findOne as jest.Mock).mockReturnValue(
+        mockChainSession(null),
+      );
+      (PackagePrice.findOne as jest.Mock).mockReturnValue(
+        mockChainSession(null),
+      );
 
       await expect(UserWalletService.assignPackage(data)).rejects.toThrow(
-        new AppError(httpStatus.NOT_FOUND, 'Package price not found or not active'),
+        new AppError(
+          httpStatus.NOT_FOUND,
+          'Package price not found or not active',
+        ),
       );
     });
 
     it('should throw 404 if interval not found', async () => {
-      (CreditsTransaction.findOne as jest.Mock).mockReturnValue(mockChainSession(null));
+      (CreditsTransaction.findOne as jest.Mock).mockReturnValue(
+        mockChainSession(null),
+      );
       (Interval.findById as jest.Mock).mockReturnValue(mockChainSession(null));
 
       await expect(UserWalletService.assignPackage(data)).rejects.toThrow(
@@ -296,8 +374,12 @@ describe('UserWallet Service Unit Tests', () => {
     });
 
     it('should throw 404 if wallet not found after update', async () => {
-      (CreditsTransaction.findOne as jest.Mock).mockReturnValue(mockChainSession(null));
-      (UserWalletRepository.findOneAndUpdate as jest.Mock).mockResolvedValue(null);
+      (CreditsTransaction.findOne as jest.Mock).mockReturnValue(
+        mockChainSession(null),
+      );
+      (UserWalletRepository.findOneAndUpdate as jest.Mock).mockResolvedValue(
+        null,
+      );
 
       await expect(UserWalletService.assignPackage(data)).rejects.toThrow(
         new AppError(httpStatus.NOT_FOUND, 'User wallet not found'),

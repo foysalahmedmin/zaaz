@@ -173,5 +173,3 @@ export const getPackageWithConfigs = catchAsync(async (req, res) => {
     data: result,
   });
 });
-
-

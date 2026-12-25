@@ -319,7 +319,11 @@ export class BkashService implements IPaymentGateway {
     }
   }
 
-  async refund(transactionId: string, amount: number, currency: string): Promise<RefundResponse> {
+  async refund(
+    transactionId: string,
+    amount: number,
+    currency: string,
+  ): Promise<RefundResponse> {
     try {
       const bkash_response = await this.refundTransaction(
         transactionId,
@@ -375,6 +379,3 @@ export class BkashService implements IPaymentGateway {
     );
   }
 }
-
-
-

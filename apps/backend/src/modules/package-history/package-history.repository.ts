@@ -11,15 +11,23 @@ export const findPaginated = async (
 ): Promise<any> => {
   const q = new AppAggregationQuery<TPackageHistory>(PackageHistory, query);
   q.pipeline([{ $match: { package: new mongoose.Types.ObjectId(packageId) } }]);
-  q.populate([{ path: 'package', justOne: true }, { path: 'features' }]).sort().paginate().fields();
+  q.populate([{ path: 'package', justOne: true }, { path: 'features' }])
+    .sort()
+    .paginate()
+    .fields();
   return await q.execute();
 };
 
 export const findById = async (id: string): Promise<TPackageHistory | null> => {
-  return await PackageHistory.findById(id).populate([{ path: 'package' }, { path: 'features' }]);
+  return await PackageHistory.findById(id).populate([
+    { path: 'package' },
+    { path: 'features' },
+  ]);
 };
 
-export const findMany = async (filter: Record<string, unknown>): Promise<TPackageHistory[]> => {
+export const findMany = async (
+  filter: Record<string, unknown>,
+): Promise<TPackageHistory[]> => {
   return await PackageHistory.find(filter).lean();
 };
 
@@ -38,7 +46,9 @@ export const updateMany = async (
   await PackageHistory.updateMany(filter, update);
 };
 
-export const permanentDeleteMany = async (filter: Record<string, unknown>): Promise<void> => {
+export const permanentDeleteMany = async (
+  filter: Record<string, unknown>,
+): Promise<void> => {
   await PackageHistory.deleteMany(filter).setOptions({ bypassDeleted: true });
 };
 

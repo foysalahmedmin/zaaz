@@ -77,5 +77,3 @@ export const CreditsProfitHistory = mongoose.model<
   TCreditsProfitHistoryDocument,
   TCreditsProfitHistoryModel
 >('CreditsProfitHistory', creditsProfitHistorySchema);
-
-

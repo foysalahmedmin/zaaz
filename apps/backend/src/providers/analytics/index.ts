@@ -37,7 +37,10 @@ export class AnalyticsManager {
     await Promise.all(
       this.providers.map((p) =>
         p.trackEvent(data).catch((err) => {
-          console.error(`[Analytics] Failed to track event '${data.eventName}':`, err);
+          console.error(
+            `[Analytics] Failed to track event '${data.eventName}':`,
+            err,
+          );
         }),
       ),
     );
@@ -47,7 +50,10 @@ export class AnalyticsManager {
     await Promise.all(
       this.providers.map((p) =>
         p.identifyUser(data).catch((err) => {
-          console.error(`[Analytics] Failed to identify user '${data.userId}':`, err);
+          console.error(
+            `[Analytics] Failed to identify user '${data.userId}':`,
+            err,
+          );
         }),
       ),
     );
@@ -57,7 +63,10 @@ export class AnalyticsManager {
     await Promise.all(
       this.providers.map((p) =>
         p.pageView(data).catch((err) => {
-          console.error(`[Analytics] Failed to track page view '${data.pageName}':`, err);
+          console.error(
+            `[Analytics] Failed to track page view '${data.pageName}':`,
+            err,
+          );
         }),
       ),
     );

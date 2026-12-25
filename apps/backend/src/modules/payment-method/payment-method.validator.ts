@@ -105,5 +105,3 @@ export const paymentMethodsOperationValidationSchema = z.object({
       .nonempty('At least one payment method ID is required'),
   }),
 });
-
-

@@ -1,8 +1,6 @@
 import { VercelRequest, VercelResponse } from '@vercel/node';
 import app from './app';
-import {
-  initializeRedis,
-} from './config/redis';
+import { initializeRedis } from './config/redis';
 import { initializeSocket } from './config/socket';
 import { initializeDB } from './config/db';
 
@@ -51,5 +49,3 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     res.status(500).json({ status: 'error', message: (err as Error).message });
   }
 }
-
-

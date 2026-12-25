@@ -137,5 +137,3 @@ export const CreditsTransaction = mongoose.model<
   TCreditsTransactionDocument,
   TCreditsTransactionModel
 >('CreditsTransaction', creditsTransactionSchema);
-
-

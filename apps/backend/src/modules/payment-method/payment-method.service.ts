@@ -224,7 +224,9 @@ export const restorePaymentMethods = async (
   const result = await PaymentMethodRepository.restoreMany(ids);
 
   const restoredPaymentMethods = await PaymentMethodRepository.findMany(ids);
-  const restoredIds = restoredPaymentMethods.map((pm: any) => pm._id.toString());
+  const restoredIds = restoredPaymentMethods.map((pm: any) =>
+    pm._id.toString(),
+  );
   const notFoundIds = ids.filter((id) => !restoredIds.includes(id));
 
   return {
@@ -232,7 +234,3 @@ export const restorePaymentMethods = async (
     not_found_ids: notFoundIds,
   };
 };
-
-
-
-

@@ -84,5 +84,3 @@ router.post(
 const CreditsProfitHistoryRoutes = router;
 
 export default CreditsProfitHistoryRoutes;
-
-

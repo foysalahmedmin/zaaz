@@ -198,5 +198,3 @@ export const FeaturePopup = mongoose.model<
   TFeaturePopupDocument,
   TFeaturePopupModel
 >('FeaturePopup', featurePopupSchema);
-
-

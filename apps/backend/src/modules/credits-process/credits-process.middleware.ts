@@ -1,9 +1,9 @@
 import { NextFunction, Request, Response } from 'express';
 import { LRUCache } from 'lru-cache';
 import {
-    RateLimiterMemory,
-    RateLimiterRedis,
-    RateLimiterRes,
+  RateLimiterMemory,
+  RateLimiterRedis,
+  RateLimiterRes,
 } from 'rate-limiter-flexible';
 import config from '../../config/env';
 import { cacheClient } from '../../config/redis';
@@ -161,5 +161,3 @@ export const requestDeduplicator = async (
 
   next();
 };
-
-

@@ -67,5 +67,3 @@ export const PaymentAuditLog = mongoose.model<IPaymentAuditLogDocument>(
   'PaymentAuditLog',
   PaymentAuditLogSchema,
 );
-
-

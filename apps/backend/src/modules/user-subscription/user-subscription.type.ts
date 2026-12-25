@@ -1,6 +1,7 @@
 import mongoose, { Document, Model, Types } from 'mongoose';
 
-export type TUserSubscriptionStatus = 'trialing' | 'active' | 'past_due' | 'canceled' | 'expired';
+export type TUserSubscriptionStatus =
+  'trialing' | 'active' | 'past_due' | 'canceled' | 'expired';
 
 export type TUserSubscription = {
   _id?: mongoose.Types.ObjectId;

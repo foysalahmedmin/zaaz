@@ -21,5 +21,3 @@ export interface TPaymentMethodDocument extends TPaymentMethod, Document {
 export type TPaymentMethodModel = Model<TPaymentMethodDocument> & {
   isPaymentMethodExist(_id: string): Promise<TPaymentMethodDocument | null>;
 };
-
-

@@ -31,5 +31,3 @@ export type TCouponModel = Model<TCouponDocument> & {
     options?: Record<string, any>,
   ): Promise<TCouponDocument | null>;
 };
-
-

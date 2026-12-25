@@ -11,5 +11,3 @@ export const sendFeatureUsageLog = async (
 ) => {
   await RabbitMQ.publishToQueue(FEATURE_USAGE_QUEUE, payload);
 };
-
-

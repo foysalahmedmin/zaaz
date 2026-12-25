@@ -22,6 +22,3 @@ export const verifyToken = (token: string, secret: string) => {
     throw new AppError(httpStatus.UNAUTHORIZED, 'Invalid token');
   }
 };
-
-
-

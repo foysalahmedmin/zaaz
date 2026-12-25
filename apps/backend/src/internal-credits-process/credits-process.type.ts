@@ -45,5 +45,3 @@ export type TCreditsProcesresponseFormatter = {
     details: any[];
   };
 };
-
-

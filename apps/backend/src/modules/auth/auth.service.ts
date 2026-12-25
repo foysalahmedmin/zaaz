@@ -9,12 +9,12 @@ import { TJwtPayload } from '../../types/jsonwebtoken.type';
 import { sendEmail } from '../../utils/send-email';
 import * as AuthRepository from './auth.repository';
 import {
-    TChangePassword,
-    TForgetPassword,
-    TGoogleSignin,
-    TResetPassword,
-    TSignin,
-    TSignup,
+  TChangePassword,
+  TForgetPassword,
+  TGoogleSignin,
+  TResetPassword,
+  TSignin,
+  TSignup,
 } from './auth.type';
 import { createToken, verifyToken } from './auth.util';
 
@@ -66,7 +66,7 @@ export const googleSignin = async (payload: TGoogleSignin) => {
       user = await AuthRepository.updateById(user._id, {
         auth_source: 'google',
         google_id: google_id,
-        ...( !user.is_verified ? { is_verified: email_verified || false } : {} )
+        ...(!user.is_verified ? { is_verified: email_verified || false } : {}),
       });
     }
   }
@@ -403,14 +403,11 @@ export const resetPassword = async (payload: TResetPassword, token: string) => {
     Number(config.bcrypt_salt_rounds),
   );
 
-  const result = await AuthRepository.updateById(
-    _id,
-    {
-      password: hashedPassword,
-      password_changed_at: new Date(),
-      $inc: { token_version: 1 },
-    },
-  );
+  const result = await AuthRepository.updateById(_id, {
+    password: hashedPassword,
+    password_changed_at: new Date(),
+    $inc: { token_version: 1 },
+  });
 
   return result;
 };
@@ -472,21 +469,17 @@ export const emailVerification = async (token: string) => {
 
   const { _id } = user;
 
-  const result = await AuthRepository.updateById(
-    _id,
-    {
-      is_verified: true,
-    },
-  );
+  const result = await AuthRepository.updateById(_id, {
+    is_verified: true,
+  });
 
   return result;
 };
 
 export const logoutAllSessions = async (user: TJwtPayload) => {
-  const result = await AuthRepository.updateById(
-    user._id,
-    { $inc: { token_version: 1 } },
-  );
+  const result = await AuthRepository.updateById(user._id, {
+    $inc: { token_version: 1 },
+  });
 
   if (!result) {
     throw new AppError(httpStatus.NOT_FOUND, 'User not found!');
@@ -502,7 +495,3 @@ export const logoutAllSessions = async (user: TJwtPayload) => {
 
   return result;
 };
-
-
-
-

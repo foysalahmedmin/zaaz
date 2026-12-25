@@ -37,7 +37,9 @@ describe('UserWallet Route Integration Tests', () => {
   describe('GET /api/user-wallets/self', () => {
     it('should return 200 and self wallet', async () => {
       const mock = { _id: 'wallet-1', credits: 50 };
-      (UserWalletService.getSelfUserWallet as jest.Mock).mockResolvedValue(mock);
+      (UserWalletService.getSelfUserWallet as jest.Mock).mockResolvedValue(
+        mock,
+      );
 
       const res = await request(app).get('/api/user-wallets/self');
       expect(res.status).toBe(httpStatus.OK);
@@ -49,7 +51,9 @@ describe('UserWallet Route Integration Tests', () => {
   describe('GET /api/user-wallets/:id', () => {
     it('should return 200 and the wallet', async () => {
       const mock = { _id: VALID_ID, credits: 200 };
-      (UserWalletService.getUserWalletById as jest.Mock).mockResolvedValue(mock);
+      (UserWalletService.getUserWalletById as jest.Mock).mockResolvedValue(
+        mock,
+      );
 
       const res = await request(app).get(`/api/user-wallets/${VALID_ID}`);
       expect(res.status).toBe(httpStatus.OK);
@@ -107,7 +111,9 @@ describe('UserWallet Route Integration Tests', () => {
   // ------------------------------------------------------------------ //
   describe('DELETE /api/user-wallets/:id', () => {
     it('should return 200 on soft delete', async () => {
-      (UserWalletService.deleteUserWallet as jest.Mock).mockResolvedValue(undefined);
+      (UserWalletService.deleteUserWallet as jest.Mock).mockResolvedValue(
+        undefined,
+      );
 
       const res = await request(app).delete(`/api/user-wallets/${VALID_ID}`);
       expect(res.status).toBe(httpStatus.OK);

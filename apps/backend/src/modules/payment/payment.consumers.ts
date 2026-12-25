@@ -64,12 +64,19 @@ export const handlePaymentCompleted = async (
     const package_plan = transaction.price as any;
 
     try {
-      sendPaymentNotificationEmail('success', transaction.toObject(), package_plan);
+      sendPaymentNotificationEmail(
+        'success',
+        transaction.toObject(),
+        package_plan,
+      );
     } catch (email_error) {
       console.error('[PaymentConsumer] Failed to send email:', email_error);
     }
   } catch (error) {
-    console.error('[PaymentConsumer] Error processing payment completion:', error);
+    console.error(
+      '[PaymentConsumer] Error processing payment completion:',
+      error,
+    );
     if (!external_session) await session.abortTransaction();
     throw error;
   } finally {
@@ -90,7 +97,9 @@ export const retryUnprocessedPaymentConsumers = async (): Promise<void> => {
 
   if (transactions.length === 0) return;
 
-  console.log(`[ConsumerRetry] Found ${transactions.length} unprocessed success transaction(s)`);
+  console.log(
+    `[ConsumerRetry] Found ${transactions.length} unprocessed success transaction(s)`,
+  );
 
   for (const tx of transactions) {
     try {

@@ -172,7 +172,10 @@ export const updateFeaturePopup = async (
   if (oldFilePaths.length > 0) {
     try {
       const credentialsPath = process.env.GOOGLE_APPLICATION_CREDENTIALS
-        ? path.resolve(process.cwd(), process.env.GOOGLE_APPLICATION_CREDENTIALS)
+        ? path.resolve(
+            process.cwd(),
+            process.env.GOOGLE_APPLICATION_CREDENTIALS,
+          )
         : undefined;
 
       const storageClient = new Storage({
@@ -182,7 +185,8 @@ export const updateFeaturePopup = async (
         }),
       });
 
-      const defaultBucket = process.env.GOOGLE_CLOUD_STORAGE_BUCKET || 'zaaz-public-assets';
+      const defaultBucket =
+        process.env.GOOGLE_CLOUD_STORAGE_BUCKET || 'zaaz-public-assets';
 
       for (const oldPath of oldFilePaths) {
         try {
@@ -190,7 +194,9 @@ export const updateFeaturePopup = async (
           let oldFilename = oldPath;
 
           if (oldPath.startsWith('https://storage.googleapis.com/')) {
-            const urlParts = oldPath.replace('https://storage.googleapis.com/', '').split('/');
+            const urlParts = oldPath
+              .replace('https://storage.googleapis.com/', '')
+              .split('/');
             if (urlParts.length >= 2) {
               oldBucketName = urlParts[0];
               oldFilename = urlParts.slice(1).join('/');
@@ -208,7 +214,10 @@ export const updateFeaturePopup = async (
           await storageClient.bucket(oldBucketName).file(oldFilename).delete();
         } catch (deleteError: any) {
           if (deleteError.code !== 404) {
-            console.warn(`[Feature Popup] Failed to delete old file: ${oldPath}`, deleteError.message);
+            console.warn(
+              `[Feature Popup] Failed to delete old file: ${oldPath}`,
+              deleteError.message,
+            );
           }
         }
       }
@@ -229,7 +238,9 @@ export const deleteFeaturePopup = async (id: string): Promise<void> => {
   await clearFeatureCache();
 };
 
-export const deleteFeaturePopupPermanent = async (id: string): Promise<void> => {
+export const deleteFeaturePopupPermanent = async (
+  id: string,
+): Promise<void> => {
   const existing = await FeaturePopupRepository.findById(id, false, true);
   if (!existing) {
     throw new AppError(httpStatus.NOT_FOUND, 'Feature popup not found');
@@ -263,10 +274,15 @@ export const deleteFeaturePopupsPermanent = async (
   return { count: foundIds.length, not_found_ids };
 };
 
-export const restoreFeaturePopup = async (id: string): Promise<TFeaturePopup> => {
+export const restoreFeaturePopup = async (
+  id: string,
+): Promise<TFeaturePopup> => {
   const result = await FeaturePopupRepository.restore(id);
   if (!result) {
-    throw new AppError(httpStatus.NOT_FOUND, 'Feature popup not found or not deleted');
+    throw new AppError(
+      httpStatus.NOT_FOUND,
+      'Feature popup not found or not deleted',
+    );
   }
   await clearFeatureCache();
   return result;

@@ -86,5 +86,3 @@ export const CreditsProfit = mongoose.model<
   TCreditsProfitDocument,
   TCreditsProfitModel
 >('CreditsProfit', creditsProfitSchema);
-
-

@@ -30,5 +30,3 @@ export interface TCreditsUsage {
 }
 
 export type CreditsUsageModel = Model<TCreditsUsage>;
-
-

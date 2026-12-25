@@ -17,7 +17,7 @@ export const createSubscription = async (
     payload.user,
     'active',
     'canceled',
-    session
+    session,
   );
 
   return await UserSubscriptionRepository.create(payload, session);
