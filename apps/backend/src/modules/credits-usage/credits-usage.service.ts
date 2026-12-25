@@ -1,5 +1,6 @@
 import httpStatus from 'http-status';
 import mongoose from 'mongoose';
+import { getCreatedRange } from '../../builder/app-aggregation-query';
 import AppError from '../../builder/app-error';
 import * as CreditsUsageRepository from './credits-usage.repository';
 import { TCreditsUsage } from './credits-usage.type';
@@ -20,20 +21,15 @@ export const createCreditsUsage = async (
 export const getCreditsUsages = async (
   query_params: Record<string, unknown>,
 ): Promise<{ data: TCreditsUsage[]; meta: any }> => {
-  const { gte, lte, ...rest } = query_params;
+  const { gte, lte, ai_model, ...rest } = query_params;
+  const created_at = getCreatedRange({ gte, lte });
 
-  const filter: Record<string, any> = { is_deleted: { $ne: true } };
-
-  // Date range filter
-  if (gte || lte) {
-    filter.created_at = {};
-    if (gte) {
-      filter.created_at.$gte = new Date(gte as string);
-    }
-    if (lte) {
-      filter.created_at.$lte = new Date(lte as string);
-    }
-  }
+  // The totals follow the same filter as the list
+  const filter: Record<string, any> = {
+    is_deleted: { $ne: true },
+    ...(created_at && { created_at }),
+    ...(ai_model ? { ai_model } : {}),
+  };
 
   const [result, aggregateStats] = await Promise.all([
     CreditsUsageRepository.findPaginated(rest, filter),

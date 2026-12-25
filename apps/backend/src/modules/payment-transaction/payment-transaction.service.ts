@@ -66,6 +66,7 @@ export const getPaymentTransactions = async (
     { key: 'success', filter: { status: 'success' } },
     { key: 'pending', filter: { status: 'pending' } },
     { key: 'failed', filter: { status: 'failed' } },
+    { key: 'refunded', filter: { status: 'refunded' } },
   ]);
 };
 

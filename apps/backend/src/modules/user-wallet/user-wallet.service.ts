@@ -179,7 +179,8 @@ export const getUserWallets = async (
     filter.interval = new mongoose.Types.ObjectId(interval as string);
 
   return await UserWalletRepository.findPaginated(rest, filter, [
-    { key: 'all', filter: {} },
+    { key: 'funded', filter: { credits: { $gt: 0 } } },
+    { key: 'empty', filter: { credits: { $lte: 0 } } },
   ]);
 };
 

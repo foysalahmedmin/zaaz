@@ -42,7 +42,7 @@ export const findPaginated = async (
     ])
     .search(['email', 'usage_key', 'ai_model'])
     .filter()
-    .sort(['created_at', 'total_uses_credits'] as any)
+    .sort()
     .paginate()
     .fields();
 

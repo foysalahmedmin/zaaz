@@ -48,6 +48,30 @@ describe('AppAggregationQuery', () => {
     expect($match).not.toHaveProperty('status');
   });
 
+  it('limits a list to its creation dates, the last day included', async () => {
+    await new AppAggregationQuery(Post, {
+      gte: '2026-01-01',
+      lte: '2026-01-31',
+    })
+      .filter(['title'])
+      .execute();
+
+    expect(listPipeline()[0].$match).toEqual({
+      created_at: {
+        $gte: new Date('2026-01-01'),
+        $lt: new Date('2026-02-01'),
+      },
+    });
+  });
+
+  it('ignores a date that is not a date', async () => {
+    await new AppAggregationQuery(Post, { gte: 'x', lte: '' })
+      .filter()
+      .execute();
+
+    expect(listPipeline()).toEqual([]);
+  });
+
   it('never returns or filters on hidden fields, populated ones included', async () => {
     await new AppAggregationQuery(Post, {
       secret: 'guess',

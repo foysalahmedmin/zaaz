@@ -30,6 +30,7 @@ export const findPaginated = async (
   query: Record<string, unknown>,
 ): Promise<any> => {
   return await new AppAggregationQuery(BillingSetting, query)
+    .filter()
     .sort()
     .paginate()
     .fields()

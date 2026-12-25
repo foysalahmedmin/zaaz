@@ -63,7 +63,7 @@ export const findPaginated = async (
   return await userQuery.execute([
     { key: 'in-progress', filter: { status: 'in-progress' } },
     { key: 'blocked', filter: { status: 'blocked' } },
-    { key: 'admin', filter: { role: 'admin' } },
+    { key: 'admin', filter: { role: { $in: ['super-admin', 'admin'] } } },
   ]);
 };
 

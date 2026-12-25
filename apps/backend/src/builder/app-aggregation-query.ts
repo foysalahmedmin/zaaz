@@ -6,6 +6,10 @@ interface QueryParams {
   page?: string;
   limit?: string;
   fields?: string;
+  /** Created on or after this date. */
+  gte?: string;
+  /** Created on or before this date; without a time, the whole day counts. */
+  lte?: string;
   is_count_only?: string | boolean;
   [key: string]: unknown;
 }
@@ -20,6 +24,8 @@ const RESERVED_PARAMS = [
   'limit',
   'page',
   'fields',
+  'gte',
+  'lte',
   'is_count_only',
 ];
 
@@ -29,6 +35,23 @@ const isListStage = (stage: PipelineStage) =>
 
 const escapeRegex = (value: string) =>
   value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+const DAY = 24 * 60 * 60 * 1000;
+
+/** The creation date range of a list, or nothing when neither end is a date. */
+export const getCreatedRange = ({ gte, lte }: Record<string, unknown>) => {
+  const from = new Date(String(gte ?? ''));
+  const to = new Date(String(lte ?? ''));
+  const isWholeDay = /^\d{4}-\d{2}-\d{2}$/.test(String(lte));
+
+  const range: Record<string, Date> = {};
+  if (!isNaN(from.getTime())) range.$gte = from;
+  if (!isNaN(to.getTime())) {
+    if (isWholeDay) range.$lt = new Date(to.getTime() + DAY);
+    else range.$lte = to;
+  }
+  return Object.keys(range).length > 0 ? range : undefined;
+};
 
 const nameOf = (field: string) => field.replace(/^-/, '');
 
@@ -69,7 +92,7 @@ class AppQueryAggregation<T = any> {
 
   search(applicableFields: (keyof T)[]): this {
     const searchValue = String(this.query_params.search ?? '').trim();
-    if (searchValue) {
+    if (searchValue && applicableFields.length > 0) {
       const $regex = escapeRegex(searchValue);
       this._pipeline.unshift({
         $match: {
@@ -113,6 +136,9 @@ class AppQueryAggregation<T = any> {
     if (Object.keys(filter).length > 0) {
       this._pipeline.unshift({ $match: filter });
     }
+
+    const created_at = getCreatedRange(this.query_params);
+    if (created_at) this._pipeline.unshift({ $match: { created_at } });
 
     return this;
   }
