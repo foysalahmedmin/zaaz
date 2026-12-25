@@ -1,102 +1,79 @@
-"use client";
-
 import {
-  StatisticCard,
+  StatisticsGrid,
   type TStatistic,
 } from "@/components/cards/StatisticCard";
-import type { TDashboardStatistics } from "@/types/dashboard.type";
-import React from "react";
+import type { TDashboardStatistics, TTrend } from "@/types/dashboard.type";
+import { formatPrice, formatRevenue } from "@/utils/format";
+import {
+  Coins,
+  CreditCard,
+  DollarSign,
+  Package,
+  Repeat,
+  Users,
+  Zap,
+} from "lucide-react";
 
-type DashboardStatisticsSectionProps = {
-  data?: TDashboardStatistics;
-};
+const toTrend = (trend?: TTrend): TStatistic["trend"] =>
+  trend && {
+    type: trend.type,
+    value: `${trend.percentage.toFixed(1)}%`,
+    label: "vs last month",
+  };
 
-const DashboardStatisticsSection: React.FC<DashboardStatisticsSectionProps> = ({
+const DashboardStatisticsSection = ({
   data,
+}: {
+  data?: TDashboardStatistics;
 }) => {
-  if (!data) return null;
-
-  const fmt = (n: number) => new Intl.NumberFormat("en-US").format(Math.round(n));
-  const fmtUsd = (n: number) =>
-    new Intl.NumberFormat("en-US", {
-      style: "currency",
-      currency: "USD",
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 2,
-    }).format(n);
-
-  const trend = (t?: { type: "up" | "down" | "neutral"; percentage: number }) =>
-    t
-      ? {
-          type: t.type,
-          value: `${t.percentage.toFixed(1)}%`,
-          label: "vs last month",
-        }
-      : undefined;
-
-  const statistics: TStatistic[] = [
-    {
-      value: fmtUsd(data.monthly_revenue.total_usd_equivalent),
-      title: "Monthly Revenue",
-      subtitle: `$${fmt(data.monthly_revenue.USD)} USD · ৳${fmt(data.monthly_revenue.BDT)} BDT`,
-      description: "Revenue from completed payments this month",
-      icon: "dollar-sign",
-      trend: trend(data.trends.revenue),
-    },
-    {
-      value: fmt(data.total_users),
-      title: "Total Users",
-      subtitle: "Non-blocked registered users",
-      description: "Cumulative active user count",
-      icon: "users",
-      trend: trend(data.trends.users),
-    },
-    {
-      value: fmt(data.total_payment_transactions),
-      title: "Payment Transactions",
-      subtitle: "All payment attempts",
-      description: "Total payment transactions across all gateways",
-      icon: "credit-card",
-      trend: trend(data.trends.payment_transactions),
-    },
-    {
-      value: fmt(data.total_package_assignments),
-      title: "Package Assignments",
-      subtitle: "Total package subscriptions",
-      description: "Total times a package was assigned to a user",
-      icon: "package",
-      trend: trend(data.trends.package_assignments),
-    },
-    {
-      value: fmt(data.monthly_credits_consumed),
-      title: "Credits Consumed",
-      subtitle: "Used this month",
-      description: "Credits spent on features this calendar month",
-      icon: "zap",
-      trend: trend(data.trends.credits_consumed),
-    },
-    {
-      value: fmt(data.total_credits_in_circulation),
-      title: "Credits in Circulation",
-      subtitle: "Across all wallets",
-      description: "Total unspent credits held by all users",
-      icon: "coins",
-    },
-    {
-      value: fmt(data.active_subscriptions),
-      title: "Active Subscriptions",
-      subtitle: "Live subscriptions",
-      description: "Users currently on an active subscription plan",
-      icon: "repeat",
-    },
-  ];
+  const revenue = data?.monthly_revenue;
 
   return (
-    <div className="grid w-full grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-      {statistics.map((item, index) => (
-        <StatisticCard key={index} item={item} />
-      ))}
-    </div>
+    <StatisticsGrid
+      items={[
+        {
+          title: "Revenue this month",
+          value: revenue && formatPrice(revenue.total_usd_equivalent),
+          caption: revenue && formatRevenue(revenue),
+          icon: DollarSign,
+          trend: toTrend(data?.trends.revenue),
+        },
+        {
+          title: "Credits used this month",
+          value: data?.monthly_credits_consumed,
+          icon: Zap,
+          trend: toTrend(data?.trends.credits_consumed),
+        },
+        {
+          title: "Users",
+          value: data?.total_users,
+          icon: Users,
+          trend: toTrend(data?.trends.users),
+        },
+        {
+          title: "Payments",
+          value: data?.total_payment_transactions,
+          icon: CreditCard,
+          trend: toTrend(data?.trends.payment_transactions),
+        },
+        {
+          title: "Packages given",
+          value: data?.total_package_assignments,
+          icon: Package,
+          trend: toTrend(data?.trends.package_assignments),
+        },
+        {
+          title: "Active subscriptions",
+          value: data?.active_subscriptions,
+          icon: Repeat,
+        },
+        {
+          title: "Credits in wallets",
+          value: data?.total_credits_in_circulation,
+          icon: Coins,
+        },
+      ]}
+    />
   );
 };
 

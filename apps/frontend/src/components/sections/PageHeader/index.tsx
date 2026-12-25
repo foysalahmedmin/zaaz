@@ -3,13 +3,14 @@
 import type { TBreadcrumbs } from "@/components/ui/Breadcrumb";
 import Breadcrumb from "@/components/ui/Breadcrumb";
 import useMenu from "@/hooks/states/useMenu";
-import { usePageSEO } from "@/hooks/utils/usePageSeo";
+import { usePageTitle } from "@/hooks/utils/usePageTitle";
 import { cn } from "@/lib/utils";
+import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 
 type PageHeaderProps = {
   className?: string;
-  name?: string;
+  name: string;
   description?: string;
   breadcrumbs?: TBreadcrumbs;
   slot?: ReactNode;
@@ -17,32 +18,28 @@ type PageHeaderProps = {
 
 const PageHeader = ({
   className,
-  name: nameProp,
-  description: descriptionProp,
+  name,
+  description,
   breadcrumbs,
   slot,
 }: PageHeaderProps) => {
+  const pathname = usePathname();
   const { activeBreadcrumbs } = useMenu();
 
-  const items = breadcrumbs || activeBreadcrumbs || [];
-  const name = nameProp || items.at(-1)?.name || "";
-  const description = descriptionProp || items.at(-1)?.description || "";
+  // The heading names this page already, the breadcrumbs lead back
+  const items = (breadcrumbs ?? activeBreadcrumbs ?? []).filter(
+    ({ path }) => path !== pathname,
+  );
 
-  // Update page SEO
-  usePageSEO({
-    title: name || "Dashboard",
-    description: description || "Admin panel dashboard",
-  });
+  usePageTitle(name);
 
   return (
     <header className={cn("flex flex-col gap-2", className)}>
-      {/* Breadcrumbs */}
-      {items?.length > 0 && <Breadcrumb items={items} />}
+      {items.length > 0 && <Breadcrumb items={items} />}
 
-      {/* Name Description & Slot */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-foreground text-2xl font-semibold capitalize">
+          <h1 className="text-foreground text-2xl font-semibold text-balance">
             {name}
           </h1>
           {description && (
@@ -50,8 +47,9 @@ const PageHeader = ({
           )}
         </div>
 
-        {/* Right Slot */}
-        {slot && <div className="flex items-center space-x-2">{slot}</div>}
+        {slot && (
+          <div className="flex flex-wrap items-center gap-2">{slot}</div>
+        )}
       </div>
     </header>
   );

@@ -1,17 +1,19 @@
 "use client";
 
+import { ENV } from "@/config";
 import useNotification from "@/hooks/states/useNotification";
-import { USER_COOKIE } from "@/lib/cookies";
+import useUser from "@/hooks/states/useUser";
+import { readSession } from "@/lib/session";
 import { fetchNotificationRecipientsBySelf } from "@/services/notification-recipient.service";
 import type { TNotificationRecipient } from "@/types/notification-recipient";
-import type { TUserState } from "@/types/state.type";
 import { useQuery } from "@tanstack/react-query";
-import { getCookie } from "cookies-next/client";
 import { useEffect } from "react";
 import type { Socket } from "socket.io-client";
 import { io } from "socket.io-client";
 
 const NotificationApplier = () => {
+  const { user } = useUser();
+  const userId = user.info?._id;
   const {
     setTotal,
     setUnread,
@@ -24,6 +26,7 @@ const NotificationApplier = () => {
   const { data } = useQuery({
     queryKey: ["notifications-initial"],
     queryFn: () => fetchNotificationRecipientsBySelf({ page: 1, limit: 12 }),
+    enabled: Boolean(userId),
   });
 
   useEffect(() => {
@@ -35,22 +38,15 @@ const NotificationApplier = () => {
   }, [data, setNotifications, setUnread, setTotal]);
 
   useEffect(() => {
-    const userString = getCookie(USER_COOKIE);
-    const user: TUserState | null = userString
-      ? (JSON.parse(userString) as TUserState)
-      : null;
+    if (!userId) return;
 
-    if (!user?.token) return;
+    const { origin, pathname } = new URL(ENV.api_url);
+    const path = pathname === "/" ? "/socket.io" : pathname;
 
-    const apiUrl =
-      process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
-    const url = new URL(apiUrl);
-    const path =
-      url.pathname === "/" || !url.pathname ? "/socket.io" : url.pathname;
-
-    const socket: Socket = io(apiUrl, {
-      auth: { token: user.token },
-      path: path,
+    const socket: Socket = io(origin, {
+      // Read on every connect: the access token may have been renewed since
+      auth: (send) => send({ token: readSession().token }),
+      path,
     });
 
     socket.on("connect", () => {
@@ -66,7 +62,7 @@ const NotificationApplier = () => {
       (recipient: TNotificationRecipient) => {
         setNotification(recipient);
 
-        if (Notification.permission === "granted") {
+        if ("Notification" in window && Notification.permission === "granted") {
           new Notification(recipient.notification.title, {
             body: recipient.notification.message,
             icon: "/notification.svg",
@@ -85,7 +81,7 @@ const NotificationApplier = () => {
     return () => {
       socket.disconnect();
     };
-  }, [setIsConnected, setNotification, updateNotification]);
+  }, [userId, setIsConnected, setNotification, updateNotification]);
 
   return null;
 };

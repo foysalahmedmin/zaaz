@@ -1,9 +1,12 @@
 "use client";
 
+import useIsDark from "@/hooks/ui/useIsDark";
 import React from "react";
 import { Slide, ToastContainer } from "react-toastify";
 
 const ToastApplier: React.FC = () => {
+  const isDark = useIsDark();
+
   return (
     <ToastContainer
       position="top-center"
@@ -16,7 +19,7 @@ const ToastApplier: React.FC = () => {
       draggable
       pauseOnHover
       stacked
-      theme="light"
+      theme={isDark ? "dark" : "light"}
       transition={Slide}
     />
   );

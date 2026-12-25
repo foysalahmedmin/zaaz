@@ -1,187 +1,179 @@
 "use client";
 
-import { Card } from "@/components/ui/Card";
-import type {
-  TDashboardAiModelUsage,
-  TDashboardCreditsFlow,
-  TDashboardFeaturePerformance,
-  TDashboardPackageAssignments,
-  TDashboardPackagePerformance,
-  TDashboardPaymentMethod,
-  TDashboardRevenueData,
-  TDashboardTransactionStatus,
-  TDashboardUserGrowth,
-} from "@/types/dashboard.type";
-import React from "react";
-import AiModelUsageChart from "../charts/AiModelUsageChart";
-import CreditsFlowChart from "../charts/CreditsFlowChart";
-import FeaturePerformanceChart from "../charts/FeaturePerformanceChart";
-import PackageAssignmentsChart from "../charts/PackageAssignmentsChart";
-import PackagePerformanceChart from "../charts/PackagePerformanceChart";
-import PaymentMethodChart from "../charts/PaymentMethodChart";
-import RevenueChart from "../charts/RevenueChart";
-import TransactionStatusChart from "../charts/TransactionStatusChart";
-import UserGrowthChart from "../charts/UserGrowthChart";
+import {
+  fetchDashboardAiModels,
+  fetchDashboardCreditsFlow,
+  fetchDashboardFeatures,
+  fetchDashboardPackageAssignments,
+  fetchDashboardPackages,
+  fetchDashboardPaymentMethods,
+  fetchDashboardRevenue,
+  fetchDashboardTransactions,
+  fetchDashboardUserGrowth,
+} from "@/services/dashboard.service";
+import { formatNumber, formatRevenue } from "@/utils/format";
+import ChartCard from "../charts/ChartCard";
+import DailyChart from "../charts/DailyChart";
+import RankedBars from "../charts/RankedBars";
 
 type DashboardChartsSectionProps = {
   period: string;
-  revenueData?: TDashboardRevenueData;
-  transactionStatusData?: TDashboardTransactionStatus;
-  paymentMethodData?: TDashboardPaymentMethod;
-  creditsFlowData?: TDashboardCreditsFlow;
-  userGrowthData?: TDashboardUserGrowth;
-  packageData?: TDashboardPackagePerformance;
-  featureData?: TDashboardFeaturePerformance;
-  aiModelData?: TDashboardAiModelUsage;
-  packageAssignmentsData?: TDashboardPackageAssignments;
+  /** How the period reads in a sentence: "30 days". */
+  periodLabel: string;
 };
 
-const periodLabel: Record<string, string> = {
-  "7d": "7 days",
-  "30d": "30 days",
-  "90d": "90 days",
-  "1y": "1 year",
-};
-
-const DashboardChartsSection: React.FC<DashboardChartsSectionProps> = ({
+const DashboardChartsSection = ({
   period,
-  revenueData,
-  transactionStatusData,
-  paymentMethodData,
-  creditsFlowData,
-  userGrowthData,
-  packageData,
-  featureData,
-  aiModelData,
-  packageAssignmentsData,
-}) => {
-  const pLabel = periodLabel[period] ?? period;
+  periodLabel,
+}: DashboardChartsSectionProps) => (
+  <div className="grid gap-4 lg:grid-cols-2">
+    <ChartCard
+      className="lg:col-span-2"
+      title="Revenue"
+      description={`Per day in the last ${periodLabel}, in USD`}
+      queryKey={["revenue", period]}
+      queryFn={() => fetchDashboardRevenue(period)}
+    >
+      {(data) => (
+        <DailyChart
+          data={data}
+          series={[{ key: "total_usd_equivalent", label: "Revenue in USD" }]}
+          getNote={formatRevenue}
+        />
+      )}
+    </ChartCard>
 
-  return (
-    <div className="space-y-6">
-      {/* ── Revenue (full width) ─────────────────────────────── */}
-      <Card>
-        <Card.Header>
-          <Card.Title>Revenue Trend</Card.Title>
-          <p className="text-muted-foreground text-sm">
-            Daily revenue over the last {pLabel} (USD & BDT)
-          </p>
-        </Card.Header>
-        <Card.Content>
-          <RevenueChart data={revenueData} />
-        </Card.Content>
-      </Card>
+    <ChartCard
+      title="New users"
+      description={`Per day in the last ${periodLabel}`}
+      queryKey={["user-growth", period]}
+      queryFn={() => fetchDashboardUserGrowth(period)}
+    >
+      {(data) => (
+        <DailyChart data={data} series={[{ key: "count", label: "Users" }]} />
+      )}
+    </ChartCard>
 
-      {/* ── Growth side-by-side ──────────────────────────────── */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <Card>
-          <Card.Header>
-            <Card.Title>User Growth</Card.Title>
-            <p className="text-muted-foreground text-sm">
-              New registrations over the last {pLabel}
-            </p>
-          </Card.Header>
-          <Card.Content>
-            <UserGrowthChart data={userGrowthData} />
-          </Card.Content>
-        </Card>
+    <ChartCard
+      title="Packages given"
+      description={`Per day in the last ${periodLabel}, bought or assigned`}
+      queryKey={["package-assignments", period]}
+      queryFn={() => fetchDashboardPackageAssignments(period)}
+    >
+      {(data) => (
+        <DailyChart
+          data={data}
+          series={[{ key: "count", label: "Packages" }]}
+        />
+      )}
+    </ChartCard>
 
-        <Card>
-          <Card.Header>
-            <Card.Title>Package Assignments</Card.Title>
-            <p className="text-muted-foreground text-sm">
-              Package subscriptions over the last {pLabel}
-            </p>
-          </Card.Header>
-          <Card.Content>
-            <PackageAssignmentsChart data={packageAssignmentsData} />
-          </Card.Content>
-        </Card>
-      </div>
+    <ChartCard
+      title="Credits"
+      description={`Per day in the last ${periodLabel}`}
+      queryKey={["credits-flow", period]}
+      queryFn={() => fetchDashboardCreditsFlow(period)}
+    >
+      {(data) => (
+        <DailyChart
+          data={data}
+          series={[
+            { key: "increase", label: "Added" },
+            { key: "decrease", label: "Used" },
+          ]}
+        />
+      )}
+    </ChartCard>
 
-      {/* ── Credits Flow (full width) ────────────────────────── */}
-      <Card>
-        <Card.Header>
-          <Card.Title>Credits Flow</Card.Title>
-          <p className="text-muted-foreground text-sm">
-            Daily credits earned vs consumed over the last {pLabel}
-          </p>
-        </Card.Header>
-        <Card.Content>
-          <CreditsFlowChart data={creditsFlowData} />
-        </Card.Content>
-      </Card>
+    <ChartCard
+      title="Packages sold"
+      description="Paid purchases of all time"
+      queryKey={["packages"]}
+      queryFn={fetchDashboardPackages}
+    >
+      {(data) => (
+        <RankedBars
+          items={data.map((item) => ({
+            name: item.package_name,
+            value: item.purchase_count,
+            note: formatRevenue(item.revenue),
+          }))}
+        />
+      )}
+    </ChartCard>
 
-      {/* ── Financial breakdown ──────────────────────────────── */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <Card>
-          <Card.Header>
-            <Card.Title>Transaction Status</Card.Title>
-            <p className="text-muted-foreground text-sm">
-              Distribution of all payment transactions by status
-            </p>
-          </Card.Header>
-          <Card.Content>
-            <TransactionStatusChart data={transactionStatusData} />
-          </Card.Content>
-        </Card>
+    <ChartCard
+      title="Payments by status"
+      description="All payments"
+      queryKey={["transactions"]}
+      queryFn={fetchDashboardTransactions}
+    >
+      {(data) => (
+        <RankedBars
+          items={data
+            .map((item) => ({
+              name: item.status.charAt(0).toUpperCase() + item.status.slice(1),
+              value: item.count,
+              note: `${formatNumber(Math.round(item.percentage))}%`,
+            }))
+            .sort((a, b) => b.value - a.value)}
+        />
+      )}
+    </ChartCard>
 
-        <Card>
-          <Card.Header>
-            <Card.Title>Payment Methods</Card.Title>
-            <p className="text-muted-foreground text-sm">
-              Transaction volume and revenue by gateway
-            </p>
-          </Card.Header>
-          <Card.Content>
-            <PaymentMethodChart data={paymentMethodData} />
-          </Card.Content>
-        </Card>
-      </div>
+    <ChartCard
+      title="Payments by method"
+      description="All payments, with the revenue of the paid ones"
+      queryKey={["payment-methods"]}
+      queryFn={fetchDashboardPaymentMethods}
+    >
+      {(data) => (
+        <RankedBars
+          items={data.map((item) => ({
+            name: item.method_name,
+            value: item.transaction_count,
+            note: formatRevenue(item.revenue),
+          }))}
+        />
+      )}
+    </ChartCard>
 
-      {/* ── Platform performance ─────────────────────────────── */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <Card>
-          <Card.Header>
-            <Card.Title>Feature Performance</Card.Title>
-            <p className="text-muted-foreground text-sm">
-              Top 10 features by usage (calls & credits spent)
-            </p>
-          </Card.Header>
-          <Card.Content>
-            <FeaturePerformanceChart data={featureData} />
-          </Card.Content>
-        </Card>
+    <ChartCard
+      title="Features"
+      description="The 10 most used of all time"
+      queryKey={["features"]}
+      queryFn={fetchDashboardFeatures}
+    >
+      {(data) => (
+        <RankedBars
+          items={data
+            .filter((item) => item.usage_count > 0)
+            .map((item) => ({
+              name: item.feature_name,
+              value: item.usage_count,
+              note: `${formatNumber(item.total_credits_used)} credits`,
+            }))}
+        />
+      )}
+    </ChartCard>
 
-        <Card>
-          <Card.Header>
-            <Card.Title>AI Model Usage</Card.Title>
-            <p className="text-muted-foreground text-sm">
-              API calls and credits charged per AI model
-            </p>
-          </Card.Header>
-          <Card.Content>
-            <AiModelUsageChart data={aiModelData} />
-          </Card.Content>
-        </Card>
-      </div>
-
-      {/* ── Package revenue ──────────────────────────────────── */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <Card>
-          <Card.Header>
-            <Card.Title>Package Revenue</Card.Title>
-            <p className="text-muted-foreground text-sm">
-              Purchase count and revenue per package (paid transactions)
-            </p>
-          </Card.Header>
-          <Card.Content>
-            <PackagePerformanceChart data={packageData} />
-          </Card.Content>
-        </Card>
-      </div>
-    </div>
-  );
-};
+    <ChartCard
+      title="AI models"
+      description="The 10 most called of all time"
+      queryKey={["ai-models"]}
+      queryFn={fetchDashboardAiModels}
+    >
+      {(data) => (
+        <RankedBars
+          items={data.map((item) => ({
+            name: item.model_name,
+            value: item.usage_count,
+            note: `${formatNumber(item.total_credits_charged)} credits`,
+          }))}
+        />
+      )}
+    </ChartCard>
+  </div>
+);
 
 export default DashboardChartsSection;

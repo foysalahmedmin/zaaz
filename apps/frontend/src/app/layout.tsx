@@ -1,14 +1,13 @@
 import { SEO } from "@/config/seo";
 import { SETTING_COOKIE } from "@/lib/cookies";
-import { getServerSetting } from "@/lib/server-cookies";
+import { getServerSetting, getServerUser } from "@/lib/server-cookies";
 import type { Metadata } from "next";
 import Providers from "./providers";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: SEO.title,
+  title: { default: SEO.title, template: `%s | ${SEO.title}` },
   description: SEO.description,
-  keywords: SEO.keywords,
 };
 
 // Resolves the "system" theme (and covers the very first visit, before any
@@ -39,7 +38,10 @@ const themeInitScript = `
 `;
 
 const RootLayout = async ({ children }: { children: React.ReactNode }) => {
-  const setting = await getServerSetting();
+  const [setting, user] = await Promise.all([
+    getServerSetting(),
+    getServerUser(),
+  ]);
   const resolvedThemeClass =
     setting.theme === "light" ||
     setting.theme === "dark" ||
@@ -58,7 +60,9 @@ const RootLayout = async ({ children }: { children: React.ReactNode }) => {
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
       <body>
-        <Providers>{children}</Providers>
+        <Providers user={user} setting={setting}>
+          {children}
+        </Providers>
       </body>
     </html>
   );

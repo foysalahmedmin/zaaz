@@ -41,9 +41,13 @@ const MenuApplier = () => {
 
   useEffect(() => {
     if (pathname && indexesMap) {
-      dispatch(setActiveIndexes(indexesMap[pathname]));
-      dispatch(setOpenIndexes(indexesMap[pathname]));
-      dispatch(setActiveBreadcrumbs(breadcrumbsMap[pathname]));
+      // The page of one record belongs to the list above it
+      const path = indexesMap[pathname]
+        ? pathname
+        : pathname.slice(0, pathname.lastIndexOf("/"));
+      dispatch(setActiveIndexes(indexesMap[path]));
+      dispatch(setOpenIndexes(indexesMap[path]));
+      dispatch(setActiveBreadcrumbs(breadcrumbsMap[path]));
     }
   }, [pathname, indexesMap, breadcrumbsMap, dispatch]);
 

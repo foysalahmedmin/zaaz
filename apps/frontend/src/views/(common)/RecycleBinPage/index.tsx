@@ -1,745 +1,221 @@
 "use client";
 
-import RecycleBinFilterSection from "@/components/(common)/recycle-bin-page/RecycleBinFilterSection";
-import RecycleBinStatisticsSection from "@/components/(common)/recycle-bin-page/RecycleBinStatisticsSection";
-import RecycleBinTabsSection from "@/components/(common)/recycle-bin-page/RecycleBinTabsSection";
+import ListFilters from "@/components/partials/ListFilters";
+import RowActions from "@/components/partials/RowActions";
+import TwoLines from "@/components/partials/TwoLines";
 import PageHeader from "@/components/sections/PageHeader";
 import { Card } from "@/components/ui/Card";
-import { Tabs } from "@/components/ui/Tabs";
+import DataTable, { type TColumn } from "@/components/ui/DataTable";
+import useList from "@/hooks/states/useList";
+import useAlert from "@/hooks/ui/useAlert";
+import useListMutation from "@/hooks/utils/useListMutation";
+import { cn } from "@/lib/utils";
 import {
-  resetRecycleBinPageState,
-  setActiveTab,
-  setGte,
-  setLimit,
-  setLte,
-  setPage,
-  setSearch,
-  setSort,
-} from "@/redux/slices/recycle-bin-page-slice";
-import type { RootState } from "@/redux/store";
-import { fetchAiModels } from "@/services/ai-model.service";
-import { fetchBillingSettings } from "@/services/billing-setting.service";
-import { fetchContacts } from "@/services/contact.service";
-import { fetchCreditsProfits } from "@/services/credits-profit.service";
-import { fetchFeatureEndpoints } from "@/services/feature-endpoint.service";
-import { fetchFeatures } from "@/services/feature.service";
-import { fetchPackageTransactions } from "@/services/package-transaction.service";
-import { fetchPackages } from "@/services/package.service";
-import { fetchFiles } from "@/services/file.service";
-import { fetchPaymentMethods } from "@/services/payment-method.service";
-import { fetchPaymentTransactions } from "@/services/payment-transaction.service";
-import { fetchPlans } from "@/services/plan.service";
-import { fetchUsers } from "@/services/user.service";
-import { useQuery } from "@tanstack/react-query";
-import { Trash2 } from "lucide-react";
-import { useDispatch, useSelector } from "react-redux";
+  deleteRecordPermanent,
+  fetchDeletedRecords,
+  restoreRecord,
+  type TDeletedRecord,
+} from "@/services/recycle-bin.service";
+import { formatDateTime, formatNumber, formatPrice } from "@/utils/format";
+import getRefName from "@/utils/getRefName";
+import { useQueries, useQuery } from "@tanstack/react-query";
+import { RotateCcw, Trash2 } from "lucide-react";
+import { useState } from "react";
+
+type TType = {
+  /** The last part of the API address, and the key of its list. */
+  path: string;
+  label: string;
+  title?: (row: TDeletedRecord) => unknown;
+  text?: (row: TDeletedRecord) => unknown;
+};
+
+const TYPES: TType[] = [
+  { path: "users", label: "Users", text: (row) => row.email },
+  { path: "packages", label: "Packages" },
+  {
+    path: "package-transactions",
+    label: "Package transactions",
+    title: (row) => getRefName(row.package) ?? "Package",
+    text: (row) => `${formatNumber(Number(row.credits))} credits`,
+  },
+  {
+    path: "payment-transactions",
+    label: "Payment transactions",
+    title: (row) => formatPrice(Number(row.amount), String(row.currency)),
+    text: (row) => row.gateway_transaction_id,
+  },
+  { path: "payment-methods", label: "Payment methods" },
+  {
+    path: "intervals",
+    label: "Intervals",
+    text: (row) => `${row.duration} days`,
+  },
+  { path: "features", label: "Features" },
+  {
+    path: "feature-endpoints",
+    label: "Feature endpoints",
+    text: (row) => `${row.method} ${row.endpoint}`,
+  },
+  { path: "feature-popups", label: "Feature popups" },
+  { path: "ai-models", label: "AI models" },
+  {
+    path: "billing-settings",
+    label: "Credit prices",
+    title: (row) => `$${row.credit_price} per credit`,
+  },
+  {
+    path: "credits-profits",
+    label: "Profit rates",
+    text: (row) => `${row.percentage}%`,
+  },
+  {
+    path: "contacts",
+    label: "Messages",
+    title: (row) => row.subject,
+    text: (row) => row.email,
+  },
+  {
+    path: "files",
+    label: "Files",
+    title: (row) => row.name || row.originalname,
+    text: (row) => row.mimetype,
+  },
+];
 
 const RecycleBinPage = () => {
-  const dispatch = useDispatch();
+  const list = useList();
+  const confirm = useAlert();
+  const [type, setType] = useState(TYPES[0]);
+  const { path } = type;
 
-  const { activeTab, page, limit, search, sort, gte, lte } = useSelector(
-    (state: RootState) => state.recycleBinPage,
-  );
-
-  // Fetch deleted items for each module
-  const { data: featuresData } = useQuery({
-    queryKey: ["features", "deleted", { page, limit, search, sort, gte, lte }],
-    queryFn: () =>
-      fetchFeatures({
-        is_deleted: true,
-        page,
-        limit,
-        sort: sort || "-created_at",
-        ...(search && { search }),
-        ...(gte && { gte }),
-        ...(lte && { lte }),
-      }),
-    enabled: activeTab === "feature",
+  const counts = useQueries({
+    queries: TYPES.map((item) => ({
+      queryKey: [item.path, "deleted", "count"],
+      queryFn: () => fetchDeletedRecords(item.path, { is_count_only: true }),
+      staleTime: 60_000,
+    })),
+    combine: (results) => results.map(({ data }) => data?.meta?.total),
   });
 
-  const { data: featureEndpointsData } = useQuery({
-    queryKey: [
-      "feature-endpoints",
-      "deleted",
-      { page, limit, search, sort, gte, lte },
-    ],
-    queryFn: () =>
-      fetchFeatureEndpoints({
-        is_deleted: true,
-        page,
-        limit,
-        sort: sort || "-created_at",
-        ...(search && { search }),
-        ...(gte && { gte }),
-        ...(lte && { lte }),
-      }),
-    enabled: activeTab === "feature-endpoint",
+  const { data, isLoading, isError } = useQuery({
+    queryKey: [path, "deleted", list.params],
+    queryFn: () => fetchDeletedRecords(path, list.params),
   });
 
-  const { data: packagesData } = useQuery({
-    queryKey: ["packages", "deleted", { page, limit, search, sort, gte, lte }],
-    queryFn: () =>
-      fetchPackages({
-        is_deleted: true,
-        page,
-        limit,
-        sort: sort || "-created_at",
-        ...(search && { search }),
-        ...(gte && { gte }),
-        ...(lte && { lte }),
-      }),
-    enabled: activeTab === "package",
+  // The normal list of this type changes as well
+  const queryKeys = [[path]];
+  const restore = useListMutation({
+    run: (id: string) => restoreRecord(path, id),
+    done: "Restored",
+    queryKeys,
+  });
+  const remove = useListMutation({
+    run: (id: string) => deleteRecordPermanent(path, id),
+    done: "Deleted forever",
+    queryKeys,
   });
 
-  const { data: creditsProfitsData } = useQuery({
-    queryKey: [
-      "credits-profits",
-      "deleted",
-      { page, limit, search, sort, gte, lte },
-    ],
-    queryFn: () =>
-      fetchCreditsProfits({
-        is_deleted: true,
-        page,
-        limit,
-        sort: sort || "-created_at",
-        ...(search && { search }),
-        ...(gte && { gte }),
-        ...(lte && { lte }),
-      }),
-    enabled: activeTab === "credits-profit",
-  });
+  const getTitle = (row: TDeletedRecord) =>
+    String((type.title ? type.title(row) : row.name) ?? "—");
+  const getText = (row: TDeletedRecord) =>
+    String((type.text ? type.text(row) : row.value) ?? "");
 
-  const { data: usersData } = useQuery({
-    queryKey: ["users", "deleted", { page, limit, search, sort, gte, lte }],
-    queryFn: () =>
-      fetchUsers({
-        is_deleted: true,
-        page,
-        limit,
-        sort: sort || "-created_at",
-        ...(search && { search }),
-        ...(gte && { gte }),
-        ...(lte && { lte }),
-      }),
-    enabled: activeTab === "user",
-  });
-
-  const { data: packageTransactionsData } = useQuery({
-    queryKey: [
-      "package-transactions",
-      "deleted",
-      { page, limit, search, sort, gte, lte },
-    ],
-    queryFn: () =>
-      fetchPackageTransactions({
-        is_deleted: true,
-        page,
-        limit,
-        sort: sort || "-created_at",
-        ...(search && { search }),
-        ...(gte && { gte }),
-        ...(lte && { lte }),
-      }),
-    enabled: activeTab === "package-transaction",
-  });
-
-  const { data: aiModelsData } = useQuery({
-    queryKey: ["ai-models", "deleted", { page, limit, search, sort, gte, lte }],
-    queryFn: () =>
-      fetchAiModels({
-        is_deleted: true,
-        page,
-        limit,
-        sort: sort || "-created_at",
-        ...(search && { search }),
-        ...(gte && { gte }),
-        ...(lte && { lte }),
-      }),
-    enabled: activeTab === "ai-model",
-  });
-
-  const { data: intervalsData } = useQuery({
-    queryKey: ["intervals", "deleted", { page, limit, search, sort, gte, lte }],
-    queryFn: () =>
-      fetchPlans({
-        is_deleted: true,
-        page,
-        limit,
-        sort: sort || "-created_at",
-        ...(search && { search }),
-        ...(gte && { gte }),
-        ...(lte && { lte }),
-      }),
-    enabled: activeTab === "interval",
-  });
-
-  const { data: paymentMethodsData } = useQuery({
-    queryKey: [
-      "payment-methods",
-      "deleted",
-      { page, limit, search, sort, gte, lte },
-    ],
-    queryFn: () =>
-      fetchPaymentMethods({
-        is_deleted: true,
-        page,
-        limit,
-        sort: sort || "-created_at",
-        ...(search && { search }),
-        ...(gte && { gte }),
-        ...(lte && { lte }),
-      }),
-    enabled: activeTab === "payment-method",
-  });
-
-  const { data: paymentTransactionsData } = useQuery({
-    queryKey: [
-      "payment-transactions",
-      "deleted",
-      { page, limit, search, sort, gte, lte },
-    ],
-    queryFn: () =>
-      fetchPaymentTransactions({
-        is_deleted: true,
-        page,
-        limit,
-        sort: sort || "-created_at",
-        ...(search && { search }),
-        ...(gte && { gte }),
-        ...(lte && { lte }),
-      }),
-    enabled: activeTab === "payment-transaction",
-  });
-
-  const { data: billingSettingsData } = useQuery({
-    queryKey: [
-      "billing-settings",
-      "deleted",
-      { page, limit, search, sort, gte, lte },
-    ],
-    queryFn: () =>
-      fetchBillingSettings({
-        is_deleted: true,
-        page,
-        limit,
-        sort: sort || "-created_at",
-        ...(search && { search }),
-        ...(gte && { gte }),
-        ...(lte && { lte }),
-      }),
-    enabled: activeTab === "billing-setting",
-  });
-
-  const { data: contactsData } = useQuery({
-    queryKey: ["contacts", "deleted", { page, limit, search, sort, gte, lte }],
-    queryFn: () =>
-      fetchContacts({
-        is_deleted: true,
-        page,
-        limit,
-        sort: sort || "-created_at",
-        ...(search && { search }),
-        ...(gte && { gte }),
-        ...(lte && { lte }),
-      }),
-    enabled: activeTab === "contact",
-  });
-
-  const { data: filesData } = useQuery({
-    queryKey: ["files", "deleted", { page, limit, search, sort, gte, lte }],
-    queryFn: () =>
-      fetchFiles({
-        is_deleted: true,
-        page,
-        limit,
-        sort: sort || "-created_at",
-        ...(search && { search }),
-        ...(gte && { gte }),
-        ...(lte && { lte }),
-      }),
-    enabled: activeTab === "file",
-  });
-
-  // Aggregate statistics
-  const statistics = {
-    features: featuresData?.meta?.total || 0,
-    featureEndpoints: featureEndpointsData?.meta?.total || 0,
-    packages: packagesData?.meta?.total || 0,
-    creditsProfits: creditsProfitsData?.meta?.total || 0,
-    users: usersData?.meta?.total || 0,
-    packageTransactions: packageTransactionsData?.meta?.total || 0,
-    aiModels: aiModelsData?.meta?.total || 0,
-    intervals: intervalsData?.meta?.total || 0,
-    paymentMethods: paymentMethodsData?.meta?.total || 0,
-    paymentTransactions: paymentTransactionsData?.meta?.total || 0,
-    billingSettings: billingSettingsData?.meta?.total || 0,
-    contacts: contactsData?.meta?.total || 0,
-    files: filesData?.meta?.total || 0,
+  const onRemove = async (row: TDeletedRecord) => {
+    const isConfirmed = await confirm({
+      title: `Delete “${getTitle(row)}” forever?`,
+      message: "This cannot be undone.",
+      confirmText: "Delete forever",
+    });
+    if (isConfirmed) remove.mutate(row._id);
   };
 
-  const totalDeleted = Object.values(statistics).reduce(
-    (sum, count) => sum + count,
-    0,
-  );
+  const columns: TColumn<TDeletedRecord>[] = [
+    {
+      name: "Item",
+      field: "name",
+      cell: ({ row }) => <TwoLines title={getTitle(row)} text={getText(row)} />,
+    },
+    {
+      name: "Created",
+      field: "created_at",
+      isSortable: true,
+      cell: ({ row }) => formatDateTime(row.created_at),
+    },
+    {
+      name: "Deleted",
+      field: "updated_at",
+      isSortable: true,
+      cell: ({ row }) => formatDateTime(row.updated_at),
+    },
+    {
+      name: "Actions",
+      field: "_id",
+      cell: ({ row }) => (
+        <RowActions
+          actions={[
+            {
+              label: "Restore",
+              icon: RotateCcw,
+              onClick: () => restore.mutate(row._id),
+              isDisabled: restore.isPending,
+            },
+            {
+              label: "Delete forever",
+              icon: Trash2,
+              onClick: () => onRemove(row),
+              isDanger: true,
+              isDisabled: remove.isPending,
+            },
+          ]}
+        />
+      ),
+    },
+  ];
 
   return (
     <main className="space-y-6">
       <PageHeader
         name="Recycle Bin"
-        description="Manage soft-deleted items. Restore or permanently delete them."
-        slot={<Trash2 className="h-5 w-5" />}
+        description="Deleted items stay here until you restore them or delete them forever."
       />
-
-      <RecycleBinFilterSection
-        gte={gte}
-        setGte={(val: string) => dispatch(setGte(val))}
-        lte={lte}
-        setLte={(val: string) => dispatch(setLte(val))}
-        onReset={() => dispatch(resetRecycleBinPageState())}
-      />
-      <RecycleBinStatisticsSection
-        statistics={statistics}
-        total={totalDeleted}
-      />
-      <Card>
-        <Card.Header className="border-b">
-          <h2 className="text-foreground text-xl font-semibold">
-            Deleted Items
-          </h2>
-        </Card.Header>
-        <Card.Content className="p-6">
-          <Tabs
-            value={activeTab}
-            onValueChange={(value) =>
-              dispatch(
-                setActiveTab(
-                  value as
-                    | "feature"
-                    | "feature-endpoint"
-                    | "package"
-                    | "credits-profit"
-                    | "user"
-                    | "package-transaction"
-                    | "ai-model"
-                    | "interval"
-                    | "payment-method"
-                    | "payment-transaction"
-                    | "billing-setting"
-                    | "contact"
-                    | "file",
-                ),
-              )
-            }
+      <div
+        role="group"
+        aria-label="Type of item"
+        className="flex gap-2 overflow-x-auto pb-1 sm:flex-wrap"
+      >
+        {TYPES.map((item, index) => (
+          <button
+            key={item.path}
+            type="button"
+            aria-pressed={item === type}
+            onClick={() => {
+              setType(item);
+              list.table.setPage(1);
+            }}
+            className={cn(
+              "focus-visible:ring-accent flex h-9 shrink-0 cursor-pointer items-center gap-2 rounded-md border px-3 text-sm outline-none focus-visible:ring-2",
+              item === type
+                ? "bg-accent text-accent-foreground border-accent"
+                : "bg-card hover:bg-muted",
+            )}
           >
-            <Tabs.List>
-              <Tabs.Trigger value="feature">
-                Features ({statistics.features})
-              </Tabs.Trigger>
-              <Tabs.Trigger value="feature-endpoint">
-                Feature Endpoints ({statistics.featureEndpoints})
-              </Tabs.Trigger>
-              <Tabs.Trigger value="package">
-                Packages ({statistics.packages})
-              </Tabs.Trigger>
-              <Tabs.Trigger value="credits-profit">
-                Credits Profits ({statistics.creditsProfits})
-              </Tabs.Trigger>
-              <Tabs.Trigger value="user">
-                Users ({statistics.users})
-              </Tabs.Trigger>
-              <Tabs.Trigger value="package-transaction">
-                Package Transactions ({statistics.packageTransactions})
-              </Tabs.Trigger>
-              <Tabs.Trigger value="ai-model">
-                AI Models ({statistics.aiModels})
-              </Tabs.Trigger>
-              <Tabs.Trigger value="interval">
-                Intervals ({statistics.intervals})
-              </Tabs.Trigger>
-              <Tabs.Trigger value="payment-method">
-                Payment Methods ({statistics.paymentMethods})
-              </Tabs.Trigger>
-              <Tabs.Trigger value="payment-transaction">
-                Payment Transactions ({statistics.paymentTransactions})
-              </Tabs.Trigger>
-              <Tabs.Trigger value="billing-setting">
-                Billing Settings ({statistics.billingSettings})
-              </Tabs.Trigger>
-              <Tabs.Trigger value="contact">
-                Contacts ({statistics.contacts})
-              </Tabs.Trigger>
-              <Tabs.Trigger value="file">
-                Files ({statistics.files})
-              </Tabs.Trigger>
-            </Tabs.List>
-            <Tabs.Content>
-              <Tabs.Item value="feature">
-                <RecycleBinTabsSection
-                  type="feature"
-                  data={featuresData?.data || []}
-                  meta={
-                    featuresData?.meta
-                      ? {
-                          total: featuresData.meta.total || 0,
-                          page: featuresData.meta.page || 1,
-                          limit: featuresData.meta.limit || 10,
-                        }
-                      : undefined
-                  }
-                  isLoading={false}
-                  isError={false}
-                  state={{
-                    total: featuresData?.meta?.total || 0,
-                    page,
-                    setPage: (value: number) => dispatch(setPage(value)),
-                    limit,
-                    setLimit: (value: number) => dispatch(setLimit(value)),
-                    search,
-                    setSearch: (value: string) => dispatch(setSearch(value)),
-                    sort,
-                    setSort: (value: string) => dispatch(setSort(value)),
-                  }}
-                />
-              </Tabs.Item>
-              <Tabs.Item value="feature-endpoint">
-                <RecycleBinTabsSection
-                  type="feature-endpoint"
-                  data={featureEndpointsData?.data || []}
-                  meta={
-                    featureEndpointsData?.meta
-                      ? {
-                          total: featureEndpointsData.meta.total || 0,
-                          page: featureEndpointsData.meta.page || 1,
-                          limit: featureEndpointsData.meta.limit || 10,
-                        }
-                      : undefined
-                  }
-                  isLoading={false}
-                  isError={false}
-                  state={{
-                    total: featureEndpointsData?.meta?.total || 0,
-                    page,
-                    setPage: (value: number) => dispatch(setPage(value)),
-                    limit,
-                    setLimit: (value: number) => dispatch(setLimit(value)),
-                    search,
-                    setSearch: (value: string) => dispatch(setSearch(value)),
-                    sort,
-                    setSort: (value: string) => dispatch(setSort(value)),
-                  }}
-                />
-              </Tabs.Item>
-              <Tabs.Item value="package">
-                <RecycleBinTabsSection
-                  type="package"
-                  data={packagesData?.data || []}
-                  meta={
-                    packagesData?.meta
-                      ? {
-                          total: packagesData.meta.total || 0,
-                          page: packagesData.meta.page || 1,
-                          limit: packagesData.meta.limit || 10,
-                        }
-                      : undefined
-                  }
-                  isLoading={false}
-                  isError={false}
-                  state={{
-                    total: packagesData?.meta?.total || 0,
-                    page,
-                    setPage: (value: number) => dispatch(setPage(value)),
-                    limit,
-                    setLimit: (value: number) => dispatch(setLimit(value)),
-                    search,
-                    setSearch: (value: string) => dispatch(setSearch(value)),
-                    sort,
-                    setSort: (value: string) => dispatch(setSort(value)),
-                  }}
-                />
-              </Tabs.Item>
-              <Tabs.Item value="credits-profit">
-                <RecycleBinTabsSection
-                  type="credits-profit"
-                  data={creditsProfitsData?.data || []}
-                  meta={
-                    creditsProfitsData?.meta
-                      ? {
-                          total: creditsProfitsData.meta.total || 0,
-                          page: creditsProfitsData.meta.page || 1,
-                          limit: creditsProfitsData.meta.limit || 10,
-                        }
-                      : undefined
-                  }
-                  isLoading={false}
-                  isError={false}
-                  state={{
-                    total: creditsProfitsData?.meta?.total || 0,
-                    page,
-                    setPage: (value: number) => dispatch(setPage(value)),
-                    limit,
-                    setLimit: (value: number) => dispatch(setLimit(value)),
-                    search,
-                    setSearch: (value: string) => dispatch(setSearch(value)),
-                    sort,
-                    setSort: (value: string) => dispatch(setSort(value)),
-                  }}
-                />
-              </Tabs.Item>
-              <Tabs.Item value="user">
-                <RecycleBinTabsSection
-                  type="user"
-                  data={usersData?.data || []}
-                  meta={
-                    usersData?.meta
-                      ? {
-                          total: usersData.meta.total || 0,
-                          page: usersData.meta.page || 1,
-                          limit: usersData.meta.limit || 10,
-                        }
-                      : undefined
-                  }
-                  isLoading={false}
-                  isError={false}
-                  state={{
-                    total: usersData?.meta?.total || 0,
-                    page,
-                    setPage: (value: number) => dispatch(setPage(value)),
-                    limit,
-                    setLimit: (value: number) => dispatch(setLimit(value)),
-                    search,
-                    setSearch: (value: string) => dispatch(setSearch(value)),
-                    sort,
-                    setSort: (value: string) => dispatch(setSort(value)),
-                  }}
-                />
-              </Tabs.Item>
-              <Tabs.Item value="package-transaction">
-                <RecycleBinTabsSection
-                  type="package-transaction"
-                  data={packageTransactionsData?.data || []}
-                  meta={
-                    packageTransactionsData?.meta
-                      ? {
-                          total: packageTransactionsData.meta.total || 0,
-                          page: packageTransactionsData.meta.page || 1,
-                          limit: packageTransactionsData.meta.limit || 10,
-                        }
-                      : undefined
-                  }
-                  isLoading={false}
-                  isError={false}
-                  state={{
-                    total: packageTransactionsData?.meta?.total || 0,
-                    page,
-                    setPage: (value: number) => dispatch(setPage(value)),
-                    limit,
-                    setLimit: (value: number) => dispatch(setLimit(value)),
-                    search,
-                    setSearch: (value: string) => dispatch(setSearch(value)),
-                    sort,
-                    setSort: (value: string) => dispatch(setSort(value)),
-                  }}
-                />
-              </Tabs.Item>
-              <Tabs.Item value="ai-model">
-                <RecycleBinTabsSection
-                  type="ai-model"
-                  data={aiModelsData?.data || []}
-                  meta={
-                    aiModelsData?.meta
-                      ? {
-                          total: aiModelsData.meta.total || 0,
-                          page: aiModelsData.meta.page || 1,
-                          limit: aiModelsData.meta.limit || 10,
-                        }
-                      : undefined
-                  }
-                  isLoading={false}
-                  isError={false}
-                  state={{
-                    total: aiModelsData?.meta?.total || 0,
-                    page,
-                    setPage: (value: number) => dispatch(setPage(value)),
-                    limit,
-                    setLimit: (value: number) => dispatch(setLimit(value)),
-                    search,
-                    setSearch: (value: string) => dispatch(setSearch(value)),
-                    sort,
-                    setSort: (value: string) => dispatch(setSort(value)),
-                  }}
-                />
-              </Tabs.Item>
-              <Tabs.Item value="interval">
-                <RecycleBinTabsSection
-                  type="interval"
-                  data={intervalsData?.data || []}
-                  meta={
-                    intervalsData?.meta
-                      ? {
-                          total: intervalsData.meta.total || 0,
-                          page: intervalsData.meta.page || 1,
-                          limit: intervalsData.meta.limit || 10,
-                        }
-                      : undefined
-                  }
-                  isLoading={false}
-                  isError={false}
-                  state={{
-                    total: intervalsData?.meta?.total || 0,
-                    page,
-                    setPage: (value: number) => dispatch(setPage(value)),
-                    limit,
-                    setLimit: (value: number) => dispatch(setLimit(value)),
-                    search,
-                    setSearch: (value: string) => dispatch(setSearch(value)),
-                    sort,
-                    setSort: (value: string) => dispatch(setSort(value)),
-                  }}
-                />
-              </Tabs.Item>
-              <Tabs.Item value="payment-method">
-                <RecycleBinTabsSection
-                  type="payment-method"
-                  data={paymentMethodsData?.data || []}
-                  meta={
-                    paymentMethodsData?.meta
-                      ? {
-                          total: paymentMethodsData.meta.total || 0,
-                          page: paymentMethodsData.meta.page || 1,
-                          limit: paymentMethodsData.meta.limit || 10,
-                        }
-                      : undefined
-                  }
-                  isLoading={false}
-                  isError={false}
-                  state={{
-                    total: paymentMethodsData?.meta?.total || 0,
-                    page,
-                    setPage: (value: number) => dispatch(setPage(value)),
-                    limit,
-                    setLimit: (value: number) => dispatch(setLimit(value)),
-                    search,
-                    setSearch: (value: string) => dispatch(setSearch(value)),
-                    sort,
-                    setSort: (value: string) => dispatch(setSort(value)),
-                  }}
-                />
-              </Tabs.Item>
-              <Tabs.Item value="payment-transaction">
-                <RecycleBinTabsSection
-                  type="payment-transaction"
-                  data={paymentTransactionsData?.data || []}
-                  meta={
-                    paymentTransactionsData?.meta
-                      ? {
-                          total: paymentTransactionsData.meta.total || 0,
-                          page: paymentTransactionsData.meta.page || 1,
-                          limit: paymentTransactionsData.meta.limit || 10,
-                        }
-                      : undefined
-                  }
-                  isLoading={false}
-                  isError={false}
-                  state={{
-                    total: paymentTransactionsData?.meta?.total || 0,
-                    page,
-                    setPage: (value: number) => dispatch(setPage(value)),
-                    limit,
-                    setLimit: (value: number) => dispatch(setLimit(value)),
-                    search,
-                    setSearch: (value: string) => dispatch(setSearch(value)),
-                    sort,
-                    setSort: (value: string) => dispatch(setSort(value)),
-                  }}
-                />
-              </Tabs.Item>
-              <Tabs.Item value="billing-setting">
-                <RecycleBinTabsSection
-                  type="billing-setting"
-                  data={billingSettingsData?.data || []}
-                  meta={
-                    billingSettingsData?.meta
-                      ? {
-                          total: billingSettingsData.meta.total || 0,
-                          page: billingSettingsData.meta.page || 1,
-                          limit: billingSettingsData.meta.limit || 10,
-                        }
-                      : undefined
-                  }
-                  isLoading={false}
-                  isError={false}
-                  state={{
-                    total: billingSettingsData?.meta?.total || 0,
-                    page,
-                    setPage: (value: number) => dispatch(setPage(value)),
-                    limit,
-                    setLimit: (value: number) => dispatch(setLimit(value)),
-                    search,
-                    setSearch: (value: string) => dispatch(setSearch(value)),
-                    sort,
-                    setSort: (value: string) => dispatch(setSort(value)),
-                  }}
-                />
-              </Tabs.Item>
-              <Tabs.Item value="contact">
-                <RecycleBinTabsSection
-                  type="contact"
-                  data={contactsData?.data || []}
-                  meta={
-                    contactsData?.meta
-                      ? {
-                          total: contactsData.meta.total || 0,
-                          page: contactsData.meta.page || 1,
-                          limit: contactsData.meta.limit || 10,
-                        }
-                      : undefined
-                  }
-                  isLoading={false}
-                  isError={false}
-                  state={{
-                    total: contactsData?.meta?.total || 0,
-                    page,
-                    setPage: (value: number) => dispatch(setPage(value)),
-                    limit,
-                    setLimit: (value: number) => dispatch(setLimit(value)),
-                    search,
-                    setSearch: (value: string) => dispatch(setSearch(value)),
-                    sort,
-                    setSort: (value: string) => dispatch(setSort(value)),
-                  }}
-                />
-              </Tabs.Item>
-              <Tabs.Item value="file">
-                <RecycleBinTabsSection
-                  type="file"
-                  data={filesData?.data || []}
-                  meta={
-                    filesData?.meta
-                      ? {
-                          total: filesData.meta.total || 0,
-                          page: filesData.meta.page || 1,
-                          limit: filesData.meta.limit || 10,
-                        }
-                      : undefined
-                  }
-                  isLoading={false}
-                  isError={false}
-                  state={{
-                    total: filesData?.meta?.total || 0,
-                    page,
-                    setPage: (value: number) => dispatch(setPage(value)),
-                    limit,
-                    setLimit: (value: number) => dispatch(setLimit(value)),
-                    search,
-                    setSearch: (value: string) => dispatch(setSearch(value)),
-                    sort,
-                    setSort: (value: string) => dispatch(setSort(value)),
-                  }}
-                />
-              </Tabs.Item>
-            </Tabs.Content>
-          </Tabs>
+            {item.label}
+            <span className="tabular-nums opacity-70">
+              {counts[index] ?? "–"}
+            </span>
+          </button>
+        ))}
+      </div>
+      <ListFilters list={list} />
+      <Card>
+        <Card.Content>
+          <DataTable
+            status={isLoading ? "loading" : isError ? "error" : "success"}
+            columns={columns}
+            data={data?.data ?? []}
+            state={{ ...list.table, total: data?.meta?.total }}
+          />
         </Card.Content>
       </Card>
     </main>

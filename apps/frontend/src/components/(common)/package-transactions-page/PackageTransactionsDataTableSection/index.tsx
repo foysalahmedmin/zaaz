@@ -1,147 +1,93 @@
 "use client";
 
-import { Badge } from "@/components/ui/Badge";
-import type { TColumn } from "@/components/ui/DataTable";
+import RowActions from "@/components/partials/RowActions";
+import TwoLines from "@/components/partials/TwoLines";
+import type { TColumn, TState } from "@/components/ui/DataTable";
 import DataTable from "@/components/ui/DataTable";
 import type { TPackageTransaction } from "@/services/package-transaction.service";
-import { Eye, Package, Trash2 } from "lucide-react";
-import React from "react";
+import { formatDate, formatNumber } from "@/utils/format";
+import getRefName from "@/utils/getRefName";
+import { Eye, Trash2 } from "lucide-react";
 
 type PackageTransactionsDataTableSectionProps = {
-  data: TPackageTransaction[];
+  data?: TPackageTransaction[];
   isLoading: boolean;
-  isError: boolean;
-  onView: (transaction: TPackageTransaction) => void;
-  onDelete?: (transaction: TPackageTransaction) => void;
-  state: {
-    search: string;
-    sort: string;
-    page: number;
-    limit: number;
-    total: number;
-    setSearch: (value: string) => void;
-    setSort: (value: string) => void;
-    setPage: (value: number) => void;
-    setLimit: (value: number) => void;
-  };
+  isError?: boolean;
+  onView: (row: TPackageTransaction) => void;
+  onDelete: (row: TPackageTransaction) => void;
+  state?: TState;
 };
 
-const PackageTransactionsDataTableSection: React.FC<
-  PackageTransactionsDataTableSectionProps
-> = ({ data, isLoading, isError, onView, onDelete, state }) => {
+const PackageTransactionsDataTableSection = ({
+  data = [],
+  isLoading,
+  isError,
+  onView,
+  onDelete,
+  state,
+}: PackageTransactionsDataTableSectionProps) => {
   const columns: TColumn<TPackageTransaction>[] = [
     {
       name: "User",
       field: "email",
-      cell: ({ row }) => {
-        const user = row.user as any;
-        return (
-          <div className="flex flex-col">
-            <span className="font-medium">
-              {row.email || user?.email || "N/A"}
-            </span>
-            <span className="text-muted-foreground font-mono text-[10px]">
-              {row.user_wallet}
-            </span>
-          </div>
-        );
-      },
+      isSortable: true,
+      cell: ({ row }) => <TwoLines title={row.email ?? "—"} />,
     },
     {
-      name: "Package & Plan",
+      name: "Package",
       field: "package",
-      cell: ({ row }) => {
-        const pkg = row.package as any;
-        const interval = row.interval as any;
-        return (
-          <div className="flex flex-col">
-            <div className="flex items-center gap-1.5 text-sm font-bold uppercase">
-              <Package className="text-primary size-3.5" />
-              <span>{pkg?.name || "N/A"}</span>
-            </div>
-            <span className="text-muted-foreground text-xs font-medium">
-              {interval?.name || "Standard Plan"}
-            </span>
-          </div>
-        );
-      },
+      cell: ({ row }) => (
+        <TwoLines
+          title={getRefName(row.package) ?? "—"}
+          text={getRefName(row.interval)}
+        />
+      ),
     },
     {
       name: "Credits",
       field: "credits",
-      cell: ({ row }) => (
-        <span className="font-bold text-green-600">+{row.credits}</span>
-      ),
+      isSortable: true,
+      cell: ({ row }) => formatNumber(row.credits),
     },
     {
-      name: "Source",
+      name: "Given by",
       field: "increase_source",
+      isSortable: true,
       cell: ({ row }) => (
-        <Badge
-          className={`font-semibold capitalize ${row.increase_source === "payment" ? "bg-blue-100 text-blue-700" : "bg-purple-100 text-purple-700"}`}
-        >
-          {row.increase_source}
-        </Badge>
+        <span className="capitalize">{row.increase_source}</span>
       ),
     },
     {
-      name: "Date",
+      name: "Created",
       field: "created_at",
-      cell: ({ row }) => (
-        <span className="text-sm font-medium">
-          {row.created_at
-            ? new Date(row.created_at).toLocaleDateString()
-            : "N/A"}
-        </span>
-      ),
+      isSortable: true,
+      cell: ({ row }) => formatDate(row.created_at),
     },
     {
       name: "Actions",
       field: "_id",
       cell: ({ row }) => (
-        <div className="flex items-center gap-2">
-          <button
-            onClick={() => onView(row)}
-            className="text-primary hover:text-primary/80 hover:bg-primary/10 rounded-full p-1 transition-colors"
-            title="View Details"
-          >
-            <Eye className="size-5" />
-          </button>
-          {onDelete && (
-            <button
-              onClick={() => onDelete(row)}
-              className="text-destructive hover:text-destructive/80 hover:bg-destructive/10 rounded-full p-1 transition-colors"
-              title="Soft Delete"
-            >
-              <Trash2 className="size-5" />
-            </button>
-          )}
-        </div>
+        <RowActions
+          actions={[
+            { label: "View", icon: Eye, onClick: () => onView(row) },
+            {
+              label: "Delete",
+              icon: Trash2,
+              onClick: () => onDelete(row),
+              isDanger: true,
+            },
+          ]}
+        />
       ),
     },
   ];
 
   return (
     <DataTable
+      status={isLoading ? "loading" : isError ? "error" : "success"}
       columns={columns}
       data={data}
-      status={isLoading ? "loading" : isError ? "error" : "success"}
-      state={{
-        search: state.search,
-        sort: state.sort,
-        page: state.page,
-        limit: state.limit,
-        total: state.total,
-        setSearch: state.setSearch,
-        setSort: state.setSort,
-        setPage: state.setPage,
-        setLimit: state.setLimit,
-      }}
-      config={{
-        isSearchProcessed: true,
-        isSortProcessed: true,
-        isPaginationProcessed: true,
-      }}
+      state={state}
     />
   );
 };

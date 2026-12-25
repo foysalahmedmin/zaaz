@@ -1,263 +1,179 @@
 "use client";
 
+import AuthHeading from "@/components/(auth)/AuthHeading";
+import GoogleSignin from "@/components/(auth)/GoogleSignin";
 import { Button } from "@/components/ui/Button";
 import { FormControl } from "@/components/ui/FormControl";
-import useUser from "@/hooks/states/useUser";
-import { googleSignIn, signUp } from "@/services/auth.service";
+import { PasswordInput } from "@/components/ui/PasswordInput";
+import useStartSession from "@/hooks/states/useStartSession";
+import { signUp } from "@/services/auth.service";
 import type { SignUpPayload } from "@/types/auth.type";
-import { GoogleLogin } from "@react-oauth/google";
-import { Eye, EyeOff, Plus, User } from "lucide-react";
+import getErrorMessage from "@/utils/getErrorMessage";
+import { Plus, User } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "react-toastify";
 
-const SignupForm: React.FC = () => {
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const [imagePreview, setImagePreview] = useState<string | null>(null);
-  const [imageFile, setImageFile] = useState<File | null>(null);
+type SignupFields = Omit<SignUpPayload, "image"> & { confirm_password: string };
 
-  const { setUser } = useUser();
-  const router = useRouter();
+const SignupForm: React.FC = () => {
+  const [image, setImage] = useState<File | null>(null);
+  const [preview, setPreview] = useState<string>();
+  const startSession = useStartSession();
 
   const {
     register,
     handleSubmit,
+    getValues,
     formState: { errors, isSubmitting },
-  } = useForm<SignUpPayload & { confirmPassword: string }>();
+  } = useForm<SignupFields>();
 
-  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      setImageFile(file);
-      const reader = new FileReader();
-      reader.onload = () => setImagePreview(reader.result as string);
-      reader.readAsDataURL(file);
-    }
-  };
+  useEffect(() => {
+    if (!image) return;
+    const url = URL.createObjectURL(image);
+    setPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [image]);
 
-  const onSubmit = async (
-    data: SignUpPayload & { confirmPassword: string },
-  ) => {
-    if (data.password !== data.confirmPassword) {
-      toast.error("Passwords do not match");
-      return;
-    }
-
+  const onSubmit = async ({ name, email, password }: SignupFields) => {
     try {
-      const payload = {
-        name: data.name,
-        email: data.email,
-        password: data.password,
-        image: imageFile || null,
-      };
-
-      const response = await signUp(payload);
-      if (response?.data?.token && response?.data?.info) {
-        setUser({ ...response.data, is_authenticated: true });
-        toast.success("Account created successfully!");
-        router.push("/");
-      }
-    } catch (error: any) {
-      toast.error((error as any)?.response?.data?.message || "Signup failed");
+      const response = await signUp({ name, email, password, image });
+      startSession(response.data);
+      toast.success(
+        `Account created. We sent a verification link to ${email}.`,
+      );
+    } catch (error) {
+      toast.error(getErrorMessage(error, "Sign-up failed. Please try again."));
     }
   };
 
   return (
-    <div>
-      <form className="p-6 md:p-8" onSubmit={handleSubmit(onSubmit)}>
-        <div className="flex flex-col gap-6">
-          {/* Title */}
-          <div className="flex flex-col items-center text-center">
-            <h1 className="text-2xl font-bold">Create Account</h1>
-            <p className="text-muted-foreground text-balance">
-              Sign up for your account
-            </p>
-          </div>
+    <form className="space-y-6" onSubmit={handleSubmit(onSubmit)} noValidate>
+      <AuthHeading title="Create your account">
+        It takes less than a minute
+      </AuthHeading>
 
-          {/* Image Upload */}
-          <div className="flex justify-center">
-            <div className="relative">
-              <input
-                id="image"
-                type="file"
-                accept="image/*"
-                className="hidden"
-                onChange={handleImageChange}
-              />
-              <label
-                htmlFor="image"
-                className="group bg-muted hover:border-accent relative flex size-24 cursor-pointer items-center justify-center rounded-full border border-dashed border-gray-300"
-              >
-                {imagePreview ? (
-                  <img
-                    src={imagePreview}
-                    alt="Preview"
-                    className="h-full w-full rounded-full object-cover"
-                  />
-                ) : (
-                  <User className="text-muted-foreground h-10 w-10" />
-                )}
-                <span className="bg-accent border-accent-foreground text-accent-foreground absolute right-0 bottom-0 flex h-6 w-6 items-center justify-center rounded-full">
-                  <Plus className="h-4 w-4" />
-                </span>
-              </label>
-            </div>
-          </div>
-
-          {/* Name */}
-          <div className="grid gap-3">
-            <label htmlFor="name">Name</label>
-            <FormControl
-              id="name"
-              type="text"
-              placeholder="Enter your name"
-              {...register("name", { required: "Name is required" })}
+      <div className="text-center">
+        <label
+          htmlFor="image"
+          className="bg-muted hover:border-accent focus-within:ring-ring relative inline-flex size-20 cursor-pointer items-center justify-center rounded-full border border-dashed focus-within:ring-2"
+        >
+          <input
+            id="image"
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            className="sr-only"
+            aria-label="Profile picture (optional)"
+            onChange={(e) => setImage(e.target.files?.[0] ?? image)}
+          />
+          {preview ? (
+            <img
+              src={preview}
+              alt=""
+              className="size-full rounded-full object-cover"
             />
-            {errors.name && (
-              <span className="text-sm text-red-500">
-                {errors.name.message}
-              </span>
-            )}
-          </div>
+          ) : (
+            <User className="text-muted-foreground size-8" />
+          )}
+          <span className="bg-accent text-accent-foreground absolute end-0 bottom-0 flex size-6 items-center justify-center rounded-full">
+            <Plus className="size-4" />
+          </span>
+        </label>
+        <p className="text-muted-foreground mt-2 text-xs">Photo (optional)</p>
+      </div>
 
-          {/* Email */}
-          <div className="grid gap-3">
-            <label htmlFor="email">Email</label>
-            <FormControl
-              id="email"
-              type="email"
-              placeholder="Enter your email"
-              {...register("email", { required: "Email is required" })}
-            />
-            {errors.email && (
-              <span className="text-sm text-red-500">
-                {errors.email.message}
-              </span>
-            )}
-          </div>
+      <div>
+        <FormControl.Label htmlFor="name">Name</FormControl.Label>
+        <FormControl
+          id="name"
+          autoComplete="name"
+          placeholder="Your full name"
+          aria-invalid={Boolean(errors.name)}
+          {...register("name", {
+            required: "Name is required",
+            minLength: { value: 2, message: "Use at least 2 characters" },
+          })}
+        />
+        {errors.name && (
+          <FormControl.Error>{errors.name.message}</FormControl.Error>
+        )}
+      </div>
 
-          {/* Password */}
-          <div className="grid gap-3">
-            <label htmlFor="password">Password</label>
-            <div className="relative">
-              <FormControl
-                id="password"
-                type={showPassword ? "text" : "password"}
-                placeholder="Enter your password"
-                {...register("password", { required: "Password is required" })}
-                className="pr-10"
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword((prev) => !prev)}
-                className="text-muted-foreground hover:text-foreground absolute top-1/2 right-3 -translate-y-1/2"
-              >
-                {showPassword ? (
-                  <EyeOff className="h-4 w-4" />
-                ) : (
-                  <Eye className="h-4 w-4" />
-                )}
-              </button>
-            </div>
-            {errors.password && (
-              <span className="text-sm text-red-500">
-                {errors.password.message}
-              </span>
-            )}
-          </div>
+      <div>
+        <FormControl.Label htmlFor="email">Email</FormControl.Label>
+        <FormControl
+          id="email"
+          type="email"
+          autoComplete="email"
+          placeholder="you@example.com"
+          aria-invalid={Boolean(errors.email)}
+          {...register("email", {
+            required: "Email is required",
+            pattern: {
+              value: /^\S+@\S+\.\S+$/,
+              message: "Enter a valid email",
+            },
+          })}
+        />
+        {errors.email && (
+          <FormControl.Error>{errors.email.message}</FormControl.Error>
+        )}
+      </div>
 
-          {/* Confirm Password */}
-          <div className="grid gap-3">
-            <label htmlFor="confirm-password">Confirm Password</label>
-            <div className="relative">
-              <FormControl
-                id="confirm-password"
-                type={showConfirmPassword ? "text" : "password"}
-                placeholder="Confirm your password"
-                {...register("confirmPassword", {
-                  required: "Confirm password is required",
-                })}
-                className="pr-10"
-              />
-              <button
-                type="button"
-                onClick={() => setShowConfirmPassword((prev) => !prev)}
-                className="text-muted-foreground hover:text-foreground absolute top-1/2 right-3 -translate-y-1/2"
-              >
-                {showConfirmPassword ? (
-                  <EyeOff className="h-4 w-4" />
-                ) : (
-                  <Eye className="h-4 w-4" />
-                )}
-              </button>
-            </div>
-            {errors.confirmPassword && (
-              <span className="text-sm text-red-500">
-                {errors.confirmPassword.message}
-              </span>
-            )}
-          </div>
+      <div>
+        <FormControl.Label htmlFor="password">Password</FormControl.Label>
+        <PasswordInput
+          id="password"
+          autoComplete="new-password"
+          aria-invalid={Boolean(errors.password)}
+          {...register("password", {
+            required: "Password is required",
+            minLength: { value: 6, message: "Use at least 6 characters" },
+          })}
+        />
+        {errors.password && (
+          <FormControl.Error>{errors.password.message}</FormControl.Error>
+        )}
+      </div>
 
-          {/* Submit */}
-          <Button type="submit" className="w-full" disabled={isSubmitting}>
-            {isSubmitting ? "Creating account..." : "Sign Up"}
-          </Button>
+      <div>
+        <FormControl.Label htmlFor="confirm_password">
+          Confirm password
+        </FormControl.Label>
+        <PasswordInput
+          id="confirm_password"
+          autoComplete="new-password"
+          aria-invalid={Boolean(errors.confirm_password)}
+          {...register("confirm_password", {
+            required: "Please repeat the password",
+            validate: (value) =>
+              value === getValues("password") || "Passwords do not match",
+          })}
+        />
+        {errors.confirm_password && (
+          <FormControl.Error>
+            {errors.confirm_password.message}
+          </FormControl.Error>
+        )}
+      </div>
 
-          <div className="relative">
-            <div className="absolute inset-0 flex items-center">
-              <span className="w-full border-t" />
-            </div>
-            <div className="relative flex justify-center text-xs uppercase">
-              <span className="bg-card text-muted-foreground px-2">
-                Or continue with
-              </span>
-            </div>
-          </div>
+      <Button type="submit" className="w-full" isLoading={isSubmitting}>
+        Create account
+      </Button>
 
-          <div className="flex justify-center">
-            <GoogleLogin
-              onSuccess={async (credentialResponse) => {
-                if (credentialResponse.credential) {
-                  try {
-                    const response = await googleSignIn({
-                      id_token: credentialResponse.credential,
-                    });
-                    if (response?.data?.token && response?.data?.info) {
-                      setUser({ ...response.data, is_authenticated: true });
-                      toast.success("Login successful with Google!");
-                      router.push("/");
-                    }
-                  } catch (error: any) {
-                    toast.error(
-                      (error as any)?.response?.data?.message ||
-                        "Google login failed",
-                    );
-                  }
-                }
-              }}
-              onError={() => {
-                toast.error("Google login failed");
-              }}
-              useOneTap
-              theme="outline"
-              shape="rectangular"
-              width="320px"
-            />
-          </div>
+      <GoogleSignin />
 
-          {/* Signin link */}
-          <div className="text-center text-sm">
-            Already have an account?{" "}
-            <Link href="/signin" className="underline underline-offset-4">
-              Signin
-            </Link>
-          </div>
-        </div>
-      </form>
-    </div>
+      <p className="text-muted-foreground text-center text-sm">
+        Already have an account?{" "}
+        <Link
+          href="/signin"
+          className="text-foreground font-medium underline underline-offset-4"
+        >
+          Sign in
+        </Link>
+      </p>
+    </form>
   );
 };
 

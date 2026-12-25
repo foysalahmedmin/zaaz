@@ -1,128 +1,89 @@
 import { ENV } from "@/config";
-import { AUTH_COOKIE_OPTIONS, USER_COOKIE } from "@/lib/cookies";
-import { refreshToken } from "@/services/auth.service";
-import type { TUserState } from "@/types/state.type";
-import type {
-  AxiosError,
-  AxiosInstance,
-  AxiosResponse,
-  InternalAxiosRequestConfig,
-} from "axios";
+import { clearSession, readSession, writeSession } from "@/lib/session";
+import type { AuthResponse } from "@/types/auth.type";
+import type { TErrorResponse } from "@/types/response.type";
+import type { AxiosError, InternalAxiosRequestConfig } from "axios";
 import axios from "axios";
-import { deleteCookie, getCookie, setCookie } from "cookies-next/client";
 
-let isRefreshing = false;
+type RequestConfig = InternalAxiosRequestConfig & { _retry?: boolean };
 
-interface FailedRequest {
-  resolve: (token: string) => void;
-  reject: (error: unknown) => void;
-}
-
-let failedQueue: FailedRequest[] = [];
-
-const processQueue = (error: unknown, token: string | null) => {
-  failedQueue.forEach((prom) => {
-    if (token) {
-      prom.resolve(token);
-    } else {
-      prom.reject(error);
-    }
-  });
-  failedQueue = [];
-};
-
-const api: AxiosInstance = axios.create({
+const api = axios.create({
   baseURL: ENV.api_url,
 });
 
-// ✅ Request Interceptor
-api.interceptors.request.use((config: InternalAxiosRequestConfig) => {
-  const userString = getCookie(USER_COOKIE);
-  let user: TUserState | null = null;
+api.interceptors.request.use((config: RequestConfig) => {
+  const { token } = readSession();
 
-  try {
-    user = userString ? (JSON.parse(userString) as TUserState) : null;
-  } catch (error) {
-    console.error("Error parsing user token", error);
-  }
-
-  if (user?.token) {
-    config.headers.Authorization = `Bearer ${user.token}`;
+  if (config.headers.Authorization) {
+    // Sent with its own token (an emailed link): renewing the session won't help
+    config._retry = true;
+  } else if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
   }
 
   return config;
 });
 
-// ✅ Response Interceptor
-api.interceptors.response.use(
-  (response: AxiosResponse) => response,
-  async (error: AxiosError): Promise<AxiosResponse | never> => {
-    if (error.response?.status === 403) {
-      console.warn("403 Forbidden: Logging out...");
-      deleteCookie(USER_COOKIE, { path: AUTH_COOKIE_OPTIONS.path });
-      window.location.href = "/signin";
-      return Promise.reject(error);
-    }
+let refreshing: Promise<string> | null = null;
 
-    const originalRequest = error.config as InternalAxiosRequestConfig & {
-      _retry?: boolean;
-    };
+/** Requests that fail together share one refresh call. */
+const refreshAccessToken = () => {
+  // Plain axios: a 401 from this call must not start another refresh
+  refreshing ??= axios
+    .post<AuthResponse>(`${ENV.api_url}/api/auth/refresh-token`, null, {
+      withCredentials: true,
+    })
+    .then(({ data }) => {
+      if (!data.data?.token) throw new Error("No new token returned");
+      writeSession(data.data);
+      return data.data.token;
+    })
+    .finally(() => {
+      refreshing = null;
+    });
 
-    if (originalRequest.url === "/api/auth/refresh-token") {
-      console.warn("Refresh token request failed. Logging out...");
-      deleteCookie(USER_COOKIE, { path: AUTH_COOKIE_OPTIONS.path });
-      window.location.href = "/signin";
-      return Promise.reject(error);
-    }
+  return refreshing;
+};
 
-    if (error.response?.status === 401 && !originalRequest._retry) {
-      console.log("401 Unauthorized: Attempting to refresh token...");
-      if (isRefreshing) {
-        return new Promise((resolve, reject) => {
-          failedQueue.push({
-            resolve: (token: string) => {
-              originalRequest.headers.Authorization = `Bearer ${token}`;
-              resolve(api(originalRequest));
-            },
-            reject,
-          });
-        });
-      }
+/** "Validation Error" helps nobody: show which field is wrong and why. */
+const describe = (data?: TErrorResponse) => {
+  if (!data?.sources?.length) return;
+  data.message = data.sources
+    .map(({ path, message }) =>
+      message === "Required" ? `${path} is required` : message,
+    )
+    .join(". ");
+};
 
-      originalRequest._retry = true;
-      isRefreshing = true;
+api.interceptors.response.use(undefined, async (error: AxiosError) => {
+  const request = error.config as RequestConfig | undefined;
+  const { token } = readSession();
 
-      try {
-        const { data } = await refreshToken();
+  describe(error.response?.data as TErrorResponse | undefined);
 
-        if (!data?.token) {
-          throw new Error("No new token returned");
-        }
-
-        console.log("Token refreshed successfully.");
-        setCookie(
-          USER_COOKIE,
-          JSON.stringify({ is_authenticated: true, ...data }),
-          AUTH_COOKIE_OPTIONS,
-        );
-
-        api.defaults.headers.Authorization = `Bearer ${data?.token}`;
-        processQueue(null, `${data?.token}`);
-
-        return api(originalRequest);
-      } catch (error: unknown) {
-        console.error("Token refresh failed. Logging out...", error);
-        processQueue(error, null);
-        deleteCookie(USER_COOKIE, { path: AUTH_COOKIE_OPTIONS.path });
-        window.location.href = "/signin";
-        return Promise.reject(error);
-      } finally {
-        isRefreshing = false;
-      }
-    }
-
+  // Only a rejected session can be renewed. A 403 means the user is signed in
+  // but not allowed, so the session stays.
+  if (error.response?.status !== 401 || !request || request._retry || !token) {
     return Promise.reject(error);
-  },
-);
+  }
+
+  request._retry = true;
+
+  try {
+    request.headers.Authorization = `Bearer ${await refreshAccessToken()}`;
+  } catch (refreshError) {
+    const status = (refreshError as AxiosError).response?.status;
+
+    // Offline, rate limited or a server error: keep the session and try later
+    if (status && status < 500 && status !== 429) {
+      clearSession();
+      // Public pages come back signed out, AuthWrapper sends the rest to sign in
+      window.location.reload();
+    }
+    return Promise.reject(error);
+  }
+
+  return api(request);
+});
 
 export default api;

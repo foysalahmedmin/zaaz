@@ -5,169 +5,95 @@ import { FormControl } from "@/components/ui/FormControl";
 import { Modal } from "@/components/ui/Modal";
 import { giveBonusCredits } from "@/services/user-wallet.service";
 import type { TUserWallet } from "@/types/user-wallet.type";
+import { formatNumber } from "@/utils/format";
+import getErrorMessage from "@/utils/getErrorMessage";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Coins, Loader2 } from "lucide-react";
-import { useState } from "react";
+import React, { useState } from "react";
 import { toast } from "react-toastify";
 
-interface GiveBonusCreditsModalProps {
+type GiveBonusCreditsModalProps = {
   isOpen: boolean;
   setIsOpen: (value: boolean) => void;
   wallet: TUserWallet;
-}
+};
 
-const GiveBonusCreditsModal = ({
+const GiveBonusCreditsModal: React.FC<GiveBonusCreditsModalProps> = ({
   isOpen,
   setIsOpen,
   wallet,
-}: GiveBonusCreditsModalProps) => {
+}) => {
   const queryClient = useQueryClient();
-  const [creditsAmount, setCreditsAmount] = useState<string>("");
-
-  // Extract user info
-  const userId = wallet.user;
-  const userEmail = wallet.email;
-  const userName = wallet.email || "User";
+  const [value, setValue] = useState("");
+  const credits = Number(value);
 
   const mutation = useMutation({
     mutationFn: giveBonusCredits,
-    onSuccess: (data) => {
-      toast.success(data?.message || "Bonus credits added successfully!");
-      queryClient.invalidateQueries({ queryKey: ["user-wallet"] });
+    onSuccess: () => {
+      toast.success(`${formatNumber(credits)} credits added`);
       queryClient.invalidateQueries({ queryKey: ["user-wallets"] });
       queryClient.invalidateQueries({ queryKey: ["credits-transactions"] });
       setIsOpen(false);
-      setCreditsAmount("");
+      setValue("");
     },
-    onError: (error: any) => {
-      toast.error(
-        error.response?.data?.message || "Failed to add bonus credits",
-      );
-    },
+    onError: (error) =>
+      toast.error(getErrorMessage(error, "The credits could not be added.")),
   });
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-
-    const credits = Number.parseInt(creditsAmount);
-
-    if (!credits || credits <= 0) {
-      toast.error("Please enter a valid credit amount (greater than 0)");
-      return;
-    }
-
-    if (!userId) {
-      toast.error("User ID not found");
-      return;
-    }
-
-    mutation.mutate({
-      user_id: userId,
-      credits: credits,
-      email: userEmail,
-    });
-  };
-
-  const handleClose = () => {
-    if (!mutation.isPending) {
-      setIsOpen(false);
-      setCreditsAmount("");
-    }
-  };
-
   return (
-    <Modal isOpen={isOpen} setIsOpen={handleClose}>
+    <Modal isOpen={isOpen} setIsOpen={setIsOpen}>
       <Modal.Backdrop>
-        <Modal.Content className="max-w-md">
+        <Modal.Content size="sm">
           <Modal.Header>
-            <Modal.Title className="flex items-center gap-2">
-              <Coins className="text-primary h-5 w-5" />
-              Give Bonus Credits
-            </Modal.Title>
+            <Modal.Title>Give bonus credits</Modal.Title>
             <Modal.Close />
           </Modal.Header>
 
-          <form onSubmit={handleSubmit}>
-            <Modal.Body className="space-y-4">
-              {/* User Info */}
-              <div className="bg-muted rounded-lg p-4">
-                <div className="text-muted-foreground text-sm">User</div>
-                <div className="text-foreground font-semibold">{userName}</div>
-                {userEmail && (
-                  <div className="text-muted-foreground text-xs">
-                    {userEmail}
-                  </div>
-                )}
-              </div>
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              mutation.mutate({
+                user_id: wallet.user,
+                credits,
+                email: wallet.email,
+              });
+            }}
+          >
+            <Modal.Body className="space-y-5">
+              <p className="text-sm">
+                For <strong className="font-medium">{wallet.email}</strong>
+              </p>
 
-              {/* Current Balance */}
-              <div className="bg-muted rounded-lg p-4">
-                <div className="text-muted-foreground text-sm">
-                  Current Balance
-                </div>
-                <div className="text-foreground text-2xl font-bold">
-                  {wallet.credits || 0} credits
-                </div>
-              </div>
-
-              {/* Credit Amount Input */}
               <div>
-                <FormControl.Label>
-                  Bonus Credits Amount <span className="text-red-500">*</span>
+                <FormControl.Label htmlFor="bonus-credits">
+                  Credits
                 </FormControl.Label>
                 <FormControl
+                  id="bonus-credits"
                   type="number"
                   min="1"
                   step="1"
-                  placeholder="Enter credit amount (e.g., 100)"
-                  value={creditsAmount}
-                  onChange={(e) => setCreditsAmount(e.target.value)}
-                  disabled={mutation.isPending}
+                  value={value}
+                  onChange={(event) => setValue(event.target.value)}
                   required
                 />
                 <FormControl.Helper>
-                  Enter the number of bonus credits to add to this wallet
+                  {credits > 0
+                    ? `The balance goes from ${formatNumber(wallet.credits)} to ${formatNumber(wallet.credits + credits)} credits.`
+                    : `The balance is ${formatNumber(wallet.credits)} credits.`}
                 </FormControl.Helper>
               </div>
-
-              {/* Preview */}
-              {creditsAmount && Number.parseInt(creditsAmount) > 0 && (
-                <div className="bg-primary/10 border-primary/20 rounded-lg border p-4">
-                  <div className="text-muted-foreground text-sm">
-                    New Balance
-                  </div>
-                  <div className="text-primary text-xl font-bold">
-                    {(wallet.credits || 0) + Number.parseInt(creditsAmount)}{" "}
-                    credits
-                  </div>
-                  <div className="text-muted-foreground mt-1 text-xs">
-                    +{creditsAmount} bonus credits
-                  </div>
-                </div>
-              )}
             </Modal.Body>
 
             <Modal.Footer>
               <Button
                 type="button"
                 variant="outline"
-                onClick={handleClose}
-                disabled={mutation.isPending}
+                onClick={() => setIsOpen(false)}
               >
                 Cancel
               </Button>
-              <Button type="submit" disabled={mutation.isPending}>
-                {mutation.isPending ? (
-                  <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Adding...
-                  </>
-                ) : (
-                  <>
-                    <Coins className="mr-2 h-4 w-4" />
-                    Add Bonus Credits
-                  </>
-                )}
+              <Button type="submit" isLoading={mutation.isPending}>
+                Give credits
               </Button>
             </Modal.Footer>
           </form>

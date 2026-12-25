@@ -1,32 +1,21 @@
-"use client";
-
 import { Button } from "@/components/ui/Button";
-import React from "react";
 import Link from "next/link";
 
-const NotFoundPage: React.FC = () => {
-  return (
-    <main className="bg-background flex min-h-screen items-center justify-center px-4 text-center">
-      <div className="mx-auto max-w-xl space-y-6 py-6 text-center">
-        <h1 className="text-accent text-9xl font-extrabold uppercase">404</h1>
-
-        <div className="skew-y-2">
-          <h2 className="text-muted-foreground text-xl font-semibold uppercase md:text-2xl">
-            Page Not Found
-          </h2>
-          <p className="text-muted-foreground">
-            Sorry, the page you are looking for doesn&apos;t exist or has been moved.
-          </p>
-        </div>
-
-        <div>
-          <Link href="/">
-            <Button asChild>Go Back Dashboard</Button>
-          </Link>
-        </div>
+const NotFoundPage = () => (
+  <main className="flex min-h-screen items-center justify-center px-4 text-center">
+    <div className="max-w-xl space-y-6">
+      <p className="text-8xl font-bold">404</p>
+      <div className="space-y-2">
+        <h1 className="text-2xl font-semibold">Page not found</h1>
+        <p className="text-muted-foreground">
+          The page does not exist or has been moved.
+        </p>
       </div>
-    </main>
-  );
-};
+      <Button asChild>
+        <Link href="/">Go to the home page</Link>
+      </Button>
+    </div>
+  </main>
+);
 
 export default NotFoundPage;

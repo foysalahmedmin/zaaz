@@ -1,39 +1,19 @@
-import { AUTH_COOKIE_OPTIONS, USER_COOKIE } from "@/lib/cookies";
+import { clearSession, writeSession } from "@/lib/session";
 import type { TUserState } from "@/types/state.type";
 import type { PayloadAction } from "@reduxjs/toolkit";
 import { createSlice } from "@reduxjs/toolkit";
-import { deleteCookie, getCookie, setCookie } from "cookies-next/client";
 
-const getInitialUser = (): TUserState => {
-  if (typeof window === "undefined") {
-    return { is_authenticated: false };
-  }
-  try {
-    const user = getCookie(USER_COOKIE);
-    return user ? JSON.parse(user) : { is_authenticated: false };
-  } catch (error) {
-    console.error("Error parsing user from cookies", error);
-    return { is_authenticated: false };
-  }
-};
-
-const initialState: TUserState = getInitialUser();
+const initialState: TUserState = { is_authenticated: false };
 
 export const userSlice = createSlice({
   name: "user",
   initialState,
   reducers: {
     setUser: (state, action: PayloadAction<TUserState>) => {
-      const user = action.payload;
-      if (user?.token) {
-        const nextUser = { ...user, is_authenticated: true };
-        setCookie(USER_COOKIE, JSON.stringify(nextUser), AUTH_COOKIE_OPTIONS);
-        return nextUser;
-      }
-      return state;
+      return action.payload?.token ? writeSession(action.payload) : state;
     },
     clearUser: () => {
-      deleteCookie(USER_COOKIE, { path: AUTH_COOKIE_OPTIONS.path });
+      clearSession();
       return { is_authenticated: false };
     },
   },

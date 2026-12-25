@@ -1,27 +1,28 @@
 "use client";
 
-import { Button } from "@/components/ui/Button";
+import RowActions from "@/components/partials/RowActions";
+import TwoLines from "@/components/partials/TwoLines";
+import { ActiveBadge } from "@/components/ui/Badge";
 import type { TColumn, TState } from "@/components/ui/DataTable";
 import DataTable from "@/components/ui/DataTable";
 import { Switch } from "@/components/ui/Switch";
-import { cn } from "@/lib/utils";
 import type { TAiModel } from "@/types/ai-model.type";
-import { Clock, Edit, Eye, Trash } from "lucide-react";
-import React from "react";
+import { formatTokenPrice } from "@/utils/format";
+import { Eye, History, Pencil, Trash2 } from "lucide-react";
 
 type AiModelsDataTableSectionProps = {
   data?: TAiModel[];
   isLoading: boolean;
-  isError: boolean;
-  onEdit: (model: TAiModel) => void;
-  onDelete: (model: TAiModel) => void;
-  onHistory: (model: TAiModel) => void;
-  onView: (model: TAiModel) => void;
-  onToggleInitial: (model: TAiModel, is_initial: boolean) => void;
+  isError?: boolean;
+  onEdit: (row: TAiModel) => void;
+  onDelete: (row: TAiModel) => void;
+  onHistory: (row: TAiModel) => void;
+  onView: (row: TAiModel) => void;
+  onToggleInitial: (row: TAiModel, is_initial: boolean) => void;
   state?: TState;
 };
 
-const AiModelsDataTableSection: React.FC<AiModelsDataTableSectionProps> = ({
+const AiModelsDataTableSection = ({
   data = [],
   isLoading,
   isError,
@@ -31,111 +32,67 @@ const AiModelsDataTableSection: React.FC<AiModelsDataTableSectionProps> = ({
   onView,
   onToggleInitial,
   state,
-}) => {
+}: AiModelsDataTableSectionProps) => {
   const columns: TColumn<TAiModel>[] = [
     {
       name: "Name",
       field: "name",
       isSortable: true,
-      isSearchable: true,
-      cell: ({ row }) => <span className="font-bold">{row.name}</span>,
+      cell: ({ row }) => <TwoLines title={row.name} text={row.provider} />,
     },
     {
-      name: "Value",
+      name: "Model ID",
       field: "value",
       isSortable: true,
-      isSearchable: true,
-      cell: ({ row }) => (
-        <span className="bg-muted text-muted-foreground rounded px-2 py-1 text-xs font-bold uppercase">
-          {row.value}
-        </span>
-      ),
+      cell: ({ row }) => <code className="text-xs">{row.value}</code>,
     },
     {
-      name: "Provider",
-      field: "provider",
-      isSortable: true,
-      cell: ({ row }) => row.provider,
-    },
-    {
-      name: "Input Price ($)",
+      name: "Input, 1M tokens",
       field: "input_token_price",
-      cell: ({ row }) => `$${row.input_token_price}`,
+      isSortable: true,
+      cell: ({ row }) => formatTokenPrice(row.input_token_price),
     },
     {
-      name: "Output Price ($)",
+      name: "Output, 1M tokens",
       field: "output_token_price",
-      cell: ({ row }) => `$${row.output_token_price}`,
+      isSortable: true,
+      cell: ({ row }) => formatTokenPrice(row.output_token_price),
     },
     {
       name: "Status",
       field: "is_active",
       isSortable: true,
-      cell: ({ cell }) => (
-        <span
-          className={cn(
-            "rounded-full px-2 py-1 text-xs font-medium",
-            cell ? "bg-green-100 text-green-800" : "bg-red-100 text-red-800",
-          )}
-        >
-          {cell ? "Active" : "Inactive"}
-        </span>
-      ),
+      cell: ({ row }) => <ActiveBadge isActive={row.is_active} />,
     },
     {
-      name: "Initial",
+      name: "Default",
       field: "is_initial",
       isSortable: true,
       cell: ({ row }) => (
         <Switch
-          checked={row.is_initial || false}
-          onChange={(checked) => onToggleInitial?.(row, checked)}
-          disabled={!onToggleInitial}
+          aria-label="Default"
+          checked={row.is_initial}
+          onChange={(checked) => onToggleInitial(row, checked)}
         />
       ),
     },
     {
-      style: { width: "100px", textAlign: "center" },
       name: "Actions",
       field: "_id",
       cell: ({ row }) => (
-        <div className="flex w-full items-center justify-center gap-2">
-          <Button
-            onClick={() => onHistory(row)}
-            size={"sm"}
-            variant="outline"
-            shape={"icon"}
-            title="View History"
-          >
-            <Clock className="size-4" />
-          </Button>
-          <Button
-            onClick={() => onView(row)}
-            size={"sm"}
-            variant="outline"
-            shape={"icon"}
-            title="View Details"
-          >
-            <Eye className="size-4" />
-          </Button>
-          <Button
-            onClick={() => onEdit(row)}
-            size={"sm"}
-            variant="outline"
-            shape={"icon"}
-          >
-            <Edit className="size-4" />
-          </Button>
-          <Button
-            onClick={() => onDelete(row)}
-            className="[--accent:red]"
-            size={"sm"}
-            variant="outline"
-            shape={"icon"}
-          >
-            <Trash className="size-4" />
-          </Button>
-        </div>
+        <RowActions
+          actions={[
+            { label: "History", icon: History, onClick: () => onHistory(row) },
+            { label: "View", icon: Eye, onClick: () => onView(row) },
+            { label: "Edit", icon: Pencil, onClick: () => onEdit(row) },
+            {
+              label: "Delete",
+              icon: Trash2,
+              onClick: () => onDelete(row),
+              isDanger: true,
+            },
+          ]}
+        />
       ),
     },
   ];
@@ -144,13 +101,8 @@ const AiModelsDataTableSection: React.FC<AiModelsDataTableSectionProps> = ({
     <DataTable
       status={isLoading ? "loading" : isError ? "error" : "success"}
       columns={columns}
-      data={data || []}
+      data={data}
       state={state}
-      config={{
-        isSearchProcessed: true,
-        isSortProcessed: true,
-        isPaginationProcessed: true,
-      }}
     />
   );
 };

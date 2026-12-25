@@ -1,36 +1,18 @@
-import { SETTING_COOKIE, SETTING_COOKIE_OPTIONS } from "@/lib/cookies";
+import {
+  DEFAULT_SETTING,
+  SETTING_COOKIE,
+  SETTING_COOKIE_OPTIONS,
+} from "@/lib/cookies";
 import type { TSettingState } from "@/types/state.type";
 import type { PayloadAction } from "@reduxjs/toolkit";
 import { createSlice } from "@reduxjs/toolkit";
-import { getCookie, setCookie } from "cookies-next/client";
-
-const defaultSetting: TSettingState = {
-  theme: "system",
-  direction: "ltr",
-  language: "en",
-  sidebar: "expanded",
-  header: "expanded",
-  layout: "vertical",
-};
-
-const getInitialSetting = (): TSettingState => {
-  if (typeof window === "undefined") {
-    return defaultSetting;
-  }
-  try {
-    const setting = getCookie(SETTING_COOKIE);
-    return setting ? JSON.parse(setting) : defaultSetting;
-  } catch (error) {
-    console.error("Error parsing setting from cookies", error);
-    return defaultSetting;
-  }
-};
+import { setCookie } from "cookies-next/client";
 
 const persistSetting = (setting: TSettingState) => {
   setCookie(SETTING_COOKIE, JSON.stringify(setting), SETTING_COOKIE_OPTIONS);
 };
 
-const initialState: TSettingState = getInitialSetting();
+const initialState: TSettingState = DEFAULT_SETTING;
 
 export const settingSlice = createSlice({
   name: "setting",
@@ -75,8 +57,8 @@ export const settingSlice = createSlice({
       persistSetting(state);
     },
     resetSetting: () => {
-      persistSetting(defaultSetting);
-      return defaultSetting;
+      persistSetting(DEFAULT_SETTING);
+      return DEFAULT_SETTING;
     },
   },
 });

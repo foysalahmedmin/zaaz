@@ -1,93 +1,72 @@
 "use client";
 
-import { Button } from "@/components/ui/Button";
+import RowActions from "@/components/partials/RowActions";
+import TwoLines from "@/components/partials/TwoLines";
 import type { TColumn, TState } from "@/components/ui/DataTable";
 import DataTable from "@/components/ui/DataTable";
-import type { TBreadcrumbs } from "@/types/route-menu.type";
 import type { TUserWallet } from "@/types/user-wallet.type";
-import { CheckCircle, Eye, XCircle } from "lucide-react";
-import React from "react";
-import Link from "next/link";
+import { formatDate, formatNumber } from "@/utils/format";
+import { Eye } from "lucide-react";
 
 type UserWalletsDataTableSectionProps = {
   data?: TUserWallet[];
-  breadcrumbs: TBreadcrumbs[];
   isLoading: boolean;
-  isError: boolean;
+  isError?: boolean;
   state?: TState;
 };
 
-const UserWalletsDataTableSection: React.FC<UserWalletsDataTableSectionProps> = ({
+const UserWalletsDataTableSection = ({
   data = [],
   isLoading,
   isError,
   state,
-}) => {
+}: UserWalletsDataTableSectionProps) => {
   const columns: TColumn<TUserWallet>[] = [
     {
-      name: "Email / User",
+      name: "User",
       field: "email",
-      isSearchable: true,
       isSortable: true,
-      cell: ({ row }) => (
-        <div className="space-y-0.5">
-          <p className="font-semibold">{row.email || "N/A"}</p>
-          <p className="text-muted-foreground bg-muted inline-block rounded px-1.5 py-0.5 font-mono text-xs">
-            {row.user}
-          </p>
-        </div>
-      ),
+      cell: ({ row }) => <TwoLines title={row.email ?? "—"} text={row.user} />,
     },
     {
       name: "Credits",
       field: "credits",
       isSortable: true,
-      cell: ({ cell }) => (
-        <span className="text-lg font-bold">{cell?.toString() ?? "0"}</span>
+      cell: ({ row }) => (
+        <span className="font-medium">{formatNumber(row.credits)}</span>
       ),
     },
     {
-      name: "Initial Credits",
+      name: "Free credits",
       field: "initial_credits_given",
-      cell: ({ cell }) =>
-        cell ? (
-          <CheckCircle className="h-4 w-4 text-green-500" />
-        ) : (
-          <XCircle className="text-muted-foreground h-4 w-4" />
-        ),
+      isSortable: true,
+      cell: ({ row }) => (row.initial_credits_given ? "Given" : "Not given"),
     },
     {
-      name: "Initial Package",
+      name: "Free package",
       field: "initial_package_given",
-      cell: ({ cell }) =>
-        cell ? (
-          <CheckCircle className="h-4 w-4 text-green-500" />
-        ) : (
-          <XCircle className="text-muted-foreground h-4 w-4" />
-        ),
+      isSortable: true,
+      cell: ({ row }) => (row.initial_package_given ? "Given" : "Not given"),
     },
     {
       name: "Created",
       field: "created_at",
       isSortable: true,
-      cell: ({ cell }) => (
-        <span className="text-sm">
-          {cell ? new Date(cell.toString()).toLocaleDateString() : "N/A"}
-        </span>
-      ),
+      cell: ({ row }) => formatDate(row.created_at),
     },
     {
-      style: { width: "80px", textAlign: "center" },
       name: "Actions",
       field: "_id",
       cell: ({ row }) => (
-        <div className="flex w-full items-center justify-center">
-          <Button asChild size="sm" variant="outline" shape="icon">
-            <Link href={`/admin/user-wallets/${row._id}`}>
-              <Eye className="size-4" />
-            </Link>
-          </Button>
-        </div>
+        <RowActions
+          actions={[
+            {
+              label: "View",
+              icon: Eye,
+              href: `/admin/user-wallets/${row._id}`,
+            },
+          ]}
+        />
       ),
     },
   ];
@@ -98,7 +77,6 @@ const UserWalletsDataTableSection: React.FC<UserWalletsDataTableSectionProps> = 
       columns={columns}
       data={data}
       state={state}
-      config={{ isSearchProcessed: true, isSortProcessed: true, isPaginationProcessed: true }}
     />
   );
 };

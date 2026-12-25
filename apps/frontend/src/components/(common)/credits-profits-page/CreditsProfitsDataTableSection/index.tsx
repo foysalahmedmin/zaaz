@@ -1,134 +1,86 @@
 "use client";
 
-import { Button } from "@/components/ui/Button";
-import type { TColumn } from "@/components/ui/DataTable";
+import RowActions from "@/components/partials/RowActions";
+import { ActiveBadge } from "@/components/ui/Badge";
+import type { TColumn, TState } from "@/components/ui/DataTable";
 import DataTable from "@/components/ui/DataTable";
-import { cn } from "@/lib/utils";
 import type { TCreditsProfit } from "@/types/credits-profit.type";
-import type { TBreadcrumbs } from "@/types/route-menu.type";
-import { Edit, Eye, Trash } from "lucide-react";
-import React from "react";
-import Link from "next/link";
+import { formatDate } from "@/utils/format";
+import { Eye, Pencil, Trash2 } from "lucide-react";
 
 type CreditsProfitsDataTableSectionProps = {
   data?: TCreditsProfit[];
-  breadcrumbs: TBreadcrumbs[];
   isLoading: boolean;
-  isError: boolean;
+  isError?: boolean;
   onEdit: (row: TCreditsProfit) => void;
   onDelete: (row: TCreditsProfit) => void;
-  state: {
-    search: string;
-    setSearch: (value: string) => void;
-    sort: string;
-    setSort: (value: string) => void;
-    page: number;
-    setPage: (value: number) => void;
-    limit: number;
-    setLimit: (value: number) => void;
-    total: number;
-  };
+  state?: TState;
 };
 
-const CreditsProfitsDataTableSection: React.FC<
-  CreditsProfitsDataTableSectionProps
-> = ({
+const CreditsProfitsDataTableSection = ({
   data = [],
   isLoading,
   isError,
   onEdit,
   onDelete,
   state,
-}) => {
+}: CreditsProfitsDataTableSectionProps) => {
   const columns: TColumn<TCreditsProfit>[] = [
     {
       name: "Name",
       field: "name",
       isSortable: true,
-      isSearchable: true,
-      cell: ({ row }) => (
-        <div className="flex items-center gap-2">
-          <div className="flex-1 space-y-1">
-            <h3 className="text-base font-bold">{row.name}</h3>
-          </div>
-        </div>
-      ),
+      cell: ({ row }) => <span className="font-medium">{row.name}</span>,
     },
     {
       name: "Percentage",
       field: "percentage",
       isSortable: true,
-      cell: ({ cell }) => (
-        <span className="font-semibold">{cell?.toString() || "0"}%</span>
-      ),
+      cell: ({ row }) => `${row.percentage}%`,
     },
     {
       name: "Status",
       field: "is_active",
       isSortable: true,
-      cell: ({ cell }) => (
-        <span
-          className={cn(
-            "rounded-full px-2 py-1 text-xs font-medium",
-            cell ? "bg-green-100 text-green-800" : "bg-red-100 text-red-800",
-          )}
-        >
-          {cell ? "Active" : "Inactive"}
-        </span>
-      ),
+      cell: ({ row }) => <ActiveBadge isActive={row.is_active} />,
     },
     {
-      style: { width: "200px", textAlign: "center" },
+      name: "Created",
+      field: "created_at",
+      isSortable: true,
+      cell: ({ row }) => formatDate(row.created_at),
+    },
+    {
       name: "Actions",
       field: "_id",
       cell: ({ row }) => (
-        <div className="flex w-full items-center justify-center gap-2">
-          <Button
-            asChild={true}
-            className="[--accent:green]"
-            size={"sm"}
-            variant="outline"
-            shape={"icon"}
-          >
-            <Link href={`/admin/credits-profits/${row._id}`}>
-              <Eye className="size-4" />
-            </Link>
-          </Button>
-          <Button
-            onClick={() => onEdit(row)}
-            size={"sm"}
-            variant="outline"
-            shape={"icon"}
-          >
-            <Edit className="size-4" />
-          </Button>
-          <Button
-            onClick={() => onDelete(row)}
-            className="[--accent:red]"
-            size={"sm"}
-            variant="outline"
-            shape={"icon"}
-          >
-            <Trash className="size-4" />
-          </Button>
-        </div>
+        <RowActions
+          actions={[
+            {
+              label: "View",
+              icon: Eye,
+              href: `/admin/credits-profits/${row._id}`,
+            },
+            { label: "Edit", icon: Pencil, onClick: () => onEdit(row) },
+            {
+              label: "Delete",
+              icon: Trash2,
+              onClick: () => onDelete(row),
+              isDanger: true,
+            },
+          ]}
+        />
       ),
     },
   ];
+
   return (
-    <div>
-      <DataTable
-        status={isLoading ? "loading" : isError ? "error" : "success"}
-        columns={columns}
-        data={data || []}
-        state={state}
-        config={{
-          isSearchProcessed: false,
-          isSortProcessed: false,
-          isPaginationProcessed: false,
-        }}
-      />
-    </div>
+    <DataTable
+      status={isLoading ? "loading" : isError ? "error" : "success"}
+      columns={columns}
+      data={data}
+      state={state}
+    />
   );
 };
 

@@ -1,5 +1,5 @@
-import PackagePlansPage from "@/views/(common)/PackagePlansPage";
+import PackagePricesPage from "@/views/(common)/PackagePricesPage";
 
 export default function Page() {
-  return <PackagePlansPage />;
+  return <PackagePricesPage />;
 }

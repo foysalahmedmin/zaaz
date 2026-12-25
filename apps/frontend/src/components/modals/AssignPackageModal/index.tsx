@@ -3,245 +3,158 @@
 import { Button } from "@/components/ui/Button";
 import { FormControl } from "@/components/ui/FormControl";
 import { Modal } from "@/components/ui/Modal";
-import { fetchPackagePlans } from "@/services/package-plan.service";
 import { fetchPackages } from "@/services/package.service";
 import { assignPackage } from "@/services/user-wallet.service";
-import type { TPackagePlan } from "@/types/package-plan.type";
-import type { TPackage } from "@/types/package.type";
 import type { TUserWallet } from "@/types/user-wallet.type";
+import { formatNumber } from "@/utils/format";
+import getErrorMessage from "@/utils/getErrorMessage";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  CreditCard,
-  Gift,
-  Loader2,
-  Package as PackageIcon,
-} from "lucide-react";
-import { useMemo, useState } from "react";
+import React, { useState } from "react";
 import { toast } from "react-toastify";
 
-interface AssignPackageModalProps {
+type AssignPackageModalProps = {
   isOpen: boolean;
   setIsOpen: (value: boolean) => void;
   wallet: TUserWallet;
-}
+};
 
-const AssignPackageModal = ({
+const AssignPackageModal: React.FC<AssignPackageModalProps> = ({
   isOpen,
   setIsOpen,
   wallet,
-}: AssignPackageModalProps) => {
+}) => {
   const queryClient = useQueryClient();
-  const [selectedPackageId, setSelectedPackageId] = useState<string>("");
-  const [selectedPlanId, setSelectedPlanId] = useState<string>("");
-  const [increaseSource, setIncreaseSource] = useState<"bonus" | "payment">(
-    "bonus",
-  );
+  const [packageId, setPackageId] = useState("");
+  const [intervalId, setIntervalId] = useState("");
+  const [source, setSource] = useState<"bonus" | "payment">("bonus");
 
-  // Fetch Packages
-  const { data: packagesData, isLoading: isPackagesLoading } = useQuery({
-    queryKey: ["packages", { is_active: true }],
-    queryFn: () => fetchPackages({ is_active: true }),
+  const { data } = useQuery({
+    queryKey: ["packages", "assign"],
+    queryFn: () => fetchPackages({ is_active: true, sort: "sequence" }),
     enabled: isOpen,
   });
+  const packages = data?.data ?? [];
+  const prices =
+    packages
+      .find(({ _id }) => _id === packageId)
+      ?.prices.filter(({ is_active }) => is_active) ?? [];
+  const price = prices.find(({ interval }) => interval._id === intervalId);
 
-  // Fetch Package Plans (Filtered by selected package)
-  const { data: packagePlansData, isLoading: isPlansLoading } = useQuery({
-    queryKey: [
-      "package-plans",
-      { is_active: true, package: selectedPackageId },
-    ],
-    queryFn: () =>
-      fetchPackagePlans({ is_active: true, package: selectedPackageId }),
-    enabled: isOpen && !!selectedPackageId,
-  });
-
-  const packages = (packagesData?.data as TPackage[]) || [];
-
-  const filteredPlans = (packagePlansData?.data as TPackagePlan[]) || [];
-
-  // Find selected plan details
-  const selectedPlanDetails = useMemo(() => {
-    return filteredPlans.find((pp) => {
-      const planId =
-        typeof pp.interval === "string" ? pp.interval : (pp.interval as any)?._id;
-      return planId === selectedPlanId;
-    });
-  }, [selectedPlanId, filteredPlans]);
-
-  // Mutation
   const mutation = useMutation({
     mutationFn: assignPackage,
-    onSuccess: (data) => {
-      toast.success(data?.message || "Package assigned successfully!");
-      queryClient.invalidateQueries({ queryKey: ["user-wallet"] });
-      queryClient.invalidateQueries({ queryKey: ["user-wallets"] });
-      queryClient.invalidateQueries({ queryKey: ["credits-transactions"] });
-      queryClient.invalidateQueries({ queryKey: ["package-transactions"] });
+    onSuccess: () => {
+      toast.success("Package assigned");
+      for (const key of [
+        "user-wallets",
+        "credits-transactions",
+        "package-transactions",
+      ]) {
+        queryClient.invalidateQueries({ queryKey: [key] });
+      }
       setIsOpen(false);
-      resetForm();
+      setPackageId("");
+      setIntervalId("");
+      setSource("bonus");
     },
-    onError: (error: any) => {
-      toast.error(error.response?.data?.message || "Failed to assign package");
-    },
+    onError: (error) =>
+      toast.error(getErrorMessage(error, "The package could not be assigned.")),
   });
 
-  const resetForm = () => {
-    setSelectedPackageId("");
-    setSelectedPlanId("");
-    setIncreaseSource("bonus");
-  };
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-
-    if (!selectedPackageId || !selectedPlanId) {
-      toast.error("Please select both a package and a plan");
-      return;
-    }
-
-    mutation.mutate({
-      user_id: wallet.user as string,
-      package_id: selectedPackageId,
-      plan_id: selectedPlanId,
-      increase_source: increaseSource,
-      email: wallet.email,
-    });
-  };
-
-  const handleClose = () => {
-    if (!mutation.isPending) {
-      setIsOpen(false);
-      resetForm();
-    }
-  };
-
-  const isLoading = isPackagesLoading || isPlansLoading;
-
   return (
-    <Modal isOpen={isOpen} setIsOpen={handleClose}>
+    <Modal isOpen={isOpen} setIsOpen={setIsOpen}>
       <Modal.Backdrop>
-        <Modal.Content className="max-w-md">
+        <Modal.Content size="sm">
           <Modal.Header>
-            <Modal.Title className="flex items-center gap-2">
-              <PackageIcon className="text-primary h-5 w-5" />
-              Assign Package
-            </Modal.Title>
+            <Modal.Title>Assign package</Modal.Title>
             <Modal.Close />
           </Modal.Header>
 
-          <form onSubmit={handleSubmit}>
-            <Modal.Body className="space-y-4">
-              {/* User Info */}
-              <div className="bg-muted rounded-lg p-4">
-                <div className="text-muted-foreground text-sm">User</div>
-                <div className="text-foreground font-semibold">
-                  {wallet.email || "User"}
-                </div>
-              </div>
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              mutation.mutate({
+                user_id: wallet.user,
+                package_id: packageId,
+                interval_id: intervalId,
+                increase_source: source,
+                email: wallet.email,
+              });
+            }}
+          >
+            <Modal.Body className="space-y-5">
+              <p className="text-sm">
+                For <strong className="font-medium">{wallet.email}</strong>
+              </p>
 
-              {/* Package Selection */}
               <div>
-                <FormControl.Label>
-                  Select Package <span className="text-red-500">*</span>
+                <FormControl.Label htmlFor="assign-package">
+                  Package
                 </FormControl.Label>
                 <FormControl
                   as="select"
-                  value={selectedPackageId}
-                  onChange={(e) => {
-                    setSelectedPackageId(e.target.value);
-                    setSelectedPlanId(""); // Reset plan when package changes
+                  id="assign-package"
+                  value={packageId}
+                  onChange={(event) => {
+                    setPackageId(event.target.value);
+                    setIntervalId("");
                   }}
-                  disabled={mutation.isPending || isLoading}
                   required
                 >
-                  <option value="">Select a package</option>
-                  {packages.map((pkg) => (
-                    <option key={pkg._id} value={pkg._id}>
-                      {pkg.name}
+                  <option value="">Choose a package</option>
+                  {packages.map(({ _id, name }) => (
+                    <option key={_id} value={_id}>
+                      {name}
                     </option>
                   ))}
                 </FormControl>
               </div>
 
-              {/* Plan Selection */}
               <div>
-                <FormControl.Label>
-                  Select Plan <span className="text-red-500">*</span>
+                <FormControl.Label htmlFor="assign-interval">
+                  Interval
                 </FormControl.Label>
                 <FormControl
                   as="select"
-                  value={selectedPlanId}
-                  onChange={(e) => setSelectedPlanId(e.target.value)}
-                  disabled={
-                    mutation.isPending || isLoading || !selectedPackageId
-                  }
+                  id="assign-interval"
+                  value={intervalId}
+                  onChange={(event) => setIntervalId(event.target.value)}
+                  disabled={!packageId}
                   required
                 >
-                  <option value="">Select a plan</option>
-                  {filteredPlans.map((pp) => {
-                    const planId =
-                      typeof pp.interval === "string"
-                        ? pp.interval
-                        : (pp.interval as any)?._id;
-                    const planName =
-                      typeof pp.interval === "object"
-                        ? (pp.interval as any)?.name
-                        : "Standard Plan";
-                    return (
-                      <option key={planId} value={planId}>
-                        {planName} ({pp.credits} credits)
-                      </option>
-                    );
-                  })}
+                  <option value="">Choose an interval</option>
+                  {prices.map(({ interval, credits }) => (
+                    <option key={interval._id} value={interval._id}>
+                      {interval.name}, {formatNumber(credits)} credits
+                    </option>
+                  ))}
                 </FormControl>
-                {!selectedPackageId && (
-                  <FormControl.Helper>
-                    Please select a package first
-                  </FormControl.Helper>
-                )}
               </div>
 
-              {/* Increase Source */}
               <div>
-                <FormControl.Label>
-                  Increase Source <span className="text-red-500">*</span>
+                <FormControl.Label htmlFor="assign-source">
+                  Reason
                 </FormControl.Label>
                 <FormControl
                   as="select"
-                  value={increaseSource}
-                  onChange={(e) => setIncreaseSource(e.target.value as any)}
-                  disabled={mutation.isPending}
-                  required
+                  id="assign-source"
+                  value={source}
+                  onChange={(event) =>
+                    setSource(event.target.value as typeof source)
+                  }
                 >
                   <option value="bonus">Bonus</option>
-                  <option value="payment">Payment</option>
+                  <option value="payment">Paid outside the website</option>
                 </FormControl>
-                <FormControl.Helper>
-                  Was this package paid for or given as a bonus?
-                </FormControl.Helper>
               </div>
 
-              {/* Plan Summary */}
-              {selectedPlanDetails && (
-                <div className="bg-primary/10 border-primary/20 space-y-2 rounded-lg border p-4">
-                  <div className="flex items-center justify-between">
-                    <span className="text-muted-foreground text-sm">
-                      Credits to add:
-                    </span>
-                    <span className="text-primary font-bold">
-                      +{selectedPlanDetails.credits}
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between text-sm">
-                    <span className="text-muted-foreground text-sm">
-                      New Total:
-                    </span>
-                    <span className="text-foreground font-semibold">
-                      {(wallet.credits || 0) + selectedPlanDetails.credits}{" "}
-                      credits
-                    </span>
-                  </div>
-                </div>
+              {price && (
+                <p className="text-muted-foreground text-sm">
+                  The balance goes from {formatNumber(wallet.credits)} to{" "}
+                  <strong className="text-foreground font-medium">
+                    {formatNumber(wallet.credits + price.credits)}
+                  </strong>{" "}
+                  credits.
+                </p>
               )}
             </Modal.Body>
 
@@ -249,30 +162,12 @@ const AssignPackageModal = ({
               <Button
                 type="button"
                 variant="outline"
-                onClick={handleClose}
-                disabled={mutation.isPending}
+                onClick={() => setIsOpen(false)}
               >
                 Cancel
               </Button>
-              <Button
-                type="submit"
-                disabled={mutation.isPending || !selectedPlanId}
-              >
-                {mutation.isPending ? (
-                  <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Assigning...
-                  </>
-                ) : (
-                  <>
-                    {increaseSource === "bonus" ? (
-                      <Gift className="mr-2 h-4 w-4" />
-                    ) : (
-                      <CreditCard className="mr-2 h-4 w-4" />
-                    )}
-                    Assign Package
-                  </>
-                )}
+              <Button type="submit" isLoading={mutation.isPending}>
+                Assign package
               </Button>
             </Modal.Footer>
           </form>

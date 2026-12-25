@@ -1,22 +1,21 @@
 "use client";
 
+import AuthHeading from "@/components/(auth)/AuthHeading";
+import GoogleSignin from "@/components/(auth)/GoogleSignin";
 import { Button } from "@/components/ui/Button";
 import { FormControl } from "@/components/ui/FormControl";
-import useUser from "@/hooks/states/useUser";
-import { googleSignIn, signIn } from "@/services/auth.service";
+import { PasswordInput } from "@/components/ui/PasswordInput";
+import useStartSession from "@/hooks/states/useStartSession";
+import { signIn } from "@/services/auth.service";
 import type { SignInPayload } from "@/types/auth.type";
-import { GoogleLogin } from "@react-oauth/google";
-import { Eye, EyeOff } from "lucide-react";
+import getErrorMessage from "@/utils/getErrorMessage";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import React, { useState } from "react";
+import React from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "react-toastify";
 
 const SigninForm: React.FC = () => {
-  const [showPassword, setShowPassword] = useState(false);
-  const { setUser } = useUser();
-  const router = useRouter();
+  const startSession = useStartSession();
 
   const {
     register,
@@ -26,152 +25,69 @@ const SigninForm: React.FC = () => {
 
   const onSubmit = async (data: SignInPayload) => {
     try {
-      const response = await signIn(data); // API call
-      if (response?.data?.token && response?.data?.info) {
-        setUser({ ...response.data, is_authenticated: true }); // store user in redux
-        toast.success("Login successful!");
-        router.push("/");
-      }
-    } catch (error: any) {
-      toast.error(error?.response?.data?.message || "Login failed");
+      const response = await signIn(data);
+      startSession(response.data);
+    } catch (error) {
+      toast.error(getErrorMessage(error, "Sign-in failed. Please try again."));
     }
   };
 
   return (
-    <div>
-      <form className="p-6 md:p-8" onSubmit={handleSubmit(onSubmit)}>
-        <div className="flex flex-col gap-6">
-          {/* Title */}
-          <div className="flex flex-col items-center text-center">
-            <h1 className="text-2xl font-bold">Welcome Back</h1>
-            <p className="text-muted-foreground text-balance">
-              Sign in to your account
-            </p>
-          </div>
+    <form className="space-y-6" onSubmit={handleSubmit(onSubmit)} noValidate>
+      <AuthHeading title="Welcome back">Sign in to your account</AuthHeading>
 
-          {/* Email */}
-          <div className="grid gap-3">
-            <label htmlFor="email">Email</label>
-            <FormControl
-              id="email"
-              type="email"
-              placeholder="Enter your email"
-              {...register("email", { required: "Email is required" })}
-            />
-            {errors.email && (
-              <span className="text-sm text-red-500">
-                {errors.email.message}
-              </span>
-            )}
-          </div>
+      <div>
+        <FormControl.Label htmlFor="email">Email</FormControl.Label>
+        <FormControl
+          id="email"
+          type="email"
+          autoComplete="email"
+          placeholder="you@example.com"
+          aria-invalid={Boolean(errors.email)}
+          {...register("email", { required: "Email is required" })}
+        />
+        {errors.email && (
+          <FormControl.Error>{errors.email.message}</FormControl.Error>
+        )}
+      </div>
 
-          {/* Password */}
-          <div className="grid gap-3">
-            <div className="flex items-center">
-              <label htmlFor="password">Password</label>
-              <a
-                href="#"
-                className="ml-auto text-sm underline-offset-2 hover:underline"
-              >
-                Forgot your password?
-              </a>
-            </div>
-            <div className="relative">
-              <FormControl
-                id="password"
-                type={showPassword ? "text" : "password"}
-                placeholder="Enter your password"
-                {...register("password", { required: "Password is required" })}
-                className="pr-10"
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword((prev) => !prev)}
-                className="text-muted-foreground hover:text-foreground absolute top-1/2 right-3 -translate-y-1/2"
-              >
-                {showPassword ? (
-                  <EyeOff className="h-4 w-4" />
-                ) : (
-                  <Eye className="h-4 w-4" />
-                )}
-              </button>
-            </div>
-            {errors.password && (
-              <span className="text-sm text-red-500">
-                {errors.password.message}
-              </span>
-            )}
-          </div>
-
-          {/* Remember me */}
-          <div className="flex items-center gap-2">
-            <input
-              id="remember"
-              type="checkbox"
-              className="checkbox cursor-pointer"
-              defaultChecked
-            />
-            <label htmlFor="remember" className="cursor-pointer text-sm">
-              Remember me
-            </label>
-          </div>
-
-          {/* Submit */}
-          <Button type="submit" className="w-full" disabled={isSubmitting}>
-            {isSubmitting ? "Logging in..." : "Login"}
-          </Button>
-
-          <div className="relative">
-            <div className="absolute inset-0 flex items-center">
-              <span className="w-full border-t" />
-            </div>
-            <div className="relative flex justify-center text-xs uppercase">
-              <span className="bg-card text-muted-foreground px-2">
-                Or continue with
-              </span>
-            </div>
-          </div>
-
-          <div className="flex justify-center">
-            <GoogleLogin
-              onSuccess={async (credentialResponse) => {
-                if (credentialResponse.credential) {
-                  try {
-                    const response = await googleSignIn({
-                      id_token: credentialResponse.credential,
-                    });
-                    if (response?.data?.token && response?.data?.info) {
-                      setUser({ ...response.data, is_authenticated: true });
-                      toast.success("Login successful with Google!");
-                      router.push("/");
-                    }
-                  } catch (error: any) {
-                    toast.error(
-                      error?.response?.data?.message || "Google login failed",
-                    );
-                  }
-                }
-              }}
-              onError={() => {
-                toast.error("Google login failed");
-              }}
-              useOneTap
-              theme="outline"
-              shape="rectangular"
-              width="320px"
-            />
-          </div>
-
-          {/* Signup link */}
-          <div className="text-center text-sm">
-            Don&apos;t have an account?{" "}
-            <Link href="/signup" className="underline underline-offset-4">
-              Signup
-            </Link>
-          </div>
+      <div>
+        <div className="flex items-baseline justify-between">
+          <FormControl.Label htmlFor="password">Password</FormControl.Label>
+          <Link
+            href="/forgot-password"
+            className="text-muted-foreground hover:text-foreground text-sm underline-offset-4 hover:underline"
+          >
+            Forgot password?
+          </Link>
         </div>
-      </form>
-    </div>
+        <PasswordInput
+          id="password"
+          autoComplete="current-password"
+          aria-invalid={Boolean(errors.password)}
+          {...register("password", { required: "Password is required" })}
+        />
+        {errors.password && (
+          <FormControl.Error>{errors.password.message}</FormControl.Error>
+        )}
+      </div>
+
+      <Button type="submit" className="w-full" isLoading={isSubmitting}>
+        Sign in
+      </Button>
+
+      <GoogleSignin />
+
+      <p className="text-muted-foreground text-center text-sm">
+        Don&apos;t have an account?{" "}
+        <Link
+          href="/signup"
+          className="text-foreground font-medium underline underline-offset-4"
+        >
+          Create one
+        </Link>
+      </p>
+    </form>
   );
 };
 

@@ -2,11 +2,7 @@
 type FormDataValue = string | number | boolean | File | Blob;
 type FormDataObject = {
   [key: string]:
-    | FormDataValue
-    | FormDataValue[]
-    | Record<string, any>
-    | null
-    | undefined;
+    FormDataValue | FormDataValue[] | Record<string, any> | null | undefined;
 };
 
 interface FormDataConverterOptions {
