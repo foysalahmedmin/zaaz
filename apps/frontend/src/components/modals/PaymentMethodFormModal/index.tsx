@@ -10,22 +10,13 @@ import {
   updatePaymentMethod,
 } from "@/services/payment-method.service";
 import type { TPaymentMethod } from "@/types/payment-method.type";
+import isJsonObject from "@/utils/isJsonObject";
 
 type PaymentMethodFormModalProps = {
   /** Without it the form creates a new one. */
   method?: TPaymentMethod | null;
   isOpen: boolean;
   setIsOpen: (open: boolean) => void;
-};
-
-const isJsonObject = (text: string) => {
-  if (!text) return true;
-  try {
-    const value = JSON.parse(text);
-    return typeof value === "object" && value !== null && !Array.isArray(value);
-  } catch {
-    return false;
-  }
 };
 
 const toForm = (method?: TPaymentMethod | null) => ({
@@ -84,7 +75,7 @@ const FIELDS: TFormField<TForm>[] = [
       "Saved keys are never shown here. Leave it empty to keep them, or to use the keys of the server.",
     rules: {
       validate: (value) =>
-        isJsonObject(value as string) || "This is not a JSON object",
+        !value || isJsonObject(value as string) || "This is not a JSON object",
     },
   },
   {

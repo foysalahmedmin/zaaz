@@ -1,6 +1,7 @@
 "use client";
 
 import PackageHistoriesDataTableSection from "@/components/(common)/packages-details-page/PackageHistoriesDataTableSection";
+import PackageLimitsSection from "@/components/(common)/packages-details-page/PackageLimitsSection";
 import PackageHistoryViewModal from "@/components/modals/PackageHistoryViewModal";
 import DetailsState from "@/components/partials/DetailsState";
 import PageHeader from "@/components/sections/PageHeader";
@@ -53,7 +54,10 @@ const PackagesDetailsPage = () => {
             className="lg:grid-cols-3"
             items={[
               { label: "Key", value: pkg.value },
-              { label: "Type", value: pkg.type },
+              {
+                label: "Type",
+                value: pkg.type === "credits" ? "Credits" : "Subscription",
+              },
               { label: "Badge", value: pkg.badge },
               { label: "Position", value: pkg.sequence },
               {
@@ -136,6 +140,8 @@ const PackagesDetailsPage = () => {
           </Table>
         </Card.Content>
       </Card>
+
+      <PackageLimitsSection packageId={pkg._id} features={pkg.features} />
 
       <Card>
         <Card.Header className="border-b">

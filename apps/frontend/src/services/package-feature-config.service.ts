@@ -4,7 +4,7 @@ import type {
   TPackageFeatureConfig,
   TPackageFeatureConfigResponse,
   TPackageFeatureConfigsResponse,
-} from "../types/package-feature-config.type";
+} from "@/types/package-feature-config.type";
 
 export const getPackageFeatureConfigs = async (
   query?: Record<string, any>,
@@ -12,13 +12,6 @@ export const getPackageFeatureConfigs = async (
   const { data } = await api.get("/api/package-feature-configs", {
     params: query,
   });
-  return data;
-};
-
-export const getPackageFeatureConfig = async (
-  id: string,
-): Promise<TPackageFeatureConfigResponse> => {
-  const { data } = await api.get(`/api/package-feature-configs/${id}`);
   return data;
 };
 
@@ -40,28 +33,9 @@ export const updatePackageFeatureConfig = async (
   return data;
 };
 
-export const bulkUpsertPackageConfigs = async (
-  packageId: string,
-  configs: any[],
-): Promise<TResponse<null>> => {
-  const { data } = await api.post(`/api/packages/${packageId}/configs/bulk`, {
-    configs,
-  });
-  return data;
-};
-
 export const deletePackageFeatureConfig = async (
   id: string,
 ): Promise<TResponse<null>> => {
   const { data } = await api.delete(`/api/package-feature-configs/${id}`);
-  return data;
-};
-
-export const deletePackageFeatureConfigPermanent = async (
-  id: string,
-): Promise<TResponse<null>> => {
-  const { data } = await api.delete(
-    `/api/package-feature-configs/${id}/permanent`,
-  );
   return data;
 };
