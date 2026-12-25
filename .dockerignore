@@ -1,0 +1,26 @@
+# Read by both Dockerfiles, which build from the repository root
+**/node_modules
+**/dist
+**/.next
+**/coverage
+**/*.tsbuildinfo
+**/.eslintcache
+
+# Uploads and logs are mounted
+**/logs
+**/*.log
+apps/backend/uploads
+
+# Secrets are passed when the container starts, never copied into the image
+**/.env
+**/.env.*
+**/credentials
+
+**/.DS_Store
+.git
+.github
+.vscode
+.idea
+infra
+**/docs
+**/*.md

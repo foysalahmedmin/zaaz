@@ -4,8 +4,8 @@ services:
   # Main Application
   app:
     build:
-      context: ../../apps/backend
-      dockerfile: ../../infra/docker/Dockerfile
+      context: ../..
+      dockerfile: infra/docker/Dockerfile
       target: ${TARGET:-development}
     container_name: main-server-app
     restart: unless-stopped
@@ -26,10 +26,13 @@ services:
       - app-network
     volumes:
       # Development: Mount source code for hot reload
-      - ${DEV_VOLUME_MOUNT:-../../apps/backend/src:/app/src}
-      - ${DEV_VOLUME_MOUNT:-../../apps/backend/package.json:/app/package.json}
+      - ${DEV_VOLUME_MOUNT:-../../apps/backend/src:/app/apps/backend/src}
+      - ${DEV_VOLUME_MOUNT:-../../apps/backend/package.json:/app/apps/backend/package.json}
       # Logs directory for both dev and prod
-      - ../../apps/backend/logs:/app/logs
+      - ../../apps/backend/logs:/app/apps/backend/logs
+      - ../../apps/backend/uploads:/app/apps/backend/uploads
+      # The Google Cloud key is not in the image
+      - ../../apps/backend/credentials:/app/apps/backend/credentials:ro
     command: ${DOCKER_CMD:-pnpm run start:dev}
 
   # Redis Cache

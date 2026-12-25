@@ -11,8 +11,8 @@ services:
   # Main Application
   app:
     build:
-      context: ../../apps/backend
-      dockerfile: ../../infra/docker/Dockerfile
+      context: ../..
+      dockerfile: infra/docker/Dockerfile
       target: development
     container_name: zaaz-server-app
     restart: unless-stopped
@@ -42,9 +42,12 @@ services:
     networks:
       - dev-network
     volumes:
-      - ../../apps/backend/src:/app/src
-      - ../../apps/backend/package.json:/app/package.json
-      - ../../apps/backend/logs:/app/logs
+      - ../../apps/backend/src:/app/apps/backend/src
+      - ../../apps/backend/package.json:/app/apps/backend/package.json
+      - ../../apps/backend/logs:/app/apps/backend/logs
+      - ../../apps/backend/uploads:/app/apps/backend/uploads
+      # The Google Cloud key is not in the image
+      - ../../apps/backend/credentials:/app/apps/backend/credentials:ro
     command: pnpm run start:dev
 
   # ==========================================
@@ -99,7 +102,6 @@ services:
     environment:
       RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-admin}
       RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASS:-admin123}
-      RABBITMQ_VM_MEMORY_HIGH_WATERMARK: 512MB
     volumes:
       - rabbitmq_data:/var/lib/rabbitmq
     networks:
@@ -175,7 +177,7 @@ services:
       kafka:
         condition: service_healthy
     ports:
-      - '${KAFKA_UI_PORT:-8080}:8080'
+      - '${KAFKA_UI_PORT:-8083}:8080'
     environment:
       KAFKA_CLUSTERS_0_NAME: zaaz-cluster
       KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:9093

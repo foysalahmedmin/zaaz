@@ -1,11 +1,14 @@
+# Build from the repository root, where the lockfile is:
+#   docker build -f infra/docker/Dockerfile --target production .
+
 # =========================
 # Stage 1: Base
 # =========================
 FROM ubuntu:22.04 AS base
 
 ENV DEBIAN_FRONTEND=noninteractive
-ENV PNPM_HOME="/pnpm"
-ENV PATH="$PNPM_HOME:$PATH"
+# No questions from pnpm, there is nobody to answer them
+ENV CI=true
 WORKDIR /app
 
 # Install system dependencies
@@ -19,12 +22,12 @@ RUN apt-get update && apt-get install -y \
     git \
     && rm -rf /var/lib/apt/lists/*
 
-# Install Node.js 18 LTS
-RUN curl -fsSL https://deb.nodesource.com/setup_18.x | bash - \
+# Install Node.js 24 LTS
+RUN curl -fsSL https://deb.nodesource.com/setup_24.x | bash - \
     && apt-get install -y nodejs
 
-# Install pnpm globally
-RUN corepack enable && corepack prepare pnpm@latest --activate
+# The version in package.json. Not with corepack, which keeps it for root only.
+RUN npm install -g pnpm@10.33.2
 
 # Add non-root user
 RUN groupadd -r appuser && useradd -r -g appuser -s /bin/bash -d /app appuser
@@ -44,13 +47,16 @@ RUN apt-get update && apt-get install -y \
     && rm -rf /var/lib/apt/lists/*
 
 # Copy package files
-COPY --chown=appuser:appuser package.json pnpm-lock.yaml* ./
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY apps/backend/package.json apps/backend/
 
 # Install all dependencies
-RUN pnpm install
+RUN pnpm install --frozen-lockfile --filter @zaaz/backend
 
 # Copy source code
-COPY --chown=appuser:appuser . .
+COPY apps/backend apps/backend
+RUN chown -R appuser:appuser apps/backend
+WORKDIR /app/apps/backend
 
 # Switch to app user
 USER appuser
@@ -65,25 +71,28 @@ CMD ["pnpm", "run", "start:dev"]
 # =========================
 FROM base AS production
 
-ENV NODE_ENV=production
 ENV HUSKY=0
 
 # Copy package files and install all deps (needed for build)
-COPY package.json pnpm-lock.yaml* ./
-RUN pnpm install --frozen-lockfile
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY apps/backend/package.json apps/backend/
+RUN pnpm install --frozen-lockfile --filter @zaaz/backend
 
 # Copy app files and build
-COPY . .
-RUN pnpm run build
+COPY apps/backend apps/backend
+RUN pnpm build:backend
 
-# Remove dev dependencies, source, and cache
+# Start over with only the production dependencies
 # Use --ignore-scripts to skip prepare script (husky) during production install
-RUN pnpm install --frozen-lockfile --prod --ignore-scripts && \
-    rm -rf src node_modules/.cache .husky && \
+RUN rm -rf node_modules apps/backend/node_modules apps/backend/src && \
+    pnpm install --frozen-lockfile --prod --ignore-scripts --filter @zaaz/backend && \
     pnpm store prune
 
-# Adjust permissions
-RUN chown -R appuser:appuser /app
+ENV NODE_ENV=production
+WORKDIR /app/apps/backend
+
+# The app writes only here
+RUN mkdir -p logs uploads && chown -R appuser:appuser logs uploads
 USER appuser
 
 EXPOSE 5000

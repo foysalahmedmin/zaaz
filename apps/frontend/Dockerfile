@@ -1,65 +1,53 @@
+# Build from the repository root, where the lockfile is:
+#   docker build -f apps/frontend/Dockerfile --build-arg NEXT_PUBLIC_API_URL=https://api.example.com .
+
 # =========================
 # Stage 1: Build
 # =========================
-FROM node:18-alpine AS builder
+FROM node:24-alpine AS builder
 
 WORKDIR /app
 
-# Build arguments for Vite environment variables
-ARG VITE_API_URL
-ARG VITE_APP_URL
+# Next.js writes these into the pages, so they are needed for the build
+ARG NEXT_PUBLIC_API_URL
+ARG NEXT_PUBLIC_APP_URL
+ARG NEXT_PUBLIC_GOOGLE_CLIENT_ID
+ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
+ENV NEXT_PUBLIC_APP_URL=$NEXT_PUBLIC_APP_URL
+ENV NEXT_PUBLIC_GOOGLE_CLIENT_ID=$NEXT_PUBLIC_GOOGLE_CLIENT_ID
 
-# Set as environment variables for Vite build
-ENV VITE_API_URL=$VITE_API_URL
-ENV VITE_APP_URL=$VITE_APP_URL
-
-# Install pnpm
-RUN corepack enable && corepack prepare pnpm@latest --activate
-
-# Copy package files
-COPY package.json pnpm-lock.yaml* ./
+# No questions from pnpm, there is nobody to answer them
+ENV CI=true
+RUN npm install -g pnpm@10.33.2
 
 # Install dependencies
-RUN pnpm install --frozen-lockfile
-
-# Copy source code
-COPY . .
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY apps/frontend/package.json apps/frontend/
+RUN pnpm install --frozen-lockfile --filter @zaaz/frontend
 
 # Build the application
-RUN pnpm run build
+COPY apps/frontend apps/frontend
+RUN pnpm build:frontend
+
+# Start over with only the production dependencies
+RUN rm -rf node_modules apps/frontend/node_modules apps/frontend/.next/cache && \
+    pnpm install --frozen-lockfile --prod --ignore-scripts --filter @zaaz/frontend
 
 # =========================
 # Stage 2: Production
 # =========================
-FROM node:18-alpine AS production
+FROM node:24-alpine AS production
 
-WORKDIR /app
+ENV NODE_ENV=production
 
+COPY --from=builder --chown=node:node /app /app
+WORKDIR /app/apps/frontend
+USER node
 
-
-
-# Install pnpm
-RUN corepack enable && corepack prepare pnpm@latest --activate
-
-# Copy package.json only (no lockfile needed for single package install)
-COPY package.json ./
-
-# Install only vite for preview (lightweight)
-RUN pnpm install vite
-
-# Copy vite config for preview
-COPY vite.config.ts ./
-
-# Copy built files from builder stage
-COPY --from=builder /app/dist ./dist
-
-# Expose port 8080 (matching vite.config.ts)
 EXPOSE 8080
 
 # Health check
 HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
     CMD wget --no-verbose --tries=1 --spider http://localhost:8080/ || exit 1
 
-# Use vite preview from package.json (matches the preview script)
-CMD ["pnpm", "run", "preview"]
-
+CMD ["node_modules/.bin/next", "start", "-p", "8080"]

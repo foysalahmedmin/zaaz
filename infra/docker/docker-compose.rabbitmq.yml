@@ -18,23 +18,15 @@ services:
       # Virtual Host
       RABBITMQ_DEFAULT_VHOST: ${RABBITMQ_VHOST:-/}
       
-      # Memory Configuration
-      RABBITMQ_VM_MEMORY_HIGH_WATERMARK: 512MB
-      RABBITMQ_VM_MEMORY_HIGH_WATERMARK_PAGING_RATIO: 0.75
-      
       # Disk Space Configuration
       RABBITMQ_DISK_FREE_LIMIT: 2GB
       
       # Logging
-      RABBITMQ_LOGS: -
+      RABBITMQ_LOGS: "-"
       RABBITMQ_LOG_LEVEL: info
-      
-      # Plugins
-      RABBITMQ_ENABLED_PLUGINS_FILE: /etc/rabbitmq/enabled_plugins
     volumes:
       - rabbitmq_data:/var/lib/rabbitmq
       - rabbitmq_logs:/var/log/rabbitmq
-      - ./rabbitmq/enabled_plugins:/etc/rabbitmq/enabled_plugins:ro
     networks:
       - rabbitmq-network
     healthcheck:
