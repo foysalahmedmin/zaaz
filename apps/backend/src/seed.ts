@@ -112,11 +112,25 @@ const seedDemo = async () => {
   }
 
   const packages = [
-    { value: 'free', name: 'Free', price: 0, credits: 100, is_initial: true },
-    { value: 'starter', name: 'Starter', price: 9, credits: 5000 },
+    {
+      value: 'free',
+      name: 'Free',
+      description: 'Try the tools before you pay',
+      price: 0,
+      credits: 100,
+      is_initial: true,
+    },
+    {
+      value: 'starter',
+      name: 'Starter',
+      description: 'For occasional use',
+      price: 9,
+      credits: 5000,
+    },
     {
       value: 'pro',
       name: 'Pro',
+      description: 'For daily use',
       price: 29,
       credits: 20000,
       badge: 'Most popular',
@@ -129,8 +143,6 @@ const seedDemo = async () => {
     await createPackage({
       ...data,
       type: 'subscription',
-      description: `${credits.toLocaleString('en-US')} credits every month`,
-      points: [`${credits.toLocaleString('en-US')} credits`, 'All AI tools'],
       sequence: index + 1,
       is_active: true,
       features,

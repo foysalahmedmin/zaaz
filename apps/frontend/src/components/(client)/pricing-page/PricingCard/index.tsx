@@ -10,6 +10,9 @@ import { Check } from "lucide-react";
 import Link from "next/link";
 import React from "react";
 
+// More names than this make the card a wall of text
+const MAX_TOOLS = 4;
+
 type PricingCardProps = {
   package: TPackage;
   intervalId?: string;
@@ -23,11 +26,13 @@ export const PricingCard: React.FC<PricingCardProps> = ({
 }) => {
   const { user } = useUser();
 
-  // A package without a price for the chosen interval shows its main one
+  // The main price: for a package that has none for the chosen interval, and
+  // for the free one, because that is what a new account is given
+  const main = pkg.prices.find(({ is_initial }) => is_initial) ?? pkg.prices[0];
   const price =
-    pkg.prices.find(({ interval }) => interval._id === intervalId) ??
-    pkg.prices.find(({ is_initial }) => is_initial) ??
-    pkg.prices[0];
+    (!pkg.is_initial &&
+      pkg.prices.find(({ interval }) => interval._id === intervalId)) ||
+    main;
 
   if (!price) return null;
 
@@ -39,6 +44,26 @@ export const PricingCard: React.FC<PricingCardProps> = ({
     inBdt
       ? formatPrice(usd ? Math.round((amount * price_bdt) / usd) : 0, "BDT")
       : formatPrice(amount);
+
+  // Less per credit than the main price: what a longer period saves
+  const saving =
+    main !== price && main.price && main.credits && credits
+      ? Math.floor(
+          (1 - usd / credits / (main.price / main.credits)) * 100 + 1e-9,
+        )
+      : 0;
+
+  const tools = pkg.features
+    .filter(({ is_active, is_deleted }) => is_active && !is_deleted)
+    .sort((a, b) => (a.sequence ?? 0) - (b.sequence ?? 0))
+    .map(({ name }) => name);
+  const toolNames =
+    tools.length > MAX_TOOLS
+      ? [
+          ...tools.slice(0, MAX_TOOLS - 1),
+          `${tools.length - MAX_TOOLS + 1} more`,
+        ]
+      : tools;
 
   return (
     <Card className={cn("flex flex-col", pkg.badge && "border-accent")}>
@@ -62,9 +87,12 @@ export const PricingCard: React.FC<PricingCardProps> = ({
             <span className="text-4xl font-bold tabular-nums">
               {inCurrency(usd)}
             </span>
-            <span className="text-muted-foreground text-sm">
-              / {formatPeriod(interval.duration)}
-            </span>
+            {/* The free package is given once, not every month */}
+            {!pkg.is_initial && (
+              <span className="text-muted-foreground text-sm">
+                / {formatPeriod(interval.duration)}
+              </span>
+            )}
             {oldPrice > 0 && (
               <s className="text-muted-foreground text-sm">
                 {inCurrency(oldPrice)}
@@ -73,7 +101,19 @@ export const PricingCard: React.FC<PricingCardProps> = ({
           </p>
           <p className="mt-2 text-sm font-medium">
             {formatNumber(credits)} credits
+            {saving > 0 && (
+              <span className="text-muted-foreground font-normal">
+                {" "}
+                · {saving}% less per credit than{" "}
+                {main.interval.name.toLowerCase()}
+              </span>
+            )}
           </p>
+          {toolNames.length > 0 && (
+            <p className="text-muted-foreground mt-1 text-sm text-pretty">
+              For {new Intl.ListFormat("en").format(toolNames)}
+            </p>
+          )}
         </div>
 
         {pkg.points && pkg.points.length > 0 && (

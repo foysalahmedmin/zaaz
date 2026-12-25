@@ -2,7 +2,7 @@ import { Button } from "@/components/ui/Button";
 import Link from "next/link";
 
 const NotFoundPage = () => (
-  <main className="flex min-h-screen items-center justify-center px-4 text-center">
+  <div className="flex items-center justify-center px-4 py-24 text-center lg:py-40">
     <div className="max-w-xl space-y-6">
       <p className="text-8xl font-bold">404</p>
       <div className="space-y-2">
@@ -15,7 +15,7 @@ const NotFoundPage = () => (
         <Link href="/">Go to the home page</Link>
       </Button>
     </div>
-  </main>
+  </div>
 );
 
 export default NotFoundPage;

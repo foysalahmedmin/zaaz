@@ -8,6 +8,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: { default: SEO.title, template: `%s | ${SEO.title}` },
   description: SEO.description,
+  openGraph: { type: "website", siteName: SEO.title },
 };
 
 // Resolves the "system" theme (and covers the very first visit, before any

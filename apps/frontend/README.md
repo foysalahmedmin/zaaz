@@ -53,6 +53,7 @@ src/
 ## How it works
 
 - **Session**: the backend keeps the refresh token in an HttpOnly cookie. The access token is in the `user` cookie. `src/lib/api.ts` adds it to each request and renews it once after a 401.
+- **Home and pricing**: `src/lib/server-api.ts` loads the tools and packages on the server (kept for 60 seconds), so they are in the HTML. If the API does not answer within 3 seconds, the browser loads them.
 - **Lists**: `useList` keeps the page, search, sort and filters. `ListFilters` and `DataTable` show them.
 - **Forms**: `RecordFormModal` builds a create or edit dialog from a list of fields.
 - **Delete**: `useDeleteRecord` asks first. Most records go to `/admin/bin`, where they can be restored.

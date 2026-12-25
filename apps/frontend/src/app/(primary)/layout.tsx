@@ -1,14 +1,15 @@
 "use client";
 
 import Profile from "@/components/partials/Header/Profile";
-import Loader from "@/components/partials/Loader";
 import Logo from "@/components/partials/Logo";
 import { Button } from "@/components/ui/Button";
+import { Dropdown } from "@/components/ui/Dropdown";
 import useUser from "@/hooks/states/useUser";
 import { cn } from "@/lib/utils";
+import { Menu } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Suspense } from "react";
+import { useState } from "react";
 
 const links = [
   { href: "/pricing", name: "Pricing" },
@@ -18,6 +19,7 @@ const links = [
 const PrimaryLayout = ({ children }: { children: React.ReactNode }) => {
   const pathname = usePathname();
   const { user } = useUser();
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
 
   const navigation = links.map(({ href, name }) => (
     <Link
@@ -49,7 +51,11 @@ const PrimaryLayout = ({ children }: { children: React.ReactNode }) => {
               <Profile />
             ) : (
               <div className="flex items-center gap-2">
-                <Button asChild variant="ghost">
+                <Button
+                  asChild
+                  variant="ghost"
+                  className="hidden sm:inline-flex"
+                >
                   <Link href="/signin">Sign in</Link>
                 </Button>
                 <Button asChild>
@@ -57,13 +63,40 @@ const PrimaryLayout = ({ children }: { children: React.ReactNode }) => {
                 </Button>
               </div>
             )}
+            <Dropdown
+              isOpen={isMenuOpen}
+              setIsOpen={setIsMenuOpen}
+              className="sm:hidden"
+            >
+              <Dropdown.Trigger
+                variant="outline"
+                shape="icon"
+                aria-label="Menu"
+              >
+                <Menu className="size-5" />
+              </Dropdown.Trigger>
+              <Dropdown.Content className="start-auto end-0 mt-2 w-48">
+                {[
+                  ...links,
+                  ...(user.info ? [] : [{ href: "/signin", name: "Sign in" }]),
+                ].map(({ href, name }) => (
+                  <Link
+                    key={href}
+                    href={href}
+                    aria-current={pathname === href ? "page" : undefined}
+                    onClick={() => setIsMenuOpen(false)}
+                    className="hover:bg-muted block rounded-md px-4 py-2.5 text-sm font-medium"
+                  >
+                    {name}
+                  </Link>
+                ))}
+              </Dropdown.Content>
+            </Dropdown>
           </div>
         </div>
       </header>
 
-      <main className="flex-1">
-        <Suspense fallback={<Loader />}>{children}</Suspense>
-      </main>
+      <main className="flex-1">{children}</main>
 
       <footer className="bg-card border-t">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-6 lg:px-6">

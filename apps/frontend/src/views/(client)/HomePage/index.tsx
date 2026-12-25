@@ -1,9 +1,14 @@
 "use client";
 
+import PackageList from "@/components/(client)/pricing-page/PackageList";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import usePublicPackages from "@/hooks/states/usePublicPackages";
 import useUser from "@/hooks/states/useUser";
 import { fetchPublicFeatures } from "@/services/feature.service";
+import type { TFeaturesResponse } from "@/types/feature.type";
+import type { TPackagesResponse } from "@/types/package.type";
+import { formatNumber } from "@/utils/format";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 
@@ -22,14 +27,26 @@ const steps = [
   },
 ];
 
-const HomePage = () => {
+type HomePageProps = {
+  tools?: TFeaturesResponse;
+  packages?: TPackagesResponse;
+};
+
+const HomePage = ({ tools, packages: initialPackages }: HomePageProps) => {
   const { user } = useUser();
+  const { packages } = usePublicPackages(initialPackages);
 
   const { data } = useQuery({
     queryKey: ["public-features"],
     queryFn: () => fetchPublicFeatures({ sort: "sequence", limit: 6 }),
+    initialData: tools,
   });
   const features = data?.data ?? [];
+
+  // What a new account is given, whatever the admin has set it to
+  const free = packages.find(({ is_initial }) => is_initial)?.prices;
+  const freeCredits = (free?.find(({ is_initial }) => is_initial) ?? free?.[0])
+    ?.credits;
 
   return (
     <>
@@ -55,6 +72,12 @@ const HomePage = () => {
                 <Link href="/pricing">See pricing</Link>
               </Button>
             </div>
+            {!user.info && !!freeCredits && (
+              <p className="text-muted-foreground mt-4 text-sm">
+                A new account comes with {formatNumber(freeCredits)} free
+                credits.
+              </p>
+            )}
           </div>
 
           {features.length > 0 && (
@@ -62,7 +85,7 @@ const HomePage = () => {
               <Card.Header className="border-b">
                 <h2 className="font-semibold">What your credits run</h2>
               </Card.Header>
-              <ul className="divide-y px-6">
+              <ul className="divide-y px-4 md:px-6">
                 {features.map(({ _id, name, description }) => (
                   <li key={_id} className="py-4">
                     <h3 className="font-medium">{name}</h3>
@@ -94,6 +117,32 @@ const HomePage = () => {
           ))}
         </ol>
       </section>
+
+      {packages.length > 0 && (
+        <section className="mx-auto max-w-7xl px-4 pb-16 lg:px-6 lg:pb-24">
+          <PackageList heading="Packages" />
+        </section>
+      )}
+
+      {!user.info && (
+        <section className="bg-primary text-primary-foreground">
+          <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-6 px-4 py-12 md:flex-row md:items-center lg:px-6 lg:py-16">
+            <h2 className="max-w-xl text-2xl font-bold tracking-tight text-balance lg:text-3xl">
+              {freeCredits
+                ? `Try it with ${formatNumber(freeCredits)} free credits`
+                : "Create an account and look around"}
+            </h2>
+            <Button
+              asChild
+              size="lg"
+              variant="none"
+              className="bg-background text-foreground hover:bg-background/90"
+            >
+              <Link href="/signup">Create account</Link>
+            </Button>
+          </div>
+        </section>
+      )}
     </>
   );
 };
