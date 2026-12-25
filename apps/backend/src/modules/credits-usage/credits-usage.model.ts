@@ -27,7 +27,6 @@ const creditsUsageSchema = new Schema<TCreditsUsage, CreditsUsageModel>(
     },
     usage_key: {
       type: String,
-      index: true,
     },
     credit_price: {
       type: Number,

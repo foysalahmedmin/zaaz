@@ -11,7 +11,6 @@ const creditsProfitSchema = new Schema<TCreditsProfitDocument>(
     name: {
       type: String,
       required: [true, 'Name is required'],
-      unique: true,
       trim: true,
       minlength: [2, 'Name must be at least 2 characters'],
       maxlength: [100, 'Name cannot exceed 100 characters'],
@@ -39,6 +38,15 @@ const creditsProfitSchema = new Schema<TCreditsProfitDocument>(
   },
 );
 
+// Unique among the records that are not deleted
+creditsProfitSchema.index(
+  { name: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { is_deleted: false },
+    name: 'name_unique',
+  },
+);
 creditsProfitSchema.index({ created_at: -1 });
 creditsProfitSchema.index({ is_active: 1 });
 creditsProfitSchema.index({ is_deleted: 1 });

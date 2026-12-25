@@ -56,7 +56,6 @@ const featurePopupSchema = new Schema<TFeaturePopupDocument>(
       type: Schema.Types.ObjectId,
       ref: 'Feature',
       required: [true, 'Feature is required'],
-      index: true,
     },
     name: {
       type: String,
@@ -102,7 +101,6 @@ const featurePopupSchema = new Schema<TFeaturePopupDocument>(
     priority: {
       type: Number,
       default: 0,
-      index: true,
     },
     size: {
       type: String,

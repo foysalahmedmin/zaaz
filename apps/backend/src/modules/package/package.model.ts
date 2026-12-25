@@ -7,7 +7,6 @@ const packageSchema = new Schema<TPackageDocument>(
     value: {
       type: String,
       required: [true, 'Value is required'],
-      unique: true,
       trim: true,
       lowercase: true,
     },
@@ -73,7 +72,16 @@ const packageSchema = new Schema<TPackageDocument>(
 );
 
 // Indexes
-packageSchema.index({ value: 1 }, { unique: true, sparse: true });
+// Unique among the records that are not deleted
+packageSchema.index(
+  { value: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { is_deleted: false },
+    name: 'value_unique',
+  },
+);
+
 packageSchema.index({ created_at: -1 });
 packageSchema.index({ is_active: 1 });
 packageSchema.index({ is_deleted: 1 });

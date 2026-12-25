@@ -7,7 +7,6 @@ const couponSchema = new Schema<TCouponDocument>(
     code: {
       type: String,
       required: [true, 'Coupon code is required'],
-      unique: true,
       trim: true,
     },
     discount_type: {

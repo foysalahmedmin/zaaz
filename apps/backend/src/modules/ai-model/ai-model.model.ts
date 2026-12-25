@@ -7,13 +7,11 @@ const aiModelSchema = new Schema<TAiModelDocument>(
     name: {
       type: String,
       required: [true, 'Name is required'],
-      unique: true,
       trim: true,
     },
     value: {
       type: String,
       required: [true, 'Value is required'],
-      unique: true,
       trim: true,
       lowercase: true,
     },
@@ -70,7 +68,24 @@ const aiModelSchema = new Schema<TAiModelDocument>(
 );
 
 // Indexes
-aiModelSchema.index({ value: 1 }, { unique: true });
+// Unique among the records that are not deleted
+aiModelSchema.index(
+  { name: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { is_deleted: false },
+    name: 'name_unique',
+  },
+);
+aiModelSchema.index(
+  { value: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { is_deleted: false },
+    name: 'value_unique',
+  },
+);
+
 aiModelSchema.index({ is_active: 1 });
 aiModelSchema.index({ is_deleted: 1 });
 

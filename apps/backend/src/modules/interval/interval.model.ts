@@ -21,7 +21,6 @@ const intervalSchema = new Schema<TIntervalDocument>(
       type: Number,
       required: [true, 'Duration is required'],
       min: [1, 'Duration must be at least 1 day'],
-      index: true,
     },
     sequence: {
       type: Number,

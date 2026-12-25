@@ -61,10 +61,14 @@ const packageFeatureConfigSchema = new Schema<TPackageFeatureConfigDocument>(
 );
 
 // Indexes
-// Unique constraint: One config per package-feature-endpoint combination
+// One config per package, feature and endpoint, among those not deleted
 packageFeatureConfigSchema.index(
   { package: 1, feature: 1, feature_endpoint: 1 },
-  { unique: true },
+  {
+    unique: true,
+    partialFilterExpression: { is_deleted: false },
+    name: 'package_feature_endpoint_unique',
+  },
 );
 
 // Query optimization indexes

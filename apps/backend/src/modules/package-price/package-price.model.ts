@@ -12,7 +12,6 @@ const packagePriceSchema = new Schema<TPackagePriceDocument>(
       type: Schema.Types.ObjectId,
       ref: 'Interval',
       required: [true, 'Interval is required'],
-      index: true,
     },
     package: {
       type: Schema.Types.ObjectId,
