@@ -181,8 +181,8 @@ export const deleteFeatureEndpoint = async (id: string): Promise<void> => {
 export const deleteFeatureEndpointPermanent = async (
   id: string,
 ): Promise<void> => {
-  const existing = await FeatureEndpointRepository.findById(id);
-  if (!existing) {
+  const existing = await FeatureEndpointRepository.findByIds([id], true);
+  if (!existing.length) {
     throw new AppError(httpStatus.NOT_FOUND, 'Feature endpoint not found');
   }
   await FeatureEndpointRepository.permanentDeleteById(id);

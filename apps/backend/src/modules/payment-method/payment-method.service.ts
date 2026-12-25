@@ -152,9 +152,9 @@ export const deletePaymentMethod = async (id: string): Promise<void> => {
 export const deletePaymentMethodPermanent = async (
   id: string,
 ): Promise<void> => {
-  const paymentMethod = await PaymentMethodRepository.findById(id);
+  const existing = await PaymentMethodRepository.findManyWithDeleted([id]);
 
-  if (!paymentMethod) {
+  if (!existing.length) {
     throw new AppError(httpStatus.NOT_FOUND, 'Payment method not found');
   }
 

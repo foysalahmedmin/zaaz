@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 export const createBillingSettingValidationSchema = z.object({
   body: z.object({
-    credit_price: z.number().min(0, 'Credit price must be non-negative'),
+    credit_price: z.number().positive('Credit price must be more than 0'),
     currency: z.enum(['USD']).optional(),
     status: z.enum(['active', 'inactive']).optional(),
     applied_at: z.string().optional(),
@@ -13,7 +13,10 @@ export const createBillingSettingValidationSchema = z.object({
 
 export const updateBillingSettingValidationSchema = z.object({
   body: z.object({
-    credit_price: z.number().min(0).optional(),
+    credit_price: z
+      .number()
+      .positive('Credit price must be more than 0')
+      .optional(),
     currency: z.enum(['USD']).optional(),
     status: z.enum(['active', 'inactive']).optional(),
     applied_at: z.string().optional(),

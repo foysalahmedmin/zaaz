@@ -60,9 +60,9 @@ export const updateFeatureEndpointValidationSchema = z.object({
       .trim()
       .max(500, 'Description cannot exceed 500 characters')
       .optional(),
-    min_credits: z.string().trim().min(1, 'Endpoint is required').optional(),
+    endpoint: z.string().trim().min(1, 'Endpoint is required').optional(),
     method: methodEnum.optional(),
-    credits: z
+    min_credits: z
       .number({ invalid_type_error: 'Credits must be a number' })
       .int('Credits must be an integer')
       .nonnegative('Credits must be 0 or greater')

@@ -30,4 +30,20 @@ describe('FeatureEndpoint Route Integration Tests', () => {
       expect(res.body.data).toEqual(mock.data);
     });
   });
+
+  describe('PATCH /api/feature-endpoints/:id', () => {
+    it('should pass the address and the credits as a number', async () => {
+      const id = '6b2e7e95bea5a6e63fb545e4';
+      const body = { endpoint: '/api/write', min_credits: 4 };
+
+      const res = await request(app)
+        .patch(`/api/feature-endpoints/${id}`)
+        .send(body);
+      expect(res.status).toBe(httpStatus.OK);
+      expect(FeatureEndpointService.updateFeatureEndpoint).toHaveBeenCalledWith(
+        id,
+        body,
+      );
+    });
+  });
 });

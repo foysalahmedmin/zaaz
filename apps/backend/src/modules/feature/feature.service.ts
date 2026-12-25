@@ -172,8 +172,8 @@ export const deleteFeature = async (id: string): Promise<void> => {
 };
 
 export const deleteFeaturePermanent = async (id: string): Promise<void> => {
-  const existing = await FeatureRepository.findById(id);
-  if (!existing) {
+  const existing = await FeatureRepository.findByIds([id], true);
+  if (!existing.length) {
     throw new AppError(httpStatus.NOT_FOUND, 'Feature not found');
   }
   await FeatureRepository.permanentDeleteById(id);
