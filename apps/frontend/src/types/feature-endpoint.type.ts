@@ -1,11 +1,7 @@
 import type { TResponse } from "./response.type";
 
 export type TFeatureEndpointMethod =
-  | "GET"
-  | "POST"
-  | "PUT"
-  | "PATCH"
-  | "DELETE";
+  "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
 export type TFeatureEndpoint = {
   _id: string;

@@ -1,6 +1,7 @@
 import type { TResponse } from "./response.type";
 
-export type TFileType = "image" | "video" | "audio" | "file" | "pdf" | "doc" | "txt";
+export type TFileType =
+  "image" | "video" | "audio" | "file" | "pdf" | "doc" | "txt";
 export type TFileStatus = "active" | "inactive" | "archived";
 export type TFileProvider = "local" | "gcs";
 

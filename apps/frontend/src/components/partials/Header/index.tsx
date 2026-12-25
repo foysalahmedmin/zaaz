@@ -5,6 +5,7 @@ import useSetting from "@/hooks/states/useSetting";
 import { cn } from "@/lib/utils";
 import { AlignLeft, AlignRight, Menu, MoveLeft, MoveRight } from "lucide-react";
 import React, { memo } from "react";
+import Settings from "../Setting";
 import Notification from "./Notification";
 import Profile from "./Profile";
 
@@ -29,13 +30,6 @@ const Header: React.FC<HeaderProps> = memo(
       ) : (
         <AlignLeft className="size-6" />
       );
-    };
-
-    const getMobileIcon = () => {
-      if (isMobileOpen) {
-        return <Menu className="size-6" />;
-      }
-      return <Menu className="size-6" />;
     };
 
     return (
@@ -69,17 +63,14 @@ const Header: React.FC<HeaderProps> = memo(
             className="lg:hidden"
             aria-label={isMobileOpen ? "Close menu" : "Open menu"}
           >
-            {getMobileIcon()}
+            <Menu className="size-6" />
           </Button>
         </div>
 
         <div className="flex items-center gap-4">
-          <div>
-            <Notification />
-          </div>
-          <div>
-            <Profile />
-          </div>
+          <Settings />
+          <Notification />
+          <Profile />
         </div>
       </header>
     );

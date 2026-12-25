@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 export type OverlayState = {
   isOpen: boolean;
@@ -7,6 +7,9 @@ export type OverlayState = {
   onToggle: () => void;
   onOpenChange: (open: boolean) => void;
 };
+
+/** Open overlays, the top one last. Escape closes only that one. */
+const openOverlays: symbol[] = [];
 
 const useOverlayState = (
   isOpenProp?: boolean,
@@ -40,6 +43,29 @@ const useOverlayState = (
       setIsOpen(isOpenProp);
     }
   }, [isOpenProp]);
+
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const overlay = Symbol();
+    openOverlays.push(overlay);
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && openOverlays.at(-1) === overlay) {
+        event.stopImmediatePropagation();
+        onCloseRef.current();
+      }
+    };
+    document.addEventListener("keydown", onKeyDown);
+
+    return () => {
+      openOverlays.splice(openOverlays.indexOf(overlay), 1);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [isOpen]);
 
   return { isOpen, onOpen, onClose, onToggle, onOpenChange };
 };

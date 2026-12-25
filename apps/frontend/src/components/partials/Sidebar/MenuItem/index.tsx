@@ -24,6 +24,7 @@ const Comp: React.FC<{
   className?: string;
   path?: string;
   onClick?: () => void;
+  "data-active"?: boolean;
 }> = ({ children, className, path, onClick, ...props }) => {
   return (
     <>
@@ -109,6 +110,7 @@ const MenuItem: React.FC<Props> = ({ index, item }) => {
       <Comp
         path={path}
         onClick={handler}
+        data-active={isActive}
         className={cn(
           "relative flex items-center gap-2 px-2 py-2 lg:gap-3 lg:px-3",
           {
@@ -147,8 +149,8 @@ const MenuItem: React.FC<Props> = ({ index, item }) => {
               {badges?.map((badge) => (
                 <Badge key={badge}>{badge}</Badge>
               ))}
-              {path === "notifications" && unreadNotifications > 0 && (
-                <Badge className="bg-destructive text-destructive-foreground flex size-5 animate-pulse items-center justify-center rounded-full p-0 text-[10px]">
+              {path === "/admin/notifications" && unreadNotifications > 0 && (
+                <Badge className="h-5 min-w-5 justify-center px-1 tabular-nums">
                   {unreadNotifications > 99 ? "99+" : unreadNotifications}
                 </Badge>
               )}

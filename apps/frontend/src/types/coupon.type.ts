@@ -7,18 +7,10 @@ export type TCoupon = {
   code: string;
   discount_type: TDiscountType;
   discount_value: number;
-  fixed_amount: {
-    USD: number;
-    BDT: number;
-  };
-  min_purchase_amount: {
-    USD: number;
-    BDT: number;
-  };
-  max_discount_amount: {
-    USD: number;
-    BDT: number;
-  };
+  /** Amounts are in US dollars; 0 means no limit. */
+  fixed_amount: number;
+  min_purchase_amount: number;
+  max_discount_amount: number;
   valid_from: string;
   valid_until: string;
   usage_limit: number;
@@ -32,3 +24,7 @@ export type TCoupon = {
 
 export type TCouponResponse = TResponse<TCoupon>;
 export type TCouponsResponse = TResponse<TCoupon[]>;
+
+export type TValidateCouponResponse = TResponse<{
+  discount_amount: number;
+}>;

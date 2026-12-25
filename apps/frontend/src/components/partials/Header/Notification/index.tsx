@@ -15,12 +15,28 @@ const Notification: React.FC = () => {
 
   const [isOpen, setIsOpen] = useState(false);
 
+  const onOpen = () => {
+    setIsOpen(true);
+    // The browser only asks after a click, and only once
+    if (window.Notification?.permission === "default") {
+      window.Notification.requestPermission();
+    }
+  };
+
   return (
     <div className="flex h-full items-center">
-      <button onClick={() => setIsOpen(true)} className="relative pr-1">
-        <BellIcon className="size-6 cursor-pointer" />
+      <button
+        type="button"
+        onClick={onOpen}
+        aria-label={
+          unread > 0 ? `Notifications, ${unread} unread` : "Notifications"
+        }
+        title="Notifications"
+        className="relative cursor-pointer"
+      >
+        <BellIcon className="size-6" />
         {unread > 0 && (
-          <span className="bg-accent text-accent-foreground absolute -top-1 right-0 inline-flex h-4 min-w-4 transform items-center justify-center rounded-full text-[10px] font-bold">
+          <span className="bg-accent text-accent-foreground absolute -end-1 -top-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full px-0.5 text-[10px] font-bold">
             {unread > 9 ? "9+" : unread}
           </span>
         )}
@@ -32,7 +48,7 @@ const Notification: React.FC = () => {
           side={setting.direction == "rtl" ? "left" : "right"}
         >
           <Drawer.Header className="h-16 border-b">
-            <Drawer.Title className="uppercase">Notifications</Drawer.Title>
+            <Drawer.Title>Notifications</Drawer.Title>
             <Drawer.Close className="size-8 rounded-full" />
           </Drawer.Header>
 
@@ -51,7 +67,7 @@ const Notification: React.FC = () => {
                     <div
                       key={item._id}
                       className={cn(
-                        "rounded-lg border p-3 transition-all duration-200",
+                        "rounded-lg border p-3",
                         item.is_read
                           ? "bg-card border-border opacity-70"
                           : "border-primary/30 bg-primary/5",
@@ -75,7 +91,7 @@ const Notification: React.FC = () => {
                         </div>
 
                         {!item.is_read && (
-                          <span className="bg-primary mt-1.5 h-2 w-2 flex-shrink-0 rounded-full shadow-[0_0_8px_rgba(var(--primary),0.5)]"></span>
+                          <span className="bg-primary mt-1.5 h-2 w-2 flex-shrink-0 rounded-full"></span>
                         )}
                       </div>
 
@@ -100,7 +116,7 @@ const Notification: React.FC = () => {
               onClick={() => setIsOpen(false)}
               className="text-primary flex items-center gap-2 text-sm font-medium hover:underline"
             >
-              View All Notifications{" "}
+              View all notifications{" "}
               {setting.direction === "ltr" ? (
                 <MoveRight strokeWidth={1.5} className="size-4" />
               ) : (

@@ -114,7 +114,9 @@ const SubMenuItem: React.FC<Props> = ({ indexes = [], item }) => {
           <div className="flex flex-1 cursor-pointer items-center gap-2">
             <span className="flex-1">{label}</span>
             <div className="flex gap-0.5">
-              {badges?.map((badge) => <Badge key={badge}>{badge}</Badge>)}
+              {badges?.map((badge) => (
+                <Badge key={badge}>{badge}</Badge>
+              ))}
             </div>
           </div>
 

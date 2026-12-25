@@ -28,7 +28,7 @@ export const useClassMutationObserver = ({
   useEffect(() => {
     // Store observers for each element to disconnect on cleanup
     const elementObservers = new Map<Element, MutationObserver>();
-    
+
     // Observe mutations on a single element
     const observeElement = (el: Element) => {
       if (elementObservers.has(el)) return;
@@ -37,7 +37,7 @@ export const useClassMutationObserver = ({
         mutationsList.forEach((mutation) => {
           const target = mutation.target as Element;
 
-          if (callback){
+          if (callback) {
             callback(mutationsList, target);
           }
 
@@ -55,7 +55,7 @@ export const useClassMutationObserver = ({
       const safeAttr = selector.replace(/[^a-z0-9_-]/gi, "") || "default";
 
       const elements = document.querySelectorAll(
-        `${selector}:not([data-observed-${safeAttr}])`
+        `${selector}:not([data-observed-${safeAttr}])`,
       );
 
       elements.forEach((el) => {
@@ -63,7 +63,6 @@ export const useClassMutationObserver = ({
         observeElement(el);
       });
     };
-
 
     // Initial observation
     observeElements();

@@ -1,6 +1,6 @@
 import api from "@/lib/api";
 import type {
-  TPackage,
+  TPackagePayload,
   TPackageResponse,
   TPackagesResponse,
 } from "@/types/package.type";
@@ -29,7 +29,7 @@ export async function fetchPackage(id: string): Promise<TPackageResponse> {
 
 // POST Create Package (Admin)
 export async function createPackage(
-  payload: Partial<TPackage>,
+  payload: TPackagePayload,
 ): Promise<TPackageResponse> {
   const response = await api.post("/api/packages", payload);
   return response.data as TPackageResponse;
@@ -38,7 +38,7 @@ export async function createPackage(
 // PATCH Update Package (Admin)
 export async function updatePackage(
   id: string,
-  payload: Partial<TPackage>,
+  payload: TPackagePayload,
 ): Promise<TPackageResponse> {
   const response = await api.patch(`/api/packages/${id}`, payload);
   return response.data as TPackageResponse;
@@ -109,4 +109,3 @@ export async function updatePackageIsInitial(
   });
   return response.data as TPackageResponse;
 }
-

@@ -113,17 +113,13 @@ const TabsRoot = ({
 };
 
 // List Component
-const TabsList = ({ className, children, id, ...props }: TabsListProps) => {
-  const listId = id || `tabs-list-${Math.random().toString(36).slice(2, 11)}`;
-
+const TabsList = ({ className, children, ...props }: TabsListProps) => {
   return (
     <ul
-      id={listId}
       role="tablist"
       aria-label="Tabs"
       className={cn(
-        "scrollbar-hide flex items-center justify-center gap-1 overflow-x-auto",
-        "border-b border-gray-200 dark:border-gray-700",
+        "scrollbar-hide flex items-center gap-1 overflow-x-auto border-b",
         className,
       )}
       {...props}
@@ -189,10 +185,11 @@ const TabsTrigger = ({
           "hover:text-primary",
           "before:absolute before:bottom-0 before:left-0 before:h-0.5 before:w-full",
           "before:bg-primary before:scale-x-0 before:transform before:transition-transform before:duration-200",
-          "w-full border-none bg-transparent text-left outline-none",
+          "w-full border-none bg-transparent text-left whitespace-nowrap",
+          "focus-visible:ring-ring rounded-t-md outline-none focus-visible:ring-2 focus-visible:ring-inset",
 
           // Inactive state
-          "text-muted-foreground dark:text-muted-foreground",
+          "text-muted-foreground",
 
           // Active state
           isActive && ["text-primary", "before:scale-x-100", activeClassName],
@@ -200,7 +197,7 @@ const TabsTrigger = ({
           // Disabled state
           disabled && [
             "cursor-not-allowed opacity-50",
-            "hover:text-muted-foreground dark:hover:text-muted-foreground",
+            "hover:text-muted-foreground",
           ],
 
           // Loading state
@@ -232,7 +229,7 @@ const TabsTrigger = ({
 // Content Container Component
 const TabsContent = ({ className, children, ...props }: TabsContentProps) => {
   return (
-    <div role="tabpanel" className={cn("", className)} {...props}>
+    <div className={className} {...props}>
       {children}
     </div>
   );

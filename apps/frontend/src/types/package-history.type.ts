@@ -1,20 +1,19 @@
 import type { TFeature } from "./feature.type";
-import type { TPackagePrice } from "./package.type";
-import type { TPlan } from "./plan.type";
+import type { TInterval } from "./interval.type";
 import type { TResponse } from "./response.type";
 
 // Embedded feature data structure for history
 export type TFeatureHistory = TFeature;
 
-// Embedded plan data structure for history
-export type TPlanHistory = TPlan;
+// Embedded interval data structure for history
+export type TIntervalHistory = TInterval;
 
-// Embedded package-plan data structure for history
-export type TPackagePlanHistory = {
+// Embedded package-price data structure for history
+export type TPackagePriceHistory = {
   _id: string;
-  plan: TPlanHistory;
-  price: TPackagePrice;
-  previous_price?: TPackagePrice;
+  interval: TIntervalHistory;
+  price: number;
+  previous_price?: number;
   credits: number;
   is_initial: boolean;
   is_active: boolean;
@@ -33,9 +32,10 @@ export type TPackageHistory = {
   badge?: string;
   points?: string[];
   features: TFeatureHistory[]; // Embedded feature objects
-  plans: TPackagePlanHistory[]; // Embedded package-plan objects with plan
+  prices: TPackagePriceHistory[];
   sequence?: number;
   is_active: boolean;
+  version?: number;
   is_deleted?: boolean;
   created_at?: string;
   updated_at?: string;

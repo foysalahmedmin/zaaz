@@ -11,5 +11,10 @@ export type TContact = {
   updated_at?: string;
 };
 
+export type TContactPayload = Pick<
+  TContact,
+  "name" | "email" | "subject" | "message"
+>;
+
 export type TContactResponse = TResponse<TContact>;
 export type TContactsResponse = TResponse<TContact[]>;

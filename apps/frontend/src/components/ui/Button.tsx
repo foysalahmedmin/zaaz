@@ -3,7 +3,14 @@
 import { cn } from "@/lib/utils";
 import type { VariantProps } from "class-variance-authority";
 import { cva } from "class-variance-authority";
-import type { ComponentProps, ElementType, ReactNode } from "react";
+import { Loader2 } from "lucide-react";
+import type {
+  ComponentProps,
+  ElementType,
+  ReactElement,
+  ReactNode,
+} from "react";
+import { cloneElement, isValidElement } from "react";
 
 type SupportedElements = "button" | "input" | "textarea" | "select" | "div";
 
@@ -17,7 +24,7 @@ type BaseProps<T extends ElementType = SupportedElements> = {
 } & ComponentProps<T>;
 
 const buttonVariants = cva(
-  "button animate-pop relative inline-flex cursor-pointer items-center justify-center gap-2 overflow-hidden rounded-none border border-transparent text-base leading-tight whitespace-nowrap transition-all duration-300 ease-in-out active:scale-95 disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 [&.disabled]:pointer-events-none [&.disabled]:cursor-not-allowed [&.disabled]:opacity-50",
+  "button relative inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 overflow-hidden rounded-none border border-transparent text-base leading-tight whitespace-nowrap transition-all duration-300 ease-in-out active:scale-95 disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 [&.disabled]:pointer-events-none [&.disabled]:cursor-not-allowed [&.disabled]:opacity-50",
   {
     variants: {
       variant: {
@@ -72,17 +79,29 @@ const ButtonRoot: React.FC<ButtonProps> = ({
   children,
   ...props
 }) => {
-  const Comp = asChild ? "span" : (as as ElementType);
+  const Comp = as as ElementType;
+  const classes = cn(buttonVariants({ variant, size, shape, className }), {
+    [cn("cursor-wait", loadingClassName)]: isLoading,
+  });
+
+  // The child becomes the button, so its whole area is clickable
+  if (asChild && isValidElement(children)) {
+    const child = children as ReactElement<{ className?: string }>;
+    return cloneElement(child, {
+      ...props,
+      className: cn(classes, child.props.className),
+    });
+  }
 
   return (
     <Comp
       data-as={as}
       disabled={disabled || isLoading}
-      className={cn(buttonVariants({ variant, size, shape, className }), {
-        [cn("loading", loadingClassName)]: isLoading,
-      })}
+      aria-busy={isLoading || undefined}
+      className={classes}
       {...props}
     >
+      {isLoading && <Loader2 className="size-4 animate-spin" />}
       {children}
     </Comp>
   );

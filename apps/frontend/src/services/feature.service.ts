@@ -5,6 +5,14 @@ import type {
   TFeaturesResponse,
 } from "@/types/feature.type";
 
+// GET Public Features (No Auth Required)
+export async function fetchPublicFeatures(
+  query?: Record<string, unknown>,
+): Promise<TFeaturesResponse> {
+  const response = await api.get("/api/features/public", { params: query });
+  return response.data as TFeaturesResponse;
+}
+
 // GET All Features (Admin)
 export async function fetchFeatures(
   query?: Record<string, unknown>,
@@ -90,4 +98,3 @@ export async function restoreFeatures(payload: {
   const response = await api.post("/api/features/bulk/restore", payload);
   return response.data as TFeaturesResponse;
 }
-

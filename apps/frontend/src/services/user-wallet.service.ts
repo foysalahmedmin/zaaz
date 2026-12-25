@@ -77,10 +77,18 @@ export async function giveBonusCredits(payload: {
 export async function assignPackage(payload: {
   user_id: string;
   package_id: string;
-  plan_id: string;
+  interval_id: string;
   increase_source: "payment" | "bonus";
   email?: string;
 }): Promise<TUserWalletResponse> {
   const response = await api.post("/api/user-wallets/assign-package", payload);
+  return response.data as TUserWalletResponse;
+}
+
+// POST Claim the free package (User/Admin)
+export async function claimInitialPackage(): Promise<TUserWalletResponse> {
+  const response = await api.post(
+    "/api/user-wallets/give-initial-package/self",
+  );
   return response.data as TUserWalletResponse;
 }

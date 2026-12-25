@@ -15,7 +15,7 @@ export function useInterval(callback: Callback, delay: number | null) {
     if (delay !== null) {
       const id = setInterval(
         () => savedCallback.current && savedCallback.current(),
-        delay
+        delay,
       );
       return () => clearInterval(id);
     }

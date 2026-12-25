@@ -1,6 +1,6 @@
 import api from "@/lib/api";
 import type { TPackage } from "@/types/package.type";
-import type { TPlan } from "@/types/plan.type";
+import type { TInterval } from "@/types/interval.type";
 import type { TResponse } from "@/types/response.type";
 import type { TUser } from "@/types/user.type";
 
@@ -10,7 +10,7 @@ export type TPackageTransaction = {
   email?: string;
   user_wallet: string;
   package: string | Partial<TPackage>;
-  interval: string | Partial<TPlan>;
+  interval: string | Partial<TInterval>;
   credits: number;
   increase_source: "payment" | "bonus";
   payment_transaction?: string;

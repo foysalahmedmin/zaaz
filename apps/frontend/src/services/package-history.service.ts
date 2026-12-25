@@ -9,9 +9,12 @@ export async function fetchPackageHistories(
   packageId: string,
   query?: Record<string, unknown>,
 ): Promise<TPackageHistoriesResponse> {
-  const response = await api.get(`/api/package-histories/package/${packageId}`, {
-    params: query,
-  });
+  const response = await api.get(
+    `/api/package-histories/package/${packageId}`,
+    {
+      params: query,
+    },
+  );
   return response.data as TPackageHistoriesResponse;
 }
 
@@ -22,4 +25,3 @@ export async function fetchPackageHistory(
   const response = await api.get(`/api/package-histories/${id}`);
   return response.data as TPackageHistoryResponse;
 }
-

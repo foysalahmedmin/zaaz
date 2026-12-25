@@ -8,6 +8,7 @@ import type {
   SignInPayload,
   SignUpPayload,
 } from "@/types/auth.type";
+import type { TUserResponse } from "@/types/user.type";
 
 // POST - Sign In
 export async function signIn(payload: SignInPayload): Promise<AuthResponse> {
@@ -45,12 +46,9 @@ export async function signUp(payload: SignUpPayload): Promise<AuthResponse> {
   return response.data as AuthResponse;
 }
 
-// POST - Refresh Token
-export async function refreshToken(): Promise<AuthResponse> {
-  const response = await api.post("/api/auth/refresh-token", null, {
-    withCredentials: true,
-  });
-  return response.data as AuthResponse;
+// POST - Logout
+export async function logout(): Promise<void> {
+  await api.post("/api/auth/logout", undefined, { withCredentials: true });
 }
 
 // PATCH - Change Password
@@ -59,6 +57,7 @@ export async function changePassword(
 ): Promise<AuthResponse> {
   const response = await api.patch("/api/auth/change-password", payload, {
     headers: { "Content-Type": "application/json" },
+    withCredentials: true,
   });
   return response.data as AuthResponse;
 }
@@ -73,28 +72,33 @@ export async function forgetPassword(
   return response.data as AuthResponse;
 }
 
-// PATCH - Reset Password
+// PATCH - Reset Password (token from the emailed link)
 export async function resetPassword(
+  token: string,
   payload: ResetPasswordPayload,
 ): Promise<AuthResponse> {
   const response = await api.patch("/api/auth/reset-password", payload, {
-    headers: { "Content-Type": "application/json" },
+    headers: { Authorization: `Bearer ${token}` },
   });
   return response.data as AuthResponse;
 }
 
 // POST - Email Verification Source
 export async function emailVerificationSource(): Promise<AuthResponse> {
-  const response = await api.post("/api/auth/email-verification-source", null, {
-    headers: { "Content-Type": "application/json" },
-  });
+  const response = await api.post(
+    "/api/auth/email-verification-source",
+    undefined,
+    {
+      headers: { "Content-Type": "application/json" },
+    },
+  );
   return response.data as AuthResponse;
 }
 
-// POST - Email Verification
-export async function emailVerification(): Promise<AuthResponse> {
-  const response = await api.post("/api/auth/email-verification", null, {
-    headers: { "Content-Type": "application/json" },
+// POST - Email Verification (token from the emailed link)
+export async function emailVerification(token: string): Promise<TUserResponse> {
+  const response = await api.post("/api/auth/email-verification", undefined, {
+    headers: { Authorization: `Bearer ${token}` },
   });
-  return response.data as AuthResponse;
+  return response.data as TUserResponse;
 }

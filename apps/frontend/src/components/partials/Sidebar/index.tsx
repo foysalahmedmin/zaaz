@@ -1,10 +1,11 @@
 "use client";
 
-import { ENV } from "@/config";
+import Logo from "@/components/partials/Logo";
 import useMenu from "@/hooks/states/useMenu";
 import { cn } from "@/lib/utils";
 import { X } from "lucide-react";
-import React, { memo } from "react";
+import Link from "next/link";
+import React, { memo, useEffect, useRef } from "react";
 import MenuItem from "./MenuItem";
 
 interface SidebarProps {
@@ -13,7 +14,15 @@ interface SidebarProps {
 }
 
 const Sidebar: React.FC<SidebarProps> = memo(({ className, onClose }) => {
-  const { menus } = useMenu();
+  const { menus, activeIndexes } = useMenu();
+  const navRef = useRef<HTMLElement>(null);
+
+  // The menu is longer than most screens
+  useEffect(() => {
+    navRef.current
+      ?.querySelector("[data-active=true]")
+      ?.scrollIntoView({ block: "nearest" });
+  }, [activeIndexes]);
 
   return (
     <div className={cn("flex h-full flex-col", className)}>
@@ -29,28 +38,9 @@ const Sidebar: React.FC<SidebarProps> = memo(({ className, onClose }) => {
             "logo flex h-full min-w-0 items-center gap-4 px-2 lg:px-1",
           )}
         >
-          <div
-            className={cn(
-              "logo-icon bg-muted size-8 flex-shrink-0 overflow-hidden rounded-md lg:size-10",
-            )}
-          >
-            <img
-              className="size-full rounded-md object-contain"
-              src="/logo.svg"
-              alt="Logo"
-              loading="lazy"
-            />
-          </div>
-          <a
-            href={ENV?.app_url || "/"}
-            target="_blank"
-            className={cn(
-              "text-foreground logo-text inline-block font-bold tracking-wide",
-              "overflow-hidden whitespace-nowrap opacity-100 transition-opacity duration-500",
-            )}
-          >
-            PAYMENT SYSTEM
-          </a>
+          <Link href="/" aria-label="ZaaZ home">
+            <Logo className="gap-4" textClassName="whitespace-nowrap" />
+          </Link>
         </div>
 
         {/* Mobile Close Button */}
@@ -70,13 +60,13 @@ const Sidebar: React.FC<SidebarProps> = memo(({ className, onClose }) => {
 
       {/* Navigation Content */}
       <nav
+        ref={navRef}
         className={cn(
           "flex-1 overflow-x-hidden overflow-y-auto",
-          "scrollbar-thin scrollbar-track-transparent scrollbar-thumb-muted",
+          "scrollbar-thumb-muted scrollbar-thin scrollbar-track-transparent",
           "px-4 py-6",
         )}
       >
-        {/* Add your navigation items here */}
         <div className="space-y-2">
           {menus.map((menu, i) => (
             <MenuItem key={i} index={i} item={menu} />

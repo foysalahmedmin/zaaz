@@ -1,14 +1,24 @@
 import {
-  setIsConnected as setIsConnectedSlice,
-  setNotification as setNotificationSlice,
-  setNotifications as setNotificationsSlice,
-  setTotal as setTotalSlice,
-  setUnread as setUnreadSlice,
-  updateNotification as updateNotificationSlice,
+  setIsConnected,
+  setNotification,
+  setNotifications,
+  setTotal,
+  setUnread,
+  updateNotification,
 } from "@/redux/slices/notification-slice";
 import type { AppDispatch, RootState } from "@/redux/store";
-import type { TNotificationRecipient } from "@/types/notification-recipient";
+import { bindActionCreators } from "@reduxjs/toolkit";
+import { useMemo } from "react";
 import { useDispatch, useSelector } from "react-redux";
+
+const actionCreators = {
+  setNotification,
+  setNotifications,
+  updateNotification,
+  setUnread,
+  setTotal,
+  setIsConnected,
+};
 
 const useNotification = () => {
   const dispatch = useDispatch<AppDispatch>();
@@ -16,36 +26,13 @@ const useNotification = () => {
     (state: RootState) => state.notification,
   );
 
-  // Action dispatchers
-  const setNotification = (notification: TNotificationRecipient) =>
-    dispatch(setNotificationSlice(notification));
-  const setNotifications = (notifications: TNotificationRecipient[]) =>
-    dispatch(setNotificationsSlice(notifications));
+  // Stable between renders: the socket effect depends on these
+  const actions = useMemo(
+    () => bindActionCreators(actionCreators, dispatch),
+    [dispatch],
+  );
 
-  const updateNotification = (payload: { _id: string; read_at: string }) =>
-    dispatch(updateNotificationSlice(payload));
-
-  const setUnread = (count: number) => dispatch(setUnreadSlice(count));
-  const setTotal = (count: number) => dispatch(setTotalSlice(count));
-
-  const setIsConnected = (status: boolean) =>
-    dispatch(setIsConnectedSlice(status));
-
-  return {
-    // State
-    notifications: notificationState.notifications,
-    unread: notificationState.unread,
-    total: notificationState.total,
-    isConnected: notificationState.isConnected,
-
-    // Actions
-    setNotification,
-    setNotifications,
-    updateNotification,
-    setUnread,
-    setTotal,
-    setIsConnected,
-  };
+  return { ...notificationState, ...actions };
 };
 
 export default useNotification;

@@ -2,7 +2,7 @@ import { RefObject, useEffect } from "react";
 
 const useRippleEffect = <T extends HTMLElement>(
   ref: RefObject<T>,
-  disabled: boolean = false
+  disabled: boolean = false,
 ) => {
   useEffect(() => {
     if (!ref?.current || disabled) return;

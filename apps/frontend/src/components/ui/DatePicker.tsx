@@ -18,7 +18,7 @@ const DatePicker: React.FC<FormControlProps> = ({
   ...props
 }) => {
   return (
-    <div className="group relative flex w-full items-center">
+    <div className="group relative flex w-full min-w-0 items-center">
       {/* Icon layer (Visible but clicks pass through to the indicator underneath) */}
       <div className="pointer-events-none absolute left-0 z-10 flex h-full w-10 items-center justify-center">
         <Calendar className="text-muted-foreground group-focus-within:text-accent size-4 transition-colors" />

@@ -3,8 +3,8 @@ import type {
   TInitiatePaymentResponseData,
   TPaymentTransaction,
   TPaymentTransactionResponse,
-  TPaymentTransactionStatusResponse,
   TPaymentTransactionsResponse,
+  TVerifyPaymentResponse,
 } from "@/types/payment-transaction.type";
 
 // GET All Payment Transactions (Admin)
@@ -35,14 +35,6 @@ export async function fetchPaymentTransaction(
   return response.data as TPaymentTransactionResponse;
 }
 
-// GET Payment Transaction Status (User/Admin)
-export async function fetchPaymentTransactionStatus(
-  id: string,
-): Promise<{ data: TPaymentTransactionStatusResponse }> {
-  const response = await api.get(`/api/payment-transactions/${id}/status`);
-  return { data: response.data.data as TPaymentTransactionStatusResponse };
-}
-
 // POST Create Payment (Admin direct create)
 export async function createPaymentTransaction(
   payload: Partial<TPaymentTransaction>,
@@ -59,19 +51,18 @@ export async function initiatePayment(payload: {
   currency: string;
   return_url: string;
   cancel_url: string;
-  customer_email?: string;
-  customer_name?: string;
+  coupon?: string;
 }): Promise<TInitiatePaymentResponseData> {
   const response = await api.post("/api/payments/initiate", payload);
   return response.data as TInitiatePaymentResponseData;
 }
 
-// POST Verify Payment (User/Admin)
+// POST Verify Payment: asks the gateway for the current state (User/Admin)
 export async function verifyPayment(
   id: string,
-): Promise<TPaymentTransactionResponse> {
+): Promise<TVerifyPaymentResponse> {
   const response = await api.post(`/api/payments/${id}/verify`);
-  return response.data as TPaymentTransactionResponse;
+  return response.data as TVerifyPaymentResponse;
 }
 
 // PATCH Update Payment Status (Admin)
@@ -120,8 +111,6 @@ export async function deletePaymentTransactionPermanent(
 export async function restorePaymentTransaction(
   id: string,
 ): Promise<TPaymentTransactionResponse> {
-  const response = await api.post(
-    `/api/payment-transactions/${id}/restore`,
-  );
+  const response = await api.post(`/api/payment-transactions/${id}/restore`);
   return response.data as TPaymentTransactionResponse;
 }

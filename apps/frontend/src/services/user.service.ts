@@ -67,7 +67,7 @@ export async function updateUser(
     name?: string;
     email?: string;
     status?: "in-progress" | "blocked";
-    role?: "editor" | "author" | "user";
+    role?: "admin" | "user";
     is_verified?: boolean;
   },
 ): Promise<TUserResponse> {

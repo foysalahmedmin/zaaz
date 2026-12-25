@@ -82,9 +82,15 @@ const DropdownRoot: React.FC<DropdownProps> = ({
 }) => {
   const overlayState = useOverlayState(isOpenProp, setIsOpenProp);
 
+  // On the root: a click on the trigger must toggle, not close and reopen
+  const ref = useClickOutside<HTMLDivElement>(() => {
+    if (overlayState.isOpen) overlayState.onClose();
+  });
+
   return (
     <DropdownContext.Provider value={{ ...overlayState, variant, side }}>
       <div
+        ref={ref}
         className={cn(dropdownVariants({ variant, className }), {
           [cn("open", activeClassName)]: overlayState.isOpen,
         })}
@@ -105,19 +111,10 @@ const DropdownContent: React.FC<DropdownContentProps> = ({
   children,
   ...props
 }) => {
-  const {
-    isOpen,
-    variant: contextVariant,
-    side: contextSide,
-    onClose,
-  } = useDropdown();
+  const { isOpen, variant: contextVariant, side: contextSide } = useDropdown();
 
-  const ref = useClickOutside<HTMLDivElement>(() => {
-    if (isOpen) onClose();
-  });
   return (
     <div
-      ref={ref}
       className={cn(
         dropdownContentVariants({
           variant: variant ?? contextVariant,
@@ -140,7 +137,6 @@ const DropdownContent: React.FC<DropdownContentProps> = ({
 const DropdownItem: React.FC<ComponentProps<"div">> = ({
   className,
   children,
-  onClick,
   ...props
 }) => {
   return (
@@ -175,10 +171,11 @@ const DropdownLabel: React.FC<ComponentProps<"div">> = ({
 
 // Dropdown Trigger Component
 const DropdownTrigger: React.FC<ButtonProps> = ({ onClick, ...props }) => {
-  const { onToggle } = useDropdown();
+  const { isOpen, onToggle } = useDropdown();
 
   return (
     <Button
+      aria-expanded={isOpen}
       onClick={(e) => {
         onToggle();
         onClick?.(e);

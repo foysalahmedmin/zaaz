@@ -1,5 +1,16 @@
 import api from "@/lib/api";
-import type { TContactResponse, TContactsResponse } from "@/types/contact.type";
+import type {
+  TContactPayload,
+  TContactResponse,
+  TContactsResponse,
+} from "@/types/contact.type";
+
+export async function createContact(
+  payload: TContactPayload,
+): Promise<TContactResponse> {
+  const response = await api.post("/api/contacts", payload);
+  return response.data as TContactResponse;
+}
 
 export async function fetchContacts(
   query?: Record<string, unknown>,
@@ -18,7 +29,9 @@ export async function deleteContact(id: string): Promise<TContactResponse> {
   return response.data as TContactResponse;
 }
 
-export async function deleteContactPermanent(id: string): Promise<TContactResponse> {
+export async function deleteContactPermanent(
+  id: string,
+): Promise<TContactResponse> {
   const response = await api.delete(`/api/contacts/${id}/permanent`);
   return response.data as TContactResponse;
 }

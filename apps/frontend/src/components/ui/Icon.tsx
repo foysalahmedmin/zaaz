@@ -1,44 +1,61 @@
-"use client";
+import {
+  Activity,
+  Bell,
+  Calendar,
+  Coins,
+  Cpu,
+  CreditCard,
+  HardDrive,
+  History,
+  LayoutDashboard,
+  LayoutTemplate,
+  Layers,
+  Mail,
+  MessageSquare,
+  Package,
+  Percent,
+  Receipt,
+  Settings,
+  ShoppingBag,
+  SquareStack,
+  Ticket,
+  Trash,
+  Users,
+  Wallet,
+  type LucideProps,
+} from "lucide-react";
 
-import * as icons from "lucide-react";
-import React from "react";
+/** The icons that data can name. Importing all of them adds 170 kB to a page. */
+const ICONS = {
+  activity: Activity,
+  bell: Bell,
+  calendar: Calendar,
+  coins: Coins,
+  cpu: Cpu,
+  "credit-card": CreditCard,
+  "hard-drive": HardDrive,
+  history: History,
+  "layout-dashboard": LayoutDashboard,
+  "layout-template": LayoutTemplate,
+  layers: Layers,
+  mail: Mail,
+  "message-square": MessageSquare,
+  package: Package,
+  percent: Percent,
+  receipt: Receipt,
+  settings: Settings,
+  "shopping-bag": ShoppingBag,
+  "square-stack": SquareStack,
+  ticket: Ticket,
+  trash: Trash,
+  users: Users,
+  wallet: Wallet,
+};
 
-type ValidIconProps = Omit<React.SVGProps<SVGSVGElement>, "ref">;
+export type TIconName = keyof typeof ICONS;
 
-// Extract only valid icon keys
-type IconKeys = {
-  [K in keyof typeof icons]: (typeof icons)[K] extends React.ComponentType<ValidIconProps>
-    ? K
-    : never;
-}[keyof typeof icons];
-
-interface IconProps extends React.SVGProps<SVGSVGElement> {
-  name: IconKeys | string | any;
-}
-
-function toPascalCase(input: string): string {
-  return input
-    .replace(/[_\-\s]+/g, " ")
-    .trim()
-    .split(" ")
-    .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
-    .join("");
-}
-
-const Icon = ({ name, ...props }: IconProps) => {
-  if (typeof name !== "string") {
-    return <></>;
-  }
-
-  const iconKeyName = toPascalCase(name) as keyof typeof icons;
-
-  if (!(iconKeyName in icons) || typeof name !== "string") {
-    console.warn(`[Icon] Invalid icon name: "${name}"`);
-    return null;
-  }
-
-  const LucideIcon = icons[iconKeyName] as React.FC<ValidIconProps>;
-
+const Icon = ({ name, ...props }: LucideProps & { name: TIconName }) => {
+  const LucideIcon = ICONS[name];
   return <LucideIcon {...props} />;
 };
 

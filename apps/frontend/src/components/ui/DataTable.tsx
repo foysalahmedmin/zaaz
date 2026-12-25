@@ -1,6 +1,5 @@
 "use client";
 
-import { useQueryState } from "@/hooks/ui/useQueryState";
 import debounce from "@/utils/debounce";
 import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 import React, { useCallback, useMemo, useState } from "react";
@@ -37,6 +36,8 @@ export type TState = {
   page?: number;
   limit?: number;
   total?: number;
+  /** Whether filters outside the table hide some rows. */
+  isFiltered?: boolean;
   setSearch?: (search: string) => void;
   setSort?: (sort: string) => void;
   setPage?: (page: number) => void;
@@ -44,9 +45,6 @@ export type TState = {
 };
 
 export type TConfig = {
-  isSearchProcessed?: boolean;
-  isSortProcessed?: boolean;
-  isPaginationProcessed?: boolean;
   isViewSearch?: boolean;
   isViewSort?: boolean;
   isViewPagination?: boolean;
@@ -62,7 +60,10 @@ export type TDataTableProps<T> = {
   state?: TState;
   onSelectionChange?: (selectedRows: T[]) => void;
   getRowId?: (row: T) => string;
-  bulkActions?: (selectedRows: T[], clearSelection: () => void) => React.ReactNode;
+  bulkActions?: (
+    selectedRows: T[],
+    clearSelection: () => void,
+  ) => React.ReactNode;
 };
 
 type CellContentProps<T, K extends keyof T = keyof T> = {
@@ -112,10 +113,10 @@ const useSearching = <T extends Record<string, unknown>>(
   data: T[],
   columns: TColumn<T>[],
   search?: string,
-  isSearchProcessed: boolean = false,
+  isProcessed: boolean = false,
 ) => {
   return useMemo(() => {
-    if (isSearchProcessed || !search || search.trim() === "") return data;
+    if (isProcessed || !search || search.trim() === "") return data;
     const checkIsSearchable = (field: keyof T) =>
       columns.some((c) => c.field === field && c.isSearchable);
     const searchLower = search.toLowerCase();
@@ -130,7 +131,7 @@ const useSearching = <T extends Record<string, unknown>>(
         return false;
       }),
     );
-  }, [data, columns, search, isSearchProcessed]);
+  }, [data, columns, search, isProcessed]);
 };
 
 // Pagination Hook
@@ -138,23 +139,23 @@ const usePagination = <T extends Record<string, unknown>>(
   data: T[],
   page: number,
   limit: number,
-  isPaginationProcessed: boolean = false,
+  isProcessed: boolean = false,
 ) => {
   return useMemo(() => {
-    if (isPaginationProcessed) return data;
+    if (isProcessed) return data;
     const startIndex = (page - 1) * limit;
     return data.slice(startIndex, startIndex + limit);
-  }, [data, page, limit, isPaginationProcessed]);
+  }, [data, page, limit, isProcessed]);
 };
 
 // Sorting Hook
 const useSorting = <T extends Record<string, unknown>>(
   data: T[],
   sort?: string,
-  isSortProcessed: boolean = false,
+  isProcessed: boolean = false,
 ): T[] => {
   return useMemo(() => {
-    if (isSortProcessed || !sort || sort === "") return data;
+    if (isProcessed || !sort || sort === "") return data;
     const sortField = sort.startsWith("-") ? sort.slice(1) : sort;
     const isDescending = sort.startsWith("-");
     return [...data].sort((a, b) => {
@@ -175,17 +176,11 @@ const useSorting = <T extends Record<string, unknown>>(
       }
       return isDescending ? -comparison : comparison;
     });
-  }, [data, sort, isSortProcessed]);
+  }, [data, sort, isProcessed]);
 };
 
 // Animated sort icon
-const SortIcon = ({
-  field,
-  sort,
-}: {
-  field: string;
-  sort?: string;
-}) => {
+const SortIcon = ({ field, sort }: { field: string; sort?: string }) => {
   const isAsc = sort === field;
   const isDesc = sort === `-${field}`;
   return (
@@ -196,18 +191,22 @@ const SortIcon = ({
         }`}
       />
       <ArrowUp
-        className={`absolute h-4 w-4 text-primary transition-all duration-200 ${
+        className={`text-primary absolute h-4 w-4 transition-all duration-200 ${
           isAsc ? "scale-100 opacity-100" : "scale-0 opacity-0"
         }`}
       />
       <ArrowDown
-        className={`absolute h-4 w-4 text-primary transition-all duration-200 ${
+        className={`text-primary absolute h-4 w-4 transition-all duration-200 ${
           isDesc ? "scale-100 opacity-100" : "scale-0 opacity-0"
         }`}
       />
     </span>
   );
 };
+
+/** The buttons of a row stay in view when the table scrolls sideways. */
+const getColumnClass = (name: string) =>
+  name === "Actions" ? "bg-card sticky end-0" : undefined;
 
 const SkeletonTableRows = ({ rows, cells }: SkeletonTableRowsProps) => {
   const skeletonRows = useMemo(
@@ -243,7 +242,11 @@ export const CellContent = <T extends Record<string, unknown>>({
     )
       return String(val);
     if (Array.isArray(val)) {
-      if (val.every((item) => typeof item === "string" || typeof item === "number"))
+      if (
+        val.every(
+          (item) => typeof item === "string" || typeof item === "number",
+        )
+      )
         return (val as (string | number)[]).join(", ");
       return JSON.stringify(val);
     }
@@ -268,39 +271,35 @@ const DataTable = <T extends Record<string, unknown>>({
   getRowId,
   bulkActions,
 }: TDataTableProps<T>) => {
+  // A parent that controls the page gives rows that the server searched,
+  // sorted and cut already
+  const isProcessed = Boolean(state?.setPage);
   const {
-    isSearchProcessed = false,
-    isSortProcessed = false,
-    isPaginationProcessed = false,
     isViewSearch = true,
     isViewSort = true,
     isViewPagination = true,
   } = config || {};
 
-  const {
-    search,
-    sort,
-    page,
-    limit,
-    onSearchChange,
-    onSortChange,
-    onPageChange,
-    onLimitChange,
-  } = useQueryState({
-    search: state?.search,
-    sort: state?.sort,
-    page: state?.page,
-    limit: state?.limit,
-    onSearchChange: state?.setSearch,
-    onSortChange: state?.setSort,
-    onPageChange: state?.setPage,
-    onLimitChange: state?.setLimit,
+  // What the parent does not control is kept here
+  const [local, setLocal] = useState({
+    search: "",
+    sort: "",
+    page: 1,
+    limit: 10,
   });
+  const set =
+    <K extends keyof typeof local>(key: K) =>
+    (value: (typeof local)[K]) =>
+      setLocal((prev) => ({ ...prev, [key]: value }));
 
-  const currentSearch = search || "";
-  const currentSort = sort || "";
-  const currentPage = page || 1;
-  const currentLimit = limit || 10;
+  const currentSearch = state?.search ?? local.search;
+  const currentSort = state?.sort ?? local.sort;
+  const currentPage = state?.page ?? local.page;
+  const currentLimit = state?.limit ?? local.limit;
+  const onSearchChange = state?.setSearch ?? set("search");
+  const onSortChange = state?.setSort ?? set("sort");
+  const onPageChange = state?.setPage ?? set("page");
+  const onLimitChange = state?.setLimit ?? set("limit");
 
   // Selection state
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
@@ -316,15 +315,17 @@ const DataTable = <T extends Record<string, unknown>>({
     onSelectionChange?.([]);
   }, [onSelectionChange]);
 
-  const searchedData = useSearching(data, columns, currentSearch, isSearchProcessed);
-  const sortedData = useSorting(searchedData, currentSort, isSortProcessed);
+  const searchedData = useSearching(data, columns, currentSearch, isProcessed);
+  const sortedData = useSorting(searchedData, currentSort, isProcessed);
 
-  const totalCount = useMemo(() => {
-    if (isPaginationProcessed && typeof state?.total === "number") return state.total;
-    return sortedData.length;
-  }, [isPaginationProcessed, state?.total, sortedData.length]);
+  const totalCount = isProcessed ? (state?.total ?? 0) : sortedData.length;
 
-  const paginatedData = usePagination(sortedData, currentPage, currentLimit, isPaginationProcessed);
+  const paginatedData = usePagination(
+    sortedData,
+    currentPage,
+    currentLimit,
+    isProcessed,
+  );
 
   const paginatedIds = useMemo(
     () => paginatedData.map((r) => resolveRowId(r)),
@@ -370,25 +371,20 @@ const DataTable = <T extends Record<string, unknown>>({
     [data, selectedIds, resolveRowId],
   );
 
-  const getFieldValue = useCallback((row: T, field: keyof T): T[keyof T] => row?.[field], []);
-
-  const handleSortClick = useCallback(
-    (field: string) => {
-      let newSort: string;
-      if (currentSort === field) newSort = `-${field}`;
-      else if (currentSort === `-${field}`) newSort = "";
-      else newSort = field;
-      onSortChange(newSort);
-    },
-    [currentSort, onSortChange],
+  const getFieldValue = useCallback(
+    (row: T, field: keyof T): T[keyof T] => row?.[field],
+    [],
   );
+
+  const handleSortClick = (field: string) => {
+    if (currentSort === field) onSortChange(`-${field}`);
+    else if (currentSort === `-${field}`) onSortChange("");
+    else onSortChange(field);
+  };
 
   const handleSearchChange = debounce((value: string | null) => {
     onSearchChange(value || "");
   }, 500);
-
-  const handlePageChange = useCallback((p: number) => onPageChange(p), [onPageChange]);
-  const handleLimitChange = useCallback((l: number) => onLimitChange(l), [onLimitChange]);
 
   const { columns: processedColumns, selected, toggler } = useColumns(columns);
 
@@ -414,43 +410,30 @@ const DataTable = <T extends Record<string, unknown>>({
                 onChange={(e) => handleSearchChange(e.target.value || null)}
                 defaultValue={currentSearch}
                 placeholder="Search…"
+                aria-label="Search"
               />
             </div>
           )}
 
-          <Dropdown side={"end"}>
+          <Dropdown side={"end"} className={isViewSearch ? "" : "ms-auto"}>
             <Dropdown.Trigger className="" variant={"outline"}>
               <span>Columns</span>
             </Dropdown.Trigger>
             <Dropdown.Content className="top-full right-0 mt-1 min-w-40">
-              <div className="bg-card text-card-foreground py-1">
-                <ul>
-                  {columns?.map((column) => (
-                    <li
-                      className="hover:bg-muted cursor-pointer rounded p-2 py-1"
-                      key={column.name}
-                      onClick={(e) => {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        toggler(column);
-                      }}
-                    >
-                      <div className="flex items-center gap-2">
-                        <input
-                          className="accent-accent size-4 cursor-pointer"
-                          placeholder="column"
-                          type="checkbox"
-                          checked={selected?.includes(column?.name.toString())}
-                          onChange={() => {}}
-                          onClick={(e) => e.stopPropagation()}
-                          readOnly
-                        />
-                        {column.name}
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              </div>
+              {columns.map((column) => (
+                <label
+                  key={column.name}
+                  className="hover:bg-muted flex cursor-pointer items-center gap-2 rounded px-2 py-1 text-sm"
+                >
+                  <input
+                    className="accent-accent size-4 cursor-pointer"
+                    type="checkbox"
+                    checked={selected.includes(column.name)}
+                    onChange={() => toggler(column)}
+                  />
+                  {column.name}
+                </label>
+              ))}
             </Dropdown.Content>
           </Dropdown>
 
@@ -476,127 +459,134 @@ const DataTable = <T extends Record<string, unknown>>({
         </div>
       )}
 
-      <div className="overflow-x-auto rounded-md border px-4">
-        <Table className="w-full">
-          <Table.Header>
-            <Table.Row>
-              {hasSelection && (
-                <Table.Head style={{ width: "44px" }}>
-                  <input
-                    type="checkbox"
-                    className="accent-primary size-4 cursor-pointer rounded"
-                    checked={allPageSelected}
-                    ref={(el) => {
-                      if (el) el.indeterminate = somePageSelected;
-                    }}
-                    onChange={handleSelectAll}
-                    disabled={status === "loading" || paginatedData.length === 0}
-                  />
-                </Table.Head>
-              )}
-              {processedColumns?.map((head, index) => (
-                <Table.Head
-                  key={`header-${head.field as string}-${index}`}
-                  style={head.style}
-                >
-                  {head.isSortable && isViewSort ? (
-                    <button
-                      className="flex items-center gap-1 font-medium"
-                      onClick={() => handleSortClick(head.field as string)}
-                      type="button"
-                      disabled={status === "loading"}
-                    >
-                      {head.head ? head.head({ head }) : head.name}
-                      {status !== "loading" && (
-                        <SortIcon field={head.field as string} sort={currentSort} />
-                      )}
-                    </button>
-                  ) : (
-                    <>{head.head ? head.head({ head }) : head.name}</>
-                  )}
-                </Table.Head>
-              ))}
-            </Table.Row>
-          </Table.Header>
-          <Table.Body>
-            {status === "loading" ? (
-              <SkeletonTableRows rows={currentLimit} cells={colSpanTotal} />
-            ) : status === "error" ? (
-              <Table.Row>
-                <Table.Cell
-                  colSpan={colSpanTotal}
-                  className="text-destructive py-10 text-center"
-                >
-                  <div className="flex flex-col items-center gap-2">
-                    <span className="font-medium">Failed to load data</span>
-                    <button
-                      onClick={() => window.location.reload()}
-                      className="text-primary text-sm hover:underline"
-                    >
-                      Try again
-                    </button>
-                  </div>
-                </Table.Cell>
-              </Table.Row>
-            ) : paginatedData.length === 0 ? (
-              <Table.Row>
-                <Table.Cell
-                  colSpan={colSpanTotal}
-                  className="text-muted-foreground py-12 text-center"
-                >
-                  <div className="flex flex-col items-center gap-1">
-                    <span className="text-base font-medium">No data found</span>
-                    <span className="text-sm">Try adjusting your search or filters</span>
-                  </div>
-                </Table.Cell>
-              </Table.Row>
-            ) : (
-              paginatedData.map((row, rowIndex) => {
-                const rowId = resolveRowId(row);
-                const isSelected = selectedIds.has(rowId);
-                return (
-                  <Table.Row
-                    key={`row-${rowIndex}`}
-                    className={`transition-colors ${isSelected ? "bg-primary/5" : ""}`}
-                  >
-                    {hasSelection && (
-                      <Table.Cell style={{ width: "44px" }}>
-                        <input
-                          type="checkbox"
-                          className="accent-primary size-4 cursor-pointer rounded"
-                          checked={isSelected}
-                          onChange={() => handleSelectRow(row)}
-                        />
-                      </Table.Cell>
-                    )}
-                    {processedColumns.map((head, cellIndex) => (
-                      <Table.Cell
-                        key={`cell-${rowIndex}-${cellIndex}`}
-                        style={head.style}
-                      >
-                        <CellContent
-                          index={rowIndex}
-                          row={row}
-                          cell={getFieldValue(row, head.field)}
-                          formatter={head.cell}
-                        />
-                      </Table.Cell>
-                    ))}
-                  </Table.Row>
-                );
-              })
+      <Table>
+        <Table.Header>
+          <Table.Row>
+            {hasSelection && (
+              <Table.Head style={{ width: "44px" }}>
+                <input
+                  type="checkbox"
+                  aria-label="Select all rows on this page"
+                  className="accent-primary size-4 cursor-pointer rounded"
+                  checked={allPageSelected}
+                  ref={(el) => {
+                    if (el) el.indeterminate = somePageSelected;
+                  }}
+                  onChange={handleSelectAll}
+                  disabled={status === "loading" || paginatedData.length === 0}
+                />
+              </Table.Head>
             )}
-          </Table.Body>
-        </Table>
-      </div>
+            {processedColumns?.map((head, index) => (
+              <Table.Head
+                key={`header-${head.field as string}-${index}`}
+                style={head.style}
+                className={getColumnClass(head.name)}
+              >
+                {head.isSortable && isViewSort ? (
+                  <button
+                    className="flex items-center gap-1 font-medium"
+                    onClick={() => handleSortClick(head.field as string)}
+                    type="button"
+                    disabled={status === "loading"}
+                  >
+                    {head.head ? head.head({ head }) : head.name}
+                    {status !== "loading" && (
+                      <SortIcon
+                        field={head.field as string}
+                        sort={currentSort}
+                      />
+                    )}
+                  </button>
+                ) : (
+                  <>{head.head ? head.head({ head }) : head.name}</>
+                )}
+              </Table.Head>
+            ))}
+          </Table.Row>
+        </Table.Header>
+        <Table.Body>
+          {status === "loading" ? (
+            <SkeletonTableRows rows={currentLimit} cells={colSpanTotal} />
+          ) : status === "error" ? (
+            <Table.Row>
+              <Table.Cell
+                colSpan={colSpanTotal}
+                className="text-destructive py-10 text-center"
+              >
+                <div className="flex flex-col items-center gap-2">
+                  <span className="font-medium">
+                    This list could not be loaded
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => window.location.reload()}
+                    className="text-foreground text-sm underline"
+                  >
+                    Try again
+                  </button>
+                </div>
+              </Table.Cell>
+            </Table.Row>
+          ) : paginatedData.length === 0 ? (
+            <Table.Row>
+              <Table.Cell
+                colSpan={colSpanTotal}
+                className="text-muted-foreground py-12 text-center"
+              >
+                {currentSearch || state?.isFiltered
+                  ? "Nothing matches your search or filters"
+                  : "Nothing here yet"}
+              </Table.Cell>
+            </Table.Row>
+          ) : (
+            paginatedData.map((row, rowIndex) => {
+              const rowId = resolveRowId(row);
+              const isSelected = selectedIds.has(rowId);
+              return (
+                <Table.Row
+                  key={rowId || rowIndex}
+                  className={`transition-colors ${isSelected ? "bg-primary/5" : ""}`}
+                >
+                  {hasSelection && (
+                    <Table.Cell style={{ width: "44px" }}>
+                      <input
+                        type="checkbox"
+                        aria-label={`Select row ${rowIndex + 1}`}
+                        className="accent-primary size-4 cursor-pointer rounded"
+                        checked={isSelected}
+                        onChange={() => handleSelectRow(row)}
+                      />
+                    </Table.Cell>
+                  )}
+                  {processedColumns.map((head, cellIndex) => (
+                    <Table.Cell
+                      key={`cell-${rowIndex}-${cellIndex}`}
+                      style={head.style}
+                      className={getColumnClass(head.name)}
+                    >
+                      <CellContent
+                        index={rowIndex}
+                        row={row}
+                        cell={getFieldValue(row, head.field)}
+                        formatter={head.cell}
+                      />
+                    </Table.Cell>
+                  ))}
+                </Table.Row>
+              );
+            })
+          )}
+        </Table.Body>
+      </Table>
 
       {isViewPagination && totalCount > 0 && (
         <Pagination
           total={totalCount}
           limit={currentLimit}
           page={currentPage}
-          setLimit={handleLimitChange}
-          setPage={handlePageChange}
+          setLimit={onLimitChange}
+          setPage={onPageChange}
         />
       )}
     </div>

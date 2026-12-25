@@ -3,6 +3,7 @@ import type {
   TCoupon,
   TCouponResponse,
   TCouponsResponse,
+  TValidateCouponResponse,
 } from "@/types/coupon.type";
 
 // GET All Coupons (Admin)
@@ -40,4 +41,15 @@ export async function updateCoupon(
 export async function deleteCoupon(id: string): Promise<TCouponResponse> {
   const response = await api.delete(`/api/coupons/${id}`);
   return response.data as TCouponResponse;
+}
+
+// POST Validate Coupon for a purchase (User)
+export async function validateCoupon(payload: {
+  code: string;
+  package: string;
+  interval: string;
+  currency: string;
+}): Promise<TValidateCouponResponse> {
+  const response = await api.post("/api/coupons/validate", payload);
+  return response.data as TValidateCouponResponse;
 }

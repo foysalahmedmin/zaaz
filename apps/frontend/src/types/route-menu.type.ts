@@ -1,3 +1,5 @@
+import type { TIconName } from "@/components/ui/Icon";
+
 export type TItemStatus = "active" | "inactive" | "deprecated" | "beta";
 export type TRouteType = "layout" | "page" | "redirect" | "external";
 export type TMenuType =
@@ -18,7 +20,7 @@ export type TRouteMeta = {
 export type TItem = {
   readonly name?: string;
   readonly description?: string;
-  readonly icon?: string;
+  readonly icon?: TIconName;
   readonly path?: string;
   readonly index?: true;
   readonly status?: TItemStatus;
@@ -55,14 +57,13 @@ export type TProcessedWithoutIndexRoute = {
 };
 
 export type IProcessedRoute =
-  | TProcessedWithIndexRoute
-  | TProcessedWithoutIndexRoute;
+  TProcessedWithIndexRoute | TProcessedWithoutIndexRoute;
 
 export type TProcessedMenu = {
   name: string;
   description?: string;
   path?: string;
-  icon?: string;
+  icon?: TIconName;
   badge?: string;
   badges?: string[];
   routeType?: TRouteType;
@@ -83,6 +84,6 @@ export type TBreadcrumbs = {
   index: number;
   name: string;
   description?: string;
-  icon?: string;
+  icon?: TIconName;
   path?: string;
 };

@@ -95,7 +95,9 @@ export async function restoreFeatureEndpoint(
 export async function restoreFeatureEndpoints(payload: {
   ids: string[];
 }): Promise<TFeatureEndpointsResponse> {
-  const response = await api.post("/api/feature-endpoints/bulk/restore", payload);
+  const response = await api.post(
+    "/api/feature-endpoints/bulk/restore",
+    payload,
+  );
   return response.data as TFeatureEndpointsResponse;
 }
-

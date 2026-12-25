@@ -1,105 +1,75 @@
-"use client";
-
 import { Card } from "@/components/ui/Card";
-import Icon from "@/components/ui/Icon";
 import { cn } from "@/lib/utils";
-import { Minus, TrendingDown, TrendingUp } from "lucide-react";
-import React from "react";
+import { formatNumber } from "@/utils/format";
+import { Minus, TrendingDown, TrendingUp, type LucideIcon } from "lucide-react";
 
-// Types
-export type TrendType = "up" | "down" | "neutral";
+export type TStatisticsMeta = {
+  total?: number;
+  statistics?: Record<string, number>;
+};
 
 export type TStatistic = {
   title: string;
-  value: string | number;
-  subtitle?: string;
-  description?: string;
-  icon?: string;
-  trend?: {
-    type: TrendType;
-    value: string | number;
-    label?: string;
-  };
+  /** A dash is shown until there is a value. */
+  value?: string | number;
+  icon: LucideIcon;
+  caption?: string;
+  trend?: { type: "up" | "down" | "neutral"; value: string; label: string };
 };
 
-export type TStatisticCardProps = {
-  item: TStatistic;
-  variant?: "default" | "success" | "warning" | "danger" | "info";
-  size?: "sm" | "md" | "lg";
-  className?: string;
-  onClick?: () => void;
+const TRENDS = {
+  up: { icon: TrendingUp, className: "text-success" },
+  down: { icon: TrendingDown, className: "text-destructive" },
+  neutral: { icon: Minus, className: "text-muted-foreground" },
 };
 
-// Utility function to get trend icon
-const getTrendIcon = (type: TrendType) => {
-  switch (type) {
-    case "up":
-      return TrendingUp;
-    case "down":
-      return TrendingDown;
-    case "neutral":
-    default:
-      return Minus;
-  }
-};
-
-// Utility function to get trend color
-const getTrendColor = (type: TrendType) => {
-  switch (type) {
-    case "up":
-      return "text-green-500";
-    case "down":
-      return "text-red-500";
-    case "neutral":
-    default:
-      return "text-gray-500";
-  }
-};
-
-// Main StatisticCard component
-export const StatisticCard: React.FC<TStatisticCardProps> = ({
-  item,
-  className,
-  onClick,
-}) => {
-  const { title, value, subtitle, description, icon, trend } = item;
-
-  const TrendIcon = trend ? getTrendIcon(trend.type) : null;
-  const trendColor = trend ? getTrendColor(trend.type) : "";
+const Trend = ({ type, value, label }: NonNullable<TStatistic["trend"]>) => {
+  const { icon: TrendIcon, className } = TRENDS[type];
 
   return (
-    <Card className={cn("", className)} onClick={onClick}>
-      {/* Header */}
-      <Card.Header className="space-y-1.5 pb-0">
-        <div className="flex items-center gap-2">
-          <p className="text-muted-foreground text-sm">{title}</p>
-          {trend && (
-            <div className={cn("flex items-center gap-1", trendColor)}>
-              {TrendIcon && <TrendIcon className="size-4" />}
-              <span className="text-xs font-medium">
-                {typeof trend.value === "number"
-                  ? trend.value.toLocaleString()
-                  : trend.value}
-                {trend.label && (
-                  <span className="text-muted-foreground/50 ml-1">
-                    {trend.label}
-                  </span>
-                )}
-              </span>
-            </div>
-          )}
-        </div>
-        <Card.Title className="text-2xl font-semibold tabular-nums md:text-3xl">
-          {value}
-        </Card.Title>
-        <div className="bg-muted-foreground/25 mt-2 w-4 rounded-full py-1" />
-      </Card.Header>
-      <Card.Footer className="flex-col items-start gap-1.5 text-sm">
-        <div className="flex items-center gap-2 font-medium">
-          {icon && <Icon className="size-5" name={icon} />} {subtitle}
-        </div>
-        <div className="text-muted-foreground">{description}</div>
-      </Card.Footer>
-    </Card>
+    <p className="text-muted-foreground flex items-center gap-1.5 text-xs">
+      <span className={cn("flex items-center gap-1 font-medium", className)}>
+        <TrendIcon className="size-3.5" />
+        {value}
+      </span>
+      {label}
+    </p>
   );
 };
+
+export const StatisticCard = ({
+  title,
+  value,
+  icon: StatisticIcon,
+  caption,
+  trend,
+}: TStatistic) => (
+  <Card className="space-y-2 p-4 md:p-5">
+    <div className="text-muted-foreground flex justify-between gap-2">
+      <p className="text-sm">{title}</p>
+      <StatisticIcon className="mt-0.5 size-4 shrink-0" />
+    </div>
+    <p className="truncate text-xl font-semibold tabular-nums md:text-2xl">
+      {typeof value === "number" ? formatNumber(value) : (value ?? "–")}
+    </p>
+    {caption && (
+      <p className="text-muted-foreground truncate text-xs">{caption}</p>
+    )}
+    {trend && <Trend {...trend} />}
+  </Card>
+);
+
+export const StatisticsGrid = ({ items }: { items: TStatistic[] }) => (
+  <div
+    className={cn(
+      "grid grid-cols-2 gap-4",
+      items.length > 5
+        ? "md:grid-cols-4"
+        : "md:grid-cols-[repeat(auto-fit,minmax(10rem,1fr))]",
+    )}
+  >
+    {items.map((item) => (
+      <StatisticCard key={item.title} {...item} />
+    ))}
+  </div>
+);

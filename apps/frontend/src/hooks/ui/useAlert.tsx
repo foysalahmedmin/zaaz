@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
-import { useCallback, useState } from "react";
+import { useCallback } from "react";
 import { createRoot } from "react-dom/client";
 
 type ConfirmOptions = {
@@ -34,39 +34,29 @@ const ConfirmModal = ({
   confirmText = "Confirm",
   cancelText = "Cancel",
   onClose,
-}: ConfirmOptions & { onClose: (result: boolean) => void }) => {
-  const [isOpen, setIsOpen] = useState(true);
-
-  const handleConfirm = () => {
-    setIsOpen(false);
-    onClose(true);
-  };
-
-  const handleCancel = () => {
-    setIsOpen(false);
-    onClose(false);
-  };
-
-  return (
-    <Modal isOpen={isOpen} setIsOpen={setIsOpen}>
-      <Modal.Backdrop>
-        <Modal.Content size="sm">
-          <div className="p-6 text-center">
-            <h2 className="text-lg font-semibold">{title}</h2>
-            <p className="text-muted-foreground mt-2">{message}</p>
-            <div className="mt-4 flex justify-center gap-3">
-              <Button onClick={handleCancel} variant={"outline"}>
-                {cancelText}
-              </Button>
-              <Button onClick={handleConfirm} className="[--accent:red]">
-                {confirmText}
-              </Button>
-            </div>
+}: ConfirmOptions & { onClose: (result: boolean) => void }) => (
+  // Escape and a click outside count as "Cancel"
+  <Modal isOpen setIsOpen={(open) => !open && onClose(false)}>
+    <Modal.Backdrop>
+      <Modal.Content size="none" className="w-full max-w-md">
+        <div className="p-6">
+          <Modal.Title>{title}</Modal.Title>
+          <p className="text-muted-foreground mt-2 text-sm">{message}</p>
+          <div className="mt-6 flex justify-end gap-3">
+            <Button onClick={() => onClose(false)} variant="outline">
+              {cancelText}
+            </Button>
+            <Button
+              onClick={() => onClose(true)}
+              className="bg-destructive hover:bg-destructive/90 text-white"
+            >
+              {confirmText}
+            </Button>
           </div>
-        </Modal.Content>
-      </Modal.Backdrop>
-    </Modal>
-  );
-};
+        </div>
+      </Modal.Content>
+    </Modal.Backdrop>
+  </Modal>
+);
 
 export default useAlert;

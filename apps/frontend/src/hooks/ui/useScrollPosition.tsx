@@ -9,7 +9,7 @@ type ScrollPosition = {
 };
 
 const useScrollPosition = (
-  ref: RefObject<HTMLElement> | null = null
+  ref: RefObject<HTMLElement> | null = null,
 ): ScrollPosition => {
   const [scrollTop, setScrollTop] = useState(0);
   const [scrollBottom, setScrollBottom] = useState(0);

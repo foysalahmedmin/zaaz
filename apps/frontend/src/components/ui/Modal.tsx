@@ -7,7 +7,14 @@ import type { VariantProps } from "class-variance-authority";
 import { cva } from "class-variance-authority";
 import { X } from "lucide-react";
 import type { ComponentProps } from "react";
-import { createContext, Fragment, useContext } from "react";
+import {
+  createContext,
+  Fragment,
+  useContext,
+  useEffect,
+  useId,
+  useRef,
+} from "react";
 import PortalWrapper from "../wrappers/PortalWrapper";
 import type { ButtonProps } from "./Button";
 import { Button } from "./Button";
@@ -28,11 +35,11 @@ const modalVariants = cva(
 );
 
 const modalBackdropVariants = cva(
-  "fixed inset-0 z-[100] flex flex-col transition-all duration-200 ease-in-out",
+  "fixed inset-0 z-[100] flex flex-col p-4 transition-all duration-200 ease-in-out",
   {
     variants: {
       variant: {
-        default: "bg-black/25",
+        default: "bg-black/40",
         none: "",
       },
       size: {
@@ -53,7 +60,7 @@ const modalContentVariants = cva(
     variants: {
       variant: {
         default:
-          "border border-gray-200 max-h-full overflow-y-auto bg-card rounded-lg shadow-xl",
+          "border max-h-full overflow-y-auto bg-card text-card-foreground rounded-lg shadow-xl outline-none",
         none: "",
       },
       size: {
@@ -78,8 +85,9 @@ const modalContentVariants = cva(
   },
 );
 
-type ModalContextType = OverlayState &
-  VariantProps<typeof modalVariants> &
+type ModalContextType = OverlayState & { titleId: string } & VariantProps<
+    typeof modalVariants
+  > &
   VariantProps<typeof modalContentVariants>;
 type ModalProps = ComponentProps<"div"> &
   VariantProps<typeof modalVariants> &
@@ -122,10 +130,18 @@ const ModalRoot: React.FC<ModalProps> = ({
   ...props
 }) => {
   const overlayState = useOverlayState(isOpenProp, setIsOpenProp);
+  const titleId = useId();
+
+  // The record behind a dialog is often gone at once, so the last content
+  // stays while the dialog fades out
+  const lastChildren = useRef(children);
+  if (overlayState.isOpen) lastChildren.current = children;
 
   const Comp = asPortal ? PortalWrapper : Fragment;
   return (
-    <ModalContext.Provider value={{ ...overlayState, variant, size, side }}>
+    <ModalContext.Provider
+      value={{ ...overlayState, titleId, variant, size, side }}
+    >
       <Comp>
         <div
           className={cn(modalVariants({ variant, className }), {
@@ -133,7 +149,7 @@ const ModalRoot: React.FC<ModalProps> = ({
           })}
           {...props}
         >
-          {children}
+          {lastChildren.current}
         </div>
       </Comp>
     </ModalContext.Provider>
@@ -178,10 +194,27 @@ const ModalContent: React.FC<ModalContentProps> = ({
   children,
   ...props
 }) => {
-  const { isOpen } = useModal();
+  const { isOpen, titleId } = useModal();
+  const ref = useRef<HTMLDivElement>(null);
+
+  // Keyboard focus moves into the dialog and back to where it came from
+  useEffect(() => {
+    if (!isOpen) return;
+    const previous = document.activeElement as HTMLElement | null;
+    const frame = requestAnimationFrame(() => ref.current?.focus());
+    return () => {
+      cancelAnimationFrame(frame);
+      previous?.focus?.();
+    };
+  }, [isOpen]);
 
   return (
     <div
+      ref={ref}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={titleId}
+      tabIndex={-1}
       className={cn(modalContentVariants({ variant, size, side, className }), {
         [cn("scale-100 opacity-100", activeClassName)]: isOpen,
       })}
@@ -214,11 +247,19 @@ const ModalTitle: React.FC<ComponentProps<"h2">> = ({
   className,
   children,
   ...props
-}) => (
-  <h2 className={cn("text-lg font-semibold", className)} {...props}>
-    {children}
-  </h2>
-);
+}) => {
+  const { titleId } = useModal();
+
+  return (
+    <h2
+      id={titleId}
+      className={cn("text-lg font-semibold", className)}
+      {...props}
+    >
+      {children}
+    </h2>
+  );
+};
 
 // Modal Body Component
 const ModalBody: React.FC<ComponentProps<"div">> = ({
@@ -287,6 +328,7 @@ const ModalCloseTrigger: React.FC<ButtonProps> = ({
       }}
       variant={variant}
       shape={shape}
+      aria-label="Close"
       {...props}
     >
       {children}

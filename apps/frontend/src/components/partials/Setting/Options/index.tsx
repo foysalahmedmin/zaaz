@@ -86,7 +86,9 @@ const ThemeOptionLayout: React.FC<ThemeOptionLayoutProps> = ({
   const appliedTheme = theme === "system" ? systemTheme : theme;
 
   return (
-    <label
+    <button
+      type="button"
+      aria-pressed={isActive}
       className={cn(
         "aspect-video cursor-pointer rounded-lg border-2 p-2 transition-all",
         {
@@ -128,7 +130,7 @@ const ThemeOptionLayout: React.FC<ThemeOptionLayoutProps> = ({
       <h5 className="mt-2 text-center text-xs font-medium uppercase">
         {label}
       </h5>
-    </label>
+    </button>
   );
 };
 
@@ -172,7 +174,9 @@ const DirectionOption: React.FC<DirectionOptionProps> = ({
   onClick,
 }) => {
   return (
-    <label
+    <button
+      type="button"
+      aria-pressed={isActive}
       className={cn(
         `aspect-video cursor-pointer rounded-lg border-2 p-2 transition-all`,
         {
@@ -187,7 +191,7 @@ const DirectionOption: React.FC<DirectionOptionProps> = ({
       <h5 className="mt-2 text-center text-xs font-medium uppercase">
         {label}
       </h5>
-    </label>
+    </button>
   );
 };
 
@@ -235,7 +239,9 @@ const SidebarOption: React.FC<SidebarOptionProps> = ({
   onClick,
 }) => {
   return (
-    <label
+    <button
+      type="button"
+      aria-pressed={isActive}
       className={cn(
         `aspect-video cursor-pointer rounded-lg border-2 p-2 transition-all`,
         {
@@ -251,7 +257,7 @@ const SidebarOption: React.FC<SidebarOptionProps> = ({
       <h5 className="mt-2 text-center text-xs font-medium uppercase">
         {label}
       </h5>
-    </label>
+    </button>
   );
 };
 

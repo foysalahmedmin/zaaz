@@ -1,23 +1,8 @@
 import type { TResponse } from "./response.type";
 
 export type TPaymentTransactionStatus =
-  | "pending"
-  | "success"
-  | "failed"
-  | "refunded";
+  "pending" | "success" | "failed" | "refunded";
 export type TCurrency = "USD" | "BDT";
-
-// Status response type (for getPaymentTransactionStatus API)
-export type TPaymentTransactionStatusResponse = {
-  status: TPaymentTransactionStatus;
-  gateway_status?: string;
-  amount: number;
-  currency: TCurrency;
-  payment_method_id?: string;
-  payment_method_name?: string;
-  return_url?: string;
-  cancel_url?: string;
-};
 
 export type TPaymentTransaction = {
   _id: string;
@@ -35,7 +20,7 @@ export type TPaymentTransaction = {
     | {
         _id: string;
         name: string;
-        currency: string;
+        currencies: string[];
       };
   gateway_transaction_id: string;
   gateway_session_id?: string;
@@ -53,7 +38,7 @@ export type TPaymentTransaction = {
         name: string;
         duration?: number;
       };
-  price: string; // PackagePrice document _id
+  price: string | { _id: string; price: number; credits: number };
   coupon?:
     | string
     | {
@@ -77,6 +62,7 @@ export type TPaymentTransaction = {
   return_url?: string; // Frontend return URL (stored for redirect after payment)
   cancel_url?: string; // Frontend cancel URL (stored for redirect after payment)
   gateway_response?: Record<string, unknown>;
+  is_test?: boolean;
   is_deleted?: boolean;
   created_at?: string;
   updated_at?: string;
@@ -92,3 +78,9 @@ export type TInitiatePaymentResponse = {
 };
 
 export type TInitiatePaymentResponseData = TResponse<TInitiatePaymentResponse>;
+
+export type TVerifyPaymentResponse = TResponse<{
+  verified: boolean;
+  status: TPaymentTransactionStatus;
+  transaction: TPaymentTransaction;
+}>;

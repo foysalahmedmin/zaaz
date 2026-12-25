@@ -1,4 +1,4 @@
-export type TPlan = {
+export type TInterval = {
   _id: string;
   name: string;
   description?: string;
@@ -8,4 +8,3 @@ export type TPlan = {
   created_at?: string;
   updated_at?: string;
 };
-
