@@ -145,21 +145,7 @@ export const sendEmailSendgrid = async ({
 };
 
 export const sendEmail = async (options: EmailOptions) => {
-  try {
-    if (config.email_provider === 'smtp') {
-      await sendEmailSMTP(options);
-    } else if (config.email_provider === 'resend') {
-      await sendEmailResend(options);
-    } else if (config.email_provider === 'sendgrid') {
-      await sendEmailSendgrid(options);
-    } else {
-      // Default to SMTP or log error if provider is unknown
-      await sendEmailSMTP(options);
-    }
-  } catch (error) {
-    // Optionally we can log here as well, but the specific functions already do
-    throw error;
-  }
+  if (config.email_provider === 'resend') return sendEmailResend(options);
+  if (config.email_provider === 'sendgrid') return sendEmailSendgrid(options);
+  return sendEmailSMTP(options);
 };
-
-

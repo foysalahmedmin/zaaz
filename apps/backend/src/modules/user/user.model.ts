@@ -151,12 +151,11 @@ userSchema.pre<TUserDocument>(
 
 // Query middleware to exclude deleted users
 userSchema.pre(/^find/, function (this: Query<TUser, TUser>, next) {
-  const query = this;
-  const opts = query.getOptions();
+  const opts = this.getOptions();
 
-  if (!opts?.bypassDeleted && query.getQuery().is_deleted === undefined) {
-    query.setQuery({
-      ...query.getQuery(),
+  if (!opts?.bypassDeleted && this.getQuery().is_deleted === undefined) {
+    this.setQuery({
+      ...this.getQuery(),
       is_deleted: { $ne: true },
     });
   }
@@ -201,5 +200,3 @@ export const User = mongoose.model<TUserDocument, TUserModel>(
   'User',
   userSchema,
 );
-
-

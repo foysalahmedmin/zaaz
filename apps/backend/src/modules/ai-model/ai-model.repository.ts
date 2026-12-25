@@ -15,8 +15,7 @@ export { AiModel };
  * Check if AI Model exists by value.
  */
 export const isExistByValue = async (value: string): Promise<boolean> => {
-  // @ts-ignore - The model has a static method isAiModelExistByValue
-  return await AiModel.isAiModelExistByValue(value);
+  return Boolean(await AiModel.isAiModelExistByValue(value));
 };
 
 /**
@@ -33,21 +32,30 @@ export const updateMany = async (
 /**
  * Count active documents.
  */
-export const countActive = async (session?: mongoose.ClientSession): Promise<number> => {
-  return await AiModel.countDocuments({ is_deleted: { $ne: true } }).session(session || null);
+export const countActive = async (
+  session?: mongoose.ClientSession,
+): Promise<number> => {
+  return await AiModel.countDocuments({ is_deleted: { $ne: true } }).session(
+    session || null,
+  );
 };
 
 /**
  * Create a new AI Model.
  */
-export const create = async (payload: Partial<TAiModel>, session?: mongoose.ClientSession): Promise<TAiModel[]> => {
+export const create = async (
+  payload: Partial<TAiModel>,
+  session?: mongoose.ClientSession,
+): Promise<TAiModel[]> => {
   return await AiModel.create([payload], { session });
 };
 
 /**
  * Find paginated AI Models.
  */
-export const findPaginated = async (query: Record<string, unknown>): Promise<any> => {
+export const findPaginated = async (
+  query: Record<string, unknown>,
+): Promise<any> => {
   const aiModelQuery = new AppAggregationQuery(AiModel, query)
     .search(['name', 'value', 'provider'])
     .filter()
@@ -61,21 +69,27 @@ export const findPaginated = async (query: Record<string, unknown>): Promise<any
 /**
  * Find by ID.
  */
-export const findById = async (id: string | mongoose.Types.ObjectId): Promise<TAiModel | null> => {
+export const findById = async (
+  id: string | mongoose.Types.ObjectId,
+): Promise<TAiModel | null> => {
   return await AiModel.findById(id).lean();
 };
 
 /**
  * Find one.
  */
-export const findOne = async (filter: Record<string, unknown>): Promise<TAiModel | null> => {
+export const findOne = async (
+  filter: Record<string, unknown>,
+): Promise<TAiModel | null> => {
   return await AiModel.findOne(filter).lean();
 };
 
 /**
  * Find active models by specific values.
  */
-export const findActiveByValues = async (values: string[]): Promise<TAiModel[]> => {
+export const findActiveByValues = async (
+  values: string[],
+): Promise<TAiModel[]> => {
   return await AiModel.find({
     value: { $in: values },
     is_active: true,
@@ -100,7 +114,7 @@ export const findInitialActive = async (): Promise<TAiModel | null> => {
 export const updateById = async (
   id: string | mongoose.Types.ObjectId,
   payload: Partial<TAiModel>,
-  session?: mongoose.ClientSession
+  session?: mongoose.ClientSession,
 ): Promise<TAiModel | null> => {
   return await AiModel.findByIdAndUpdate(id, payload, {
     new: true,
@@ -112,15 +126,25 @@ export const updateById = async (
 /**
  * Soft delete by ID.
  */
-export const softDelete = async (id: string | mongoose.Types.ObjectId): Promise<TAiModel | null> => {
-  return await AiModel.findByIdAndUpdate(id, { is_deleted: true }, { new: true }).lean();
+export const softDelete = async (
+  id: string | mongoose.Types.ObjectId,
+): Promise<TAiModel | null> => {
+  return await AiModel.findByIdAndUpdate(
+    id,
+    { is_deleted: true },
+    { new: true },
+  ).lean();
 };
 
 /**
  * Permanent Delete by ID.
  */
-export const permanentDelete = async (id: string | mongoose.Types.ObjectId): Promise<TAiModel | null> => {
-  return await AiModel.findByIdAndDelete(id).setOptions({ bypassDeleted: true }).lean();
+export const permanentDelete = async (
+  id: string | mongoose.Types.ObjectId,
+): Promise<TAiModel | null> => {
+  return await AiModel.findByIdAndDelete(id)
+    .setOptions({ bypassDeleted: true })
+    .lean();
 };
 
 /**
@@ -129,7 +153,7 @@ export const permanentDelete = async (id: string | mongoose.Types.ObjectId): Pro
 export const findByIds = async (
   ids: string[] | mongoose.Types.ObjectId[],
   filter: Record<string, unknown> = {},
-  bypassDeleted = false
+  bypassDeleted = false,
 ): Promise<TAiModel[]> => {
   const query = AiModel.find({ _id: { $in: ids }, ...filter });
   if (bypassDeleted) {
@@ -141,7 +165,10 @@ export const findByIds = async (
 /**
  * Delete many by IDs.
  */
-export const deleteMany = async (ids: string[], bypassDeleted = false): Promise<any> => {
+export const deleteMany = async (
+  ids: string[],
+  bypassDeleted = false,
+): Promise<any> => {
   const query = AiModel.deleteMany({ _id: { $in: ids }, is_deleted: true });
   if (bypassDeleted) {
     query.setOptions({ bypassDeleted: true });
@@ -152,10 +179,12 @@ export const deleteMany = async (ids: string[], bypassDeleted = false): Promise<
 /**
  * Restore AI Model by ID.
  */
-export const restore = async (id: string | mongoose.Types.ObjectId): Promise<TAiModel | null> => {
+export const restore = async (
+  id: string | mongoose.Types.ObjectId,
+): Promise<TAiModel | null> => {
   return await AiModel.findOneAndUpdate(
     { _id: id, is_deleted: true },
     { is_deleted: false },
-    { new: true }
+    { new: true },
   ).lean();
 };

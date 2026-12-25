@@ -20,11 +20,7 @@ let server: http.Server | null = null;
 // Start the server
 const main = async (): Promise<void> => {
   try {
-    try {
-      await initializeDB();
-    } catch (mongoErr) {
-      throw mongoErr;
-    }
+    await initializeDB();
 
     try {
       await initializeRedis();
@@ -173,5 +169,3 @@ if (config.cluster_enabled && cluster.isPrimary) {
 } else {
   main();
 }
-
-

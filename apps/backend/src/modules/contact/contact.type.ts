@@ -12,7 +12,7 @@ export type TContact = {
 
 export interface TContactDocument extends TContact, Document {}
 
-export interface TContactModel extends Model<TContactDocument> {}
+export type TContactModel = Model<TContactDocument>;
 
 export type TCreateContact = {
   name: string;
@@ -20,6 +20,3 @@ export type TCreateContact = {
   subject: string;
   message: string;
 };
-
-
-

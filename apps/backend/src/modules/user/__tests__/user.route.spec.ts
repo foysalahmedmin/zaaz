@@ -1,3 +1,4 @@
+import AppError from '../../../builder/app-error';
 import request from 'supertest';
 import app from '../../../app';
 import * as UserService from '../user.service';
@@ -32,8 +33,9 @@ describe('User Route Integration Tests', () => {
     });
 
     it('should return 404 if user not found', async () => {
-      const AppError = require('../../../builder/app-error').default;
-      (UserService.getUser as jest.Mock).mockRejectedValue(new AppError(httpStatus.NOT_FOUND, 'User not found'));
+      (UserService.getUser as jest.Mock).mockRejectedValue(
+        new AppError(httpStatus.NOT_FOUND, 'User not found'),
+      );
 
       const response = await request(app).get('/api/users/self');
 

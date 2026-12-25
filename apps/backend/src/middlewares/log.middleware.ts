@@ -100,7 +100,7 @@ const log: RequestHandler = (req, res, next) => {
   // Override res.send to capture response
   (res.send as any) = function (body: any) {
     responseBody = body;
-    return oldSend.apply(res, arguments as any);
+    return oldSend.call(res, body);
   };
 
   res.on('finish', async () => {
@@ -165,5 +165,3 @@ const log: RequestHandler = (req, res, next) => {
 };
 
 export default log;
-
-

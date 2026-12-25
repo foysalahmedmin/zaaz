@@ -83,7 +83,6 @@ couponSchema.index({ valid_until: 1 });
 // Soft delete middleware
 couponSchema.pre(/^find/, function (next) {
   const query = this as unknown as Query<TCoupon, TCoupon>;
-  //@ts-ignore
   const opts = query.getOptions();
 
   if (!opts?.bypassDeleted && query.getQuery().is_deleted === undefined) {
@@ -119,5 +118,3 @@ export const Coupon = mongoose.model<TCouponDocument, TCouponModel>(
   'Coupon',
   couponSchema,
 );
-
-
