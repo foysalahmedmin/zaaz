@@ -14,14 +14,12 @@ jest.mock('../package-transaction.repository', () => ({
   findOneAndRestore: jest.fn(),
   restoreMany: jest.fn(),
 }));
-jest.mock('../../user-wallet/user-wallet.model', () => ({
-  UserWallet: { findById: jest.fn().mockResolvedValue(null) },
-}));
 jest.mock('../../user-wallet/user-wallet.service', () => ({
-  clearUserWalletCache: jest.fn().mockResolvedValue(undefined),
+  adjustWalletCredits: jest.fn().mockResolvedValue(undefined),
 }));
 
 import * as PackageTransactionRepository from '../package-transaction.repository';
+import { adjustWalletCredits } from '../../user-wallet/user-wallet.service';
 import * as PackageTransactionService from '../package-transaction.service';
 
 describe('PackageTransaction Service Unit Tests', () => {
@@ -64,6 +62,34 @@ describe('PackageTransaction Service Unit Tests', () => {
       expect(PackageTransactionRepository.softDeleteById).toHaveBeenCalledWith(
         'tx-1',
       );
+      expect(adjustWalletCredits).toHaveBeenCalledWith('wallet-1', -100);
+    });
+  });
+
+  describe('credits of transactions that are deleted already', () => {
+    it('should not take them back again on permanent delete', async () => {
+      (PackageTransactionRepository.findById as jest.Mock).mockResolvedValue({
+        _id: 'tx-1',
+        credits: 100,
+        user_wallet: 'wallet-1',
+        is_deleted: true,
+      });
+
+      await PackageTransactionService.deletePackageTransactionPermanent('tx-1');
+      expect(adjustWalletCredits).not.toHaveBeenCalled();
+    });
+
+    it('should give back only what was deleted on bulk restore', async () => {
+      (PackageTransactionRepository.findMany as jest.Mock).mockResolvedValue([
+        { _id: 'tx-1', credits: 100, user_wallet: 'wallet-1' },
+      ]);
+
+      const result = await PackageTransactionService.restorePackageTransactions(
+        ['tx-1', 'tx-2'],
+      );
+      expect(adjustWalletCredits).toHaveBeenCalledTimes(1);
+      expect(adjustWalletCredits).toHaveBeenCalledWith('wallet-1', 100);
+      expect(result).toEqual({ count: 1, not_found_ids: ['tx-2'] });
     });
   });
 

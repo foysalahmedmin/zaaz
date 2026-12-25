@@ -1,84 +1,57 @@
+import { CookieOptions, Response } from 'express';
 import httpStatus from 'http-status';
 import catchAsync from '../../utils/catch-async';
 import responseFormatter from '../../utils/response-formatter';
 import * as AuthServices from './auth.service';
 
 const COOKIE_NAME = 'refresh_token';
+const COOKIE_OPTIONS: CookieOptions = {
+  httpOnly: true,
+  secure: process.env.NODE_ENV === 'production',
+  sameSite: 'lax',
+};
 const COOKIE_MAX_AGE = 1000 * 60 * 60 * 24 * 365;
 
-export const signin = catchAsync(async (req, res) => {
-  const { refresh_token, access_token, info } = await AuthServices.signin(
-    req.body,
-  );
+type TSession = Awaited<ReturnType<typeof AuthServices.signin>>;
 
-  res.cookie(COOKIE_NAME, refresh_token, {
+const sendSession = (res: Response, message: string, session: TSession) => {
+  res.cookie(COOKIE_NAME, session.refresh_token, {
+    ...COOKIE_OPTIONS,
     maxAge: COOKIE_MAX_AGE,
-    httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax',
   });
 
   responseFormatter(res, {
     status: httpStatus.OK,
     success: true,
-    message: 'User is singed in successfully!',
+    message,
     data: {
-      token: access_token,
-      info: info,
+      token: session.access_token,
+      info: session.info,
     },
   });
+};
+
+/** Links in our emails carry the token; the frontend sends it as Bearer. */
+const bearerToken = (header = '') => header.replace(/^Bearer\s+/i, '');
+
+export const signin = catchAsync(async (req, res) => {
+  const session = await AuthServices.signin(req.body);
+  sendSession(res, 'User is signed in successfully!', session);
 });
 
 export const googleSignin = catchAsync(async (req, res) => {
-  const { refresh_token, access_token, info } = await AuthServices.googleSignin(
-    req.body,
-  );
-
-  res.cookie(COOKIE_NAME, refresh_token, {
-    maxAge: COOKIE_MAX_AGE,
-    httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax',
-  });
-
-  responseFormatter(res, {
-    status: httpStatus.OK,
-    success: true,
-    message: 'User is signed in successfully with Google!',
-    data: {
-      token: access_token,
-      info: info,
-    },
-  });
+  const session = await AuthServices.googleSignin(req.body);
+  sendSession(res, 'User is signed in successfully with Google!', session);
 });
 
 export const signup = catchAsync(async (req, res) => {
-  const files = req.files as Record<string, Express.Multer.File[]>;
-  const image = files.image?.[0]?.filename || '';
-  const payload = {
+  const files = req.files as Record<string, Express.Multer.File[]> | undefined;
+  const session = await AuthServices.signup({
     ...req.body,
     role: 'user',
-    image,
-  };
-  const { refresh_token, access_token, info } =
-    await AuthServices.signup(payload);
-
-  res.cookie(COOKIE_NAME, refresh_token, {
-    maxAge: COOKIE_MAX_AGE,
-    httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax',
+    image: files?.image?.[0]?.filename || '',
   });
-
-  responseFormatter(res, {
-    status: httpStatus.OK,
-    success: true,
-    message: 'User is singed in successfully!',
-    data: {
-      token: access_token,
-      info: info,
-    },
-  });
+  sendSession(res, 'User is signed up successfully!', session);
 });
 
 export const refreshToken = catchAsync(async (req, res) => {
@@ -97,14 +70,8 @@ export const refreshToken = catchAsync(async (req, res) => {
 });
 
 export const changePassword = catchAsync(async (req, res) => {
-  const result = await AuthServices.changePassword(req.user, req.body);
-
-  responseFormatter(res, {
-    status: httpStatus.OK,
-    success: true,
-    message: 'Password is changed successfully!',
-    data: result,
-  });
+  const session = await AuthServices.changePassword(req.user, req.body);
+  sendSession(res, 'Password is changed successfully!', session);
 });
 
 export const forgetPassword = catchAsync(async (req, res) => {
@@ -113,13 +80,13 @@ export const forgetPassword = catchAsync(async (req, res) => {
   responseFormatter(res, {
     status: httpStatus.OK,
     success: true,
-    message: 'Password reset link is sent successfully! Check your email.',
+    message: 'If the account exists, a password reset link has been sent.',
     data: result,
   });
 });
 
 export const resetPassword = catchAsync(async (req, res) => {
-  const token = req.headers.authorization || '';
+  const token = bearerToken(req.headers.authorization);
   const result = await AuthServices.resetPassword(req.body, token);
   responseFormatter(res, {
     status: httpStatus.OK,
@@ -140,7 +107,7 @@ export const emailVerificationSource = catchAsync(async (req, res) => {
 });
 
 export const emailVerification = catchAsync(async (req, res) => {
-  const token = req.headers.authorization || '';
+  const token = bearerToken(req.headers.authorization);
   const result = await AuthServices.emailVerification(token);
   responseFormatter(res, {
     status: httpStatus.OK,
@@ -158,5 +125,15 @@ export const logoutAllSessions = catchAsync(async (req, res) => {
     success: true,
     message: 'Logged out from all devices successfully!',
     data: result,
+  });
+});
+
+export const logout = catchAsync(async (_req, res) => {
+  res.clearCookie(COOKIE_NAME, COOKIE_OPTIONS);
+  responseFormatter(res, {
+    status: httpStatus.OK,
+    success: true,
+    message: 'Logged out successfully!',
+    data: null,
   });
 });

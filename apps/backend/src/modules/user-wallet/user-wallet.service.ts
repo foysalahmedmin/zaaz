@@ -8,6 +8,7 @@ import { getPackagePricesByPackage } from '../package-price/package-price.servic
 import { PackageTransaction } from '../package-transaction/package-transaction.model';
 import { Package } from '../package/package.model';
 import { Interval } from '../interval/interval.model';
+import { User } from '../user/user.model';
 import * as UserWalletRepository from './user-wallet.repository';
 import { TUserWallet } from './user-wallet.type';
 
@@ -140,6 +141,20 @@ export const decrementWalletCredits = async (
   return (result as any).toObject ? (result as any).toObject() : result;
 };
 
+/** Gives credits (positive amount) or takes them back (negative amount). */
+export const adjustWalletCredits = async (
+  walletId: string | mongoose.Types.ObjectId,
+  amount: number,
+): Promise<void> => {
+  const wallet =
+    amount < 0
+      ? await UserWalletRepository.takeCredits({ _id: walletId }, -amount)
+      : await UserWalletRepository.findByIdAndUpdate(walletId, {
+          $inc: { credits: amount },
+        });
+  if (wallet) await clearUserWalletCache(wallet.user.toString());
+};
+
 export const getUserWallets = async (
   query_params: Record<string, unknown>,
 ): Promise<{ data: TUserWallet[]; meta: any }> => {
@@ -170,7 +185,9 @@ export const deleteUserWalletPermanent = async (id: string): Promise<void> => {
   if (!wallet) {
     throw new AppError(httpStatus.NOT_FOUND, 'User wallet not found');
   }
-  await UserWalletRepository.UserWallet.findByIdAndDelete(id);
+  await UserWalletRepository.UserWallet.findByIdAndDelete(id).setOptions({
+    bypassDeleted: true,
+  });
   await clearUserWalletCache(wallet.user.toString());
 };
 
@@ -384,12 +401,17 @@ export const giveBonusCredits = async (
 
 export const giveInitialPackage = async (
   user_id: string,
-  is_verified?: boolean,
   session?: mongoose.ClientSession,
   email?: string,
 ): Promise<TUserWallet> => {
-  if (!is_verified) {
-    throw new AppError(httpStatus.UNAUTHORIZED, 'User is not verified');
+  const user = await User.findById(user_id)
+    .session(session || null)
+    .lean();
+  if (!user) {
+    throw new AppError(httpStatus.NOT_FOUND, 'User not found');
+  }
+  if (!user.is_verified) {
+    throw new AppError(httpStatus.FORBIDDEN, 'User is not verified');
   }
 
   const initialPackage = await Package.findOne({
@@ -548,6 +570,15 @@ export const assignPackage = async (
     session,
   );
 
+  if (!updatedWallet) {
+    throw new AppError(
+      httpStatus.BAD_REQUEST,
+      is_initial
+        ? 'Initial package has already been given'
+        : 'User wallet not found',
+    );
+  }
+
   const now = new Date();
   let expiresAt: Date;
   if (intervalData.duration && intervalData.duration > 0) {
@@ -600,16 +631,6 @@ export const assignPackage = async (
     },
     session,
   );
-
-  if (!updatedWallet) {
-    if (is_initial) {
-      throw new AppError(
-        httpStatus.BAD_REQUEST,
-        'Initial package has already been given or wallet not found',
-      );
-    }
-    throw new AppError(httpStatus.NOT_FOUND, 'User wallet not found');
-  }
 
   await clearUserWalletCache(user_id);
 

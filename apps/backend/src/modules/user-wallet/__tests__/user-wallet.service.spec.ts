@@ -22,6 +22,9 @@ jest.mock('../../../utils/cache.utils', () => ({
     .fn()
     .mockImplementation((_key: any, _ttl: any, fn: any) => fn()),
 }));
+jest.mock('../../user/user.model', () => ({
+  User: { findById: jest.fn() },
+}));
 jest.mock('../../package-price/package-price.model', () => ({
   PackagePrice: { findOne: jest.fn() },
 }));
@@ -53,6 +56,7 @@ import { PackagePrice } from '../../package-price/package-price.model';
 import { Interval } from '../../interval/interval.model';
 import { CreditsTransaction } from '../../credits-transaction/credits-transaction.model';
 import { PackageTransaction } from '../../package-transaction/package-transaction.model';
+import { User } from '../../user/user.model';
 import { Package } from '../../package/package.model';
 import { PackageHistory } from '../../package-history/package-history.model';
 import { getPackagePricesByPackage } from '../../package-price/package-price.service';
@@ -208,11 +212,21 @@ describe('UserWallet Service Unit Tests', () => {
 
   // ------------------------------------------------------------------ //
   describe('giveInitialPackage', () => {
-    it('should throw UNAUTHORIZED if user is not verified', async () => {
+    beforeEach(() =>
+      (User.findById as jest.Mock).mockReturnValue(
+        mockChainSession({ _id: 'user-1', is_verified: true }),
+      ),
+    );
+
+    it('should throw FORBIDDEN if user is not verified', async () => {
+      (User.findById as jest.Mock).mockReturnValue(
+        mockChainSession({ _id: 'user-1', is_verified: false }),
+      );
+
       await expect(
-        UserWalletService.giveInitialPackage('user-1', false),
+        UserWalletService.giveInitialPackage('user-1'),
       ).rejects.toThrow(
-        new AppError(httpStatus.UNAUTHORIZED, 'User is not verified'),
+        new AppError(httpStatus.FORBIDDEN, 'User is not verified'),
       );
     });
 
@@ -220,7 +234,7 @@ describe('UserWallet Service Unit Tests', () => {
       (Package.findOne as jest.Mock).mockReturnValue(mockChainSession(null));
 
       await expect(
-        UserWalletService.giveInitialPackage('user-1', true),
+        UserWalletService.giveInitialPackage('user-1'),
       ).rejects.toThrow(
         new AppError(
           httpStatus.NOT_FOUND,
@@ -237,7 +251,7 @@ describe('UserWallet Service Unit Tests', () => {
       ]);
 
       await expect(
-        UserWalletService.giveInitialPackage('user-1', true),
+        UserWalletService.giveInitialPackage('user-1'),
       ).rejects.toThrow(
         new AppError(
           httpStatus.NOT_FOUND,
@@ -254,7 +268,7 @@ describe('UserWallet Service Unit Tests', () => {
       (Interval.findById as jest.Mock).mockReturnValue(mockChainSession(null));
 
       await expect(
-        UserWalletService.giveInitialPackage('user-1', true),
+        UserWalletService.giveInitialPackage('user-1'),
       ).rejects.toThrow(
         new AppError(httpStatus.NOT_FOUND, 'Interval not found'),
       );

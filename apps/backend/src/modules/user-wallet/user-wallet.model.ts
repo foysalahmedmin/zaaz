@@ -4,11 +4,13 @@ import {
   TUserWalletDocument,
   TUserWalletModel,
 } from './user-wallet.type';
+import { excludeDeleted } from '../../utils/exclude-deleted';
 
 const userWalletSchema = new Schema<TUserWalletDocument>(
   {
     user: {
       type: Schema.Types.ObjectId,
+      ref: 'User',
       required: [true, 'User is required'],
       unique: true,
       index: true,
@@ -70,10 +72,7 @@ userWalletSchema.pre(/^find/, function (next) {
 });
 
 // Aggregation pipeline
-userWalletSchema.pre('aggregate', function (next) {
-  this.pipeline().unshift({ $match: { is_deleted: { $ne: true } } });
-  next();
-});
+userWalletSchema.pre('aggregate', excludeDeleted);
 
 export const UserWallet = mongoose.model<TUserWalletDocument, TUserWalletModel>(
   'UserWallet',

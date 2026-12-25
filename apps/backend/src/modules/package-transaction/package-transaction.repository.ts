@@ -18,7 +18,9 @@ export const findById = async (
   bypassDeleted = false,
 ): Promise<TPackageTransaction | null> => {
   const query = PackageTransaction.findById(id);
-  if (bypassDeleted) query.setOptions({ bypassDeleted: true });
+  if (bypassDeleted) {
+    query.setOptions({ bypassDeleted: true }).select('+is_deleted');
+  }
   return await query.lean();
 };
 
@@ -36,8 +38,13 @@ export const findByIdPopulated = async (
 
 export const findMany = async (
   filter: Record<string, unknown>,
+  bypassDeleted = false,
 ): Promise<TPackageTransaction[]> => {
-  return await PackageTransaction.find(filter).lean();
+  const query = PackageTransaction.find(filter);
+  if (bypassDeleted) {
+    query.setOptions({ bypassDeleted: true }).select('+is_deleted');
+  }
+  return await query.lean();
 };
 
 export const findPaginated = async (
@@ -67,7 +74,9 @@ export const softDeleteById = async (id: string): Promise<void> => {
 };
 
 export const permanentDeleteById = async (id: string): Promise<void> => {
-  await PackageTransaction.findByIdAndDelete(id);
+  await PackageTransaction.findByIdAndDelete(id).setOptions({
+    bypassDeleted: true,
+  });
 };
 
 export const updateMany = async (

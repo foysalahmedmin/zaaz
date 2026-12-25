@@ -181,7 +181,6 @@ export const giveInitialPackage = catchAsync(async (req, res) => {
   const { user_id, email } = req.body;
   const result = await UserWalletServices.giveInitialPackage(
     user_id,
-    undefined, // is_verified
     undefined, // session
     email,
   );
@@ -194,10 +193,9 @@ export const giveInitialPackage = catchAsync(async (req, res) => {
 });
 
 export const giveSelfInitialPackage = catchAsync(async (req, res) => {
-  const { _id, is_verified, email } = req.user || {};
+  const { _id, email } = req.user;
   const result = await UserWalletServices.giveInitialPackage(
     _id,
-    is_verified,
     undefined, // session
     email,
   );

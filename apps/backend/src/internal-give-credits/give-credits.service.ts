@@ -14,7 +14,7 @@ export const giveInitialCredits = async (
   payload: TGiveInitialCreditsPayload,
 ): Promise<TGiveInitialCreditsResponse> => {
   const res = await axios.post<TGiveInitialCreditsResponse>(
-    `${TOKEN_SERVER_URL}/api/user-wallets/give-initial-credits`,
+    `${TOKEN_SERVER_URL}/api/user-wallets/give-initial-credits/server`,
     payload,
     {
       headers: {
@@ -30,7 +30,7 @@ export const giveBonusCredits = async (
   payload: TGiveBonusCreditsPayload,
 ): Promise<TGiveBonusCreditsResponse> => {
   const res = await axios.post<TGiveBonusCreditsResponse>(
-    `${TOKEN_SERVER_URL}/api/user-wallets/give-bonus-credits`,
+    `${TOKEN_SERVER_URL}/api/user-wallets/give-bonus-credits/server`,
     payload,
     {
       headers: {

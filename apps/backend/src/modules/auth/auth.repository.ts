@@ -26,6 +26,15 @@ export const findById = async (id: string): Promise<any | null> => {
 };
 
 /**
+ * Find a user by the id of the linked Google account.
+ */
+export const findByGoogleId = async (
+  google_id: string,
+): Promise<any | null> => {
+  return await User.findOne({ google_id }).select('+password');
+};
+
+/**
  * Create a new user (Signup).
  */
 export const createUser = async (payload: any): Promise<any> => {
@@ -41,18 +50,4 @@ export const updateById = async (
   options = { new: true, runValidators: true },
 ): Promise<any | null> => {
   return await User.findByIdAndUpdate(id, payload, options);
-};
-
-/**
- * Update user by email and role (used in change password).
- */
-export const updateByEmailAndRole = async (
-  email: string,
-  role: string,
-  payload: Record<string, any>,
-): Promise<any | null> => {
-  return await User.findOneAndUpdate({ email, role }, payload, {
-    new: true,
-    runValidators: true,
-  });
 };

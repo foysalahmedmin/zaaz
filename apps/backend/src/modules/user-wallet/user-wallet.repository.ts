@@ -55,6 +55,26 @@ export const findOneAndUpdate = async (
   }).session(session || null)) as any;
 };
 
+/** Takes credits back in one atomic step, but never below zero. */
+export const takeCredits = async (
+  filter: Record<string, unknown>,
+  credits: number,
+  session?: mongoose.ClientSession,
+): Promise<TUserWallet | null> => {
+  return await UserWallet.findOneAndUpdate(
+    filter,
+    [
+      {
+        $set: {
+          credits: { $max: [0, { $subtract: ['$credits', credits] }] },
+          updated_at: '$$NOW',
+        },
+      },
+    ],
+    { new: true, session },
+  ).lean();
+};
+
 export const updateOne = async (
   filter: Record<string, unknown>,
   update: Record<string, unknown>,
@@ -77,11 +97,7 @@ export const findPaginated = async (
     ...query,
     ...filter,
   });
-  q.populate([
-    { path: 'package', justOne: true },
-    { path: 'interval', justOne: true },
-  ])
-    .search(['email'])
+  q.search(['email'])
     .filter()
     .sort(['credits', 'created_at', 'updated_at'] as any)
     .paginate()

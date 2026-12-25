@@ -34,10 +34,10 @@ describe('User Service Unit Tests', () => {
   });
 
   describe('updateSelf', () => {
-    it('should update and return the user', async () => {
+    it('should update the user without ending the session', async () => {
       const mockUser = { _id: '1', email: 'old@example.com', token_version: 1 };
       const payload = { name: 'New Name' };
-      const mockUpdatedUser = { ...mockUser, ...payload, token_version: 2 };
+      const mockUpdatedUser = { ...mockUser, ...payload };
 
       (UserRepository.findById as jest.Mock).mockResolvedValue(mockUser);
       (UserRepository.updateById as jest.Mock).mockResolvedValue(
@@ -47,10 +47,24 @@ describe('User Service Unit Tests', () => {
       const result = await UserService.updateSelf({ _id: '1' } as any, payload);
 
       expect(result).toEqual(mockUpdatedUser);
-      expect(UserRepository.updateById).toHaveBeenCalledWith(
-        '1',
-        expect.objectContaining({ ...payload, $inc: { token_version: 1 } }),
-      );
+      expect(UserRepository.updateById).toHaveBeenCalledWith('1', payload);
+    });
+
+    it('should ask for verification again after an email change', async () => {
+      (UserRepository.findById as jest.Mock).mockResolvedValue({
+        _id: '1',
+        email: 'old@example.com',
+      });
+      (UserRepository.findByEmail as jest.Mock).mockResolvedValue(null);
+
+      await UserService.updateSelf({ _id: '1' } as any, {
+        email: 'new@example.com',
+      });
+
+      expect(UserRepository.updateById).toHaveBeenCalledWith('1', {
+        email: 'new@example.com',
+        is_verified: false,
+      });
     });
 
     it('should throw error if email already exists', async () => {
@@ -72,5 +86,38 @@ describe('User Service Unit Tests', () => {
     });
   });
 
-  // More tests can be added for deleteUser, restoreUser, etc.
+  describe('updateUser', () => {
+    it('should end the sessions only when access rights change', async () => {
+      (UserRepository.findById as jest.Mock).mockResolvedValue({
+        _id: '1',
+        role: 'user',
+        status: 'in-progress',
+      });
+
+      await UserService.updateUser('1', { name: 'New', role: 'user' });
+      expect(UserRepository.updateById).toHaveBeenLastCalledWith('1', {
+        name: 'New',
+        role: 'user',
+      });
+
+      await UserService.updateUser('1', { status: 'blocked' });
+      expect(UserRepository.updateById).toHaveBeenLastCalledWith('1', {
+        status: 'blocked',
+        $inc: { token_version: 1 },
+      });
+    });
+
+    it('should not let anyone change or delete a super-admin', async () => {
+      const root = { _id: '1', role: 'super-admin' };
+      (UserRepository.findById as jest.Mock).mockResolvedValue(root);
+      (UserRepository.findMany as jest.Mock).mockResolvedValue([root]);
+
+      await expect(
+        UserService.updateUser('1', { status: 'blocked' }),
+      ).rejects.toThrow('super-admin');
+      await expect(UserService.deleteUsers(['1'])).rejects.toThrow(
+        'super-admin',
+      );
+    });
+  });
 });

@@ -49,17 +49,30 @@ export const updateSelf = async (
     }
   }
 
-  if (payload?.image !== data.image && data.image) {
-    deleteFiles(data.image, 'user/images');
-    payload.image = payload.image || '';
+  // Google accounts keep the full URL of the picture, which is not our file
+  if (payload.image && data.image && !data.image.startsWith('http')) {
+    deleteFiles(data.image, 'users');
   }
 
+  const emailChanged = !!payload.email && payload.email !== data.email;
   const result = await UserRepository.updateById(user._id, {
     ...payload,
-    $inc: { token_version: 1 },
+    ...(emailChanged && { is_verified: false }),
   });
 
   return result!;
+};
+
+/** Access rights changed, so the sessions that carry the old ones must end. */
+const endSessions = { $inc: { token_version: 1 } };
+
+const assertNoSuperAdmin = (users: TUser[]) => {
+  if (users.some((user) => user.role === 'super-admin')) {
+    throw new AppError(
+      httpStatus.FORBIDDEN,
+      'A super-admin account cannot be changed here',
+    );
+  }
 };
 
 export const updateUser = async (
@@ -73,9 +86,15 @@ export const updateUser = async (
     throw new AppError(httpStatus.NOT_FOUND, 'User not found');
   }
 
+  assertNoSuperAdmin([data]);
+
+  const accessChanged =
+    (payload.role && payload.role !== data.role) ||
+    (payload.status && payload.status !== data.status);
+
   const updatedUser = await UserRepository.updateById(id, {
     ...payload,
-    $inc: { token_version: 1 },
+    ...(accessChanged && endSessions),
   });
 
   return updatedUser!;
@@ -91,10 +110,11 @@ export const updateUsers = async (
   const users = await UserRepository.findMany(ids);
   const foundIds = users.map((user) => user._id.toString());
   const notFoundIds = ids.filter((id) => !foundIds.includes(id));
+  assertNoSuperAdmin(users);
 
   const result = await UserRepository.updateManyByIds(foundIds, {
     ...payload,
-    $inc: { token_version: 1 },
+    ...((payload.role || payload.status) && endSessions),
   });
 
   return {
@@ -109,6 +129,8 @@ export const deleteUser = async (id: string): Promise<void> => {
     throw new AppError(httpStatus.NOT_FOUND, 'User not found');
   }
 
+  assertNoSuperAdmin([user]);
+
   await UserRepository.softDeleteById(id);
 };
 
@@ -117,6 +139,8 @@ export const deleteUserPermanent = async (id: string): Promise<void> => {
   if (!user) {
     throw new AppError(httpStatus.NOT_FOUND, 'User not found');
   }
+
+  assertNoSuperAdmin([user]);
 
   await UserRepository.hardDeleteById(id);
 };
@@ -130,6 +154,8 @@ export const deleteUsers = async (
   const users = await UserRepository.findMany(ids);
   const foundIds = users.map((user) => user._id.toString());
   const notFoundIds = ids.filter((id) => !foundIds.includes(id));
+
+  assertNoSuperAdmin(users);
 
   await UserRepository.softDeleteManyByIds(foundIds);
 
@@ -148,6 +174,8 @@ export const deleteUsersPermanent = async (
   const users = await UserRepository.findManyWithDeleted(ids);
   const foundIds = users.map((user) => user._id.toString());
   const notFoundIds = ids.filter((id) => !foundIds.includes(id));
+
+  assertNoSuperAdmin(users);
 
   await UserRepository.hardDeleteManyByIds(foundIds);
 

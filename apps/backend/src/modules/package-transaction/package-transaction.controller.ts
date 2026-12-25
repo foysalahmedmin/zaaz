@@ -20,6 +20,7 @@ export const getSelfPackageTransactions = catchAsync(async (req, res) => {
   const userId = req.user._id;
   const result = await PackageTransactionServices.getPackageTransactions({
     ...req.query,
+    is_deleted: false,
     user: userId,
   });
   responseFormatter(res, {

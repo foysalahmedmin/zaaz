@@ -1,8 +1,7 @@
 import httpStatus from 'http-status';
 import mongoose from 'mongoose';
 import AppError from '../../builder/app-error';
-import { UserWallet } from '../user-wallet/user-wallet.model';
-import { clearUserWalletCache } from '../user-wallet/user-wallet.service';
+import { adjustWalletCredits } from '../user-wallet/user-wallet.service';
 import * as PackageTransactionRepository from './package-transaction.repository';
 import { TPackageTransaction } from './package-transaction.type';
 
@@ -42,13 +41,7 @@ export const deletePackageTransaction = async (id: string): Promise<void> => {
     throw new AppError(httpStatus.NOT_FOUND, 'Package transaction not found');
   }
 
-  const wallet = await UserWallet.findById(transaction.user_wallet);
-  if (wallet) {
-    wallet.credits = Math.max(0, wallet.credits - transaction.credits);
-    await wallet.save();
-    await clearUserWalletCache(wallet.user.toString());
-  }
-
+  await adjustWalletCredits(transaction.user_wallet, -transaction.credits);
   await PackageTransactionRepository.softDeleteById(id);
 };
 
@@ -60,13 +53,10 @@ export const deletePackageTransactionPermanent = async (
     throw new AppError(httpStatus.NOT_FOUND, 'Package transaction not found');
   }
 
-  const wallet = await UserWallet.findById(transaction.user_wallet);
-  if (wallet) {
-    wallet.credits = Math.max(0, wallet.credits - transaction.credits);
-    await wallet.save();
-    await clearUserWalletCache(wallet.user.toString());
+  // The soft delete took the credits back already
+  if (!transaction.is_deleted) {
+    await adjustWalletCredits(transaction.user_wallet, -transaction.credits);
   }
-
   await PackageTransactionRepository.permanentDeleteById(id);
 };
 
@@ -80,12 +70,7 @@ export const deletePackageTransactions = async (
   const notFoundIds = ids.filter((id) => !foundIds.includes(id));
 
   for (const transaction of transactions) {
-    const wallet = await UserWallet.findById(transaction.user_wallet);
-    if (wallet) {
-      wallet.credits = Math.max(0, wallet.credits - transaction.credits);
-      await wallet.save();
-      await clearUserWalletCache(wallet.user.toString());
-    }
+    await adjustWalletCredits(transaction.user_wallet, -transaction.credits);
   }
 
   await PackageTransactionRepository.updateMany(
@@ -98,19 +83,16 @@ export const deletePackageTransactions = async (
 export const deletePackageTransactionsPermanent = async (
   ids: string[],
 ): Promise<{ count: number; not_found_ids: string[] }> => {
-  const transactions = await PackageTransactionRepository.findMany({
-    _id: { $in: ids },
-  });
+  const transactions = await PackageTransactionRepository.findMany(
+    { _id: { $in: ids } },
+    true,
+  );
   const foundIds = transactions.map((t) => (t as any)._id.toString());
   const notFoundIds = ids.filter((id) => !foundIds.includes(id));
 
   for (const transaction of transactions) {
-    const wallet = await UserWallet.findById(transaction.user_wallet);
-    if (wallet) {
-      wallet.credits = Math.max(0, wallet.credits - transaction.credits);
-      await wallet.save();
-      await clearUserWalletCache(wallet.user.toString());
-    }
+    if (transaction.is_deleted) continue; // taken back by the soft delete
+    await adjustWalletCredits(transaction.user_wallet, -transaction.credits);
   }
 
   await PackageTransactionRepository.permanentDeleteMany({
@@ -133,12 +115,7 @@ export const restorePackageTransaction = async (
     );
   }
 
-  const wallet = await UserWallet.findById(transaction.user_wallet);
-  if (wallet) {
-    wallet.credits += transaction.credits;
-    await wallet.save();
-    await clearUserWalletCache(wallet.user.toString());
-  }
+  await adjustWalletCredits(transaction.user_wallet, transaction.credits);
 
   return transaction as TPackageTransaction;
 };
@@ -146,27 +123,20 @@ export const restorePackageTransaction = async (
 export const restorePackageTransactions = async (
   ids: string[],
 ): Promise<{ count: number; not_found_ids: string[] }> => {
-  const result = await PackageTransactionRepository.restoreMany({
+  // Only the deleted ones: the others never lost their credits
+  const transactions = await PackageTransactionRepository.findMany({
     _id: { $in: ids },
     is_deleted: true,
   });
+  const foundIds = transactions.map((t) => (t as any)._id.toString());
 
-  const restoredTransactions = await PackageTransactionRepository.findMany({
-    _id: { $in: ids },
-  });
-  const restoredIds = restoredTransactions.map((t) =>
-    (t as any)._id.toString(),
-  );
-  const notFoundIds = ids.filter((id) => !restoredIds.includes(id));
-
-  for (const transaction of restoredTransactions) {
-    const wallet = await UserWallet.findById(transaction.user_wallet);
-    if (wallet) {
-      wallet.credits += transaction.credits;
-      await wallet.save();
-      await clearUserWalletCache(wallet.user.toString());
-    }
+  await PackageTransactionRepository.restoreMany({ _id: { $in: foundIds } });
+  for (const transaction of transactions) {
+    await adjustWalletCredits(transaction.user_wallet, transaction.credits);
   }
 
-  return { count: result.modifiedCount, not_found_ids: notFoundIds };
+  return {
+    count: foundIds.length,
+    not_found_ids: ids.filter((id) => !foundIds.includes(id)),
+  };
 };

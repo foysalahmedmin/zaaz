@@ -4,11 +4,13 @@ import {
   TPackageTransactionDocument,
   TPackageTransactionModel,
 } from './package-transaction.type';
+import { excludeDeleted } from '../../utils/exclude-deleted';
 
 const packageTransactionSchema = new Schema<TPackageTransactionDocument>(
   {
     user: {
       type: Schema.Types.ObjectId,
+      ref: 'User',
       required: [true, 'User is required'],
       index: true,
     },
@@ -95,10 +97,7 @@ packageTransactionSchema.pre(/^find/, function (next) {
 });
 
 // Aggregation pipeline
-packageTransactionSchema.pre('aggregate', function (next) {
-  this.pipeline().unshift({ $match: { is_deleted: { $ne: true } } });
-  next();
-});
+packageTransactionSchema.pre('aggregate', excludeDeleted);
 
 export const PackageTransaction = mongoose.model<
   TPackageTransactionDocument,

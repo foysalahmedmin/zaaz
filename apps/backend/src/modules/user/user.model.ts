@@ -1,7 +1,9 @@
 import bcrypt from 'bcrypt';
 import mongoose, { Query, Schema } from 'mongoose';
 import config from '../../config/env';
+import { authUserCacheKey, invalidateCache } from '../../utils/cache.utils';
 import { TUser, TUserDocument, TUserModel } from './user.type';
+import { excludeDeleted } from '../../utils/exclude-deleted';
 
 const userSchema = new Schema<TUserDocument>(
   {
@@ -19,7 +21,6 @@ const userSchema = new Schema<TUserDocument>(
       type: String,
       required: true,
       lowercase: true,
-      unique: true,
       trim: true,
     },
     password: {
@@ -87,7 +88,7 @@ userSchema.index(
     unique: true,
     partialFilterExpression: {
       is_deleted: false,
-      google_id: { $exists: true, $ne: null },
+      google_id: { $type: 'string' },
     },
     name: 'unique_google_id_not_deleted',
   },
@@ -134,7 +135,7 @@ userSchema.pre<TUserDocument>(
     }
 
     // Reset is_verified on email change
-    if (this.isModified('email')) {
+    if (!this.isNew && this.isModified('email')) {
       this.is_verified = false;
     }
 
@@ -163,19 +164,21 @@ userSchema.pre(/^find/, function (this: Query<TUser, TUser>, next) {
   next();
 });
 
-// userSchema.pre(/^update/, function (this: Query<TUser, TUser>, next) {
-//   this.setQuery({
-//     ...this.getQuery(),
-//     is_deleted: { $ne: true },
-//   });
-//   next();
-// });
+// The auth middleware caches account state, so every write must drop it
+userSchema.post('save', (user) => invalidateCache(authUserCacheKey(user._id)));
+userSchema.post(/^findOneAnd/, async (user: TUserDocument | null) => {
+  if (user) await invalidateCache(authUserCacheKey(user._id));
+});
+userSchema.post(
+  ['updateMany', 'deleteMany'],
+  async function (this: Query<unknown, TUserDocument>) {
+    const ids: unknown[] = this.getQuery()._id?.$in ?? [];
+    if (ids.length) await invalidateCache(ids.map(authUserCacheKey));
+  },
+);
 
 // Aggregation pipeline
-userSchema.pre('aggregate', function (this: any, next) {
-  this.pipeline().unshift({ $match: { is_deleted: { $ne: true } } });
-  next();
-});
+userSchema.pre('aggregate', excludeDeleted);
 
 // Static methods
 userSchema.statics.isUserExist = async function (_id: string) {

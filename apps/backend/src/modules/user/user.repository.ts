@@ -75,7 +75,12 @@ export const findWritersPaginated = async (
 }> => {
   const userQuery = new AppAggregationQuery<TUser>(User, query);
   userQuery.pipeline([{ $match: { role: { $in: ['admin', 'author'] } } }]);
-  userQuery.search(['name', 'email']).filter().sort().paginate().fields();
+  userQuery
+    .search(['name'])
+    .filter(['name', 'role'])
+    .sort()
+    .paginate()
+    .fields(['name', 'image', 'role']); // public: no contact or account data
 
   return await userQuery.execute();
 };
