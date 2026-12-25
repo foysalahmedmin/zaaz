@@ -4,7 +4,6 @@ import RecordFormModal, {
   type TFormField,
   NAME_RULES,
 } from "@/components/partials/RecordFormModal";
-import useUser from "@/hooks/states/useUser";
 import { updateUser } from "@/services/user.service";
 import type { TUser } from "@/types/user.type";
 
@@ -17,7 +16,7 @@ type UserFormModalProps = {
 const toForm = (user?: TUser | null) => ({
   name: user?.name ?? "",
   email: user?.email ?? "",
-  role: user?.role ?? ("user" as const),
+  role: user?.role === "admin" ? ("admin" as const) : ("user" as const),
   status: user?.status ?? ("in-progress" as const),
   is_verified: user?.is_verified ?? false,
 });
@@ -25,9 +24,6 @@ const toForm = (user?: TUser | null) => ({
 type TForm = ReturnType<typeof toForm>;
 
 const UserFormModal = ({ user, isOpen, setIsOpen }: UserFormModalProps) => {
-  const { user: me } = useUser();
-  const isSuperAdmin = me.info?.role === "super-admin";
-
   const fields: TFormField<TForm>[] = [
     {
       name: "name",
@@ -52,8 +48,6 @@ const UserFormModal = ({ user, isOpen, setIsOpen }: UserFormModalProps) => {
         ["user", "User"],
         ["admin", "Admin"],
       ],
-      isDisabled: !isSuperAdmin,
-      helper: isSuperAdmin ? undefined : "Only a super admin can change it",
     },
     {
       name: "status",
@@ -73,12 +67,7 @@ const UserFormModal = ({ user, isOpen, setIsOpen }: UserFormModalProps) => {
       record={user}
       toForm={toForm}
       fields={fields}
-      save={({ role, ...data }) =>
-        updateUser(
-          user!._id,
-          isSuperAdmin && role !== "super-admin" ? { ...data, role } : data,
-        )
-      }
+      save={(data) => updateUser(user!._id, data)}
       queryKeys={["users"]}
       isOpen={isOpen}
       setIsOpen={setIsOpen}

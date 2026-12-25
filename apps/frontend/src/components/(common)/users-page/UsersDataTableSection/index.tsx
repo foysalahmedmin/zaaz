@@ -73,8 +73,13 @@ const UsersDataTableSection = ({
         <RowActions
           actions={[
             { label: "View", icon: Eye, href: `/admin/users/${row._id}` },
-            { label: "Edit", icon: Pencil, onClick: () => onEdit(row) },
-            {
+            // The API lets nobody change a super-admin
+            row.role !== "super-admin" && {
+              label: "Edit",
+              icon: Pencil,
+              onClick: () => onEdit(row),
+            },
+            row.role !== "super-admin" && {
               label: "Delete",
               icon: Trash2,
               onClick: () => onDelete(row),
