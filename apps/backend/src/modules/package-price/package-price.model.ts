@@ -90,11 +90,6 @@ packagePriceSchema.statics.isPackagePriceExist = async function (_id: string) {
   return await this.findById(_id);
 };
 
-packagePriceSchema.methods.softDelete = async function () {
-  this.is_deleted = true;
-  return await this.save();
-};
-
 export const PackagePrice = mongoose.model<
   TPackagePriceDocument,
   TPackagePriceModel

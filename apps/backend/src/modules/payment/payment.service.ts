@@ -286,6 +286,12 @@ export const initiatePayment = async (options: {
   if (!package_data || !package_data.is_active) {
     throw new AppError(httpStatus.NOT_FOUND, 'Package not found or inactive');
   }
+  if (package_data.is_initial) {
+    throw new AppError(
+      httpStatus.BAD_REQUEST,
+      'This package comes free with a new account and cannot be bought',
+    );
+  }
 
   const interval = await Interval.findById(interval_id)
     .session(session || null)

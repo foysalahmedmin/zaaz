@@ -45,6 +45,7 @@ jest.mock('../../package-history/package-history.model', () => ({
 }));
 jest.mock('../../user-subscription/user-subscription.service', () => ({
   createSubscription: jest.fn().mockResolvedValue(undefined),
+  getActiveSubscription: jest.fn(),
 }));
 jest.mock('../../package-price/package-price.service', () => ({
   getPackagePricesByPackage: jest.fn(),
@@ -60,7 +61,10 @@ import { User } from '../../user/user.model';
 import { Package } from '../../package/package.model';
 import { PackageHistory } from '../../package-history/package-history.model';
 import { getPackagePricesByPackage } from '../../package-price/package-price.service';
-import { createSubscription } from '../../user-subscription/user-subscription.service';
+import {
+  createSubscription,
+  getActiveSubscription,
+} from '../../user-subscription/user-subscription.service';
 
 const mockChainSession = (value: any) => ({
   setOptions: jest.fn().mockReturnThis(),
@@ -103,6 +107,37 @@ describe('UserWallet Service Unit Tests', () => {
           'User already has a wallet. Update existing wallet instead.',
         ),
       );
+    });
+  });
+
+  // ------------------------------------------------------------------ //
+  describe('getSelfUserWallet', () => {
+    it('should return the wallet with its active subscription', async () => {
+      const period = {
+        current_period_start: new Date('2026-12-01'),
+        current_period_end: new Date('2026-12-31'),
+      };
+      (UserWalletRepository.findOne as jest.Mock).mockResolvedValue({
+        _id: 'wallet-1',
+        credits: 100,
+        email: 'a@test.com',
+      });
+      (getActiveSubscription as jest.Mock).mockResolvedValue({
+        package: 'pkg-1',
+        package_snapshot: { name: 'Pro' },
+        ...period,
+      });
+
+      const result = await UserWalletService.getSelfUserWallet('user-1');
+      expect(result).toMatchObject({
+        credits: 100,
+        subscription: { package: 'pkg-1', name: 'Pro', ...period },
+      });
+    });
+
+    it('should return null without a wallet', async () => {
+      (UserWalletRepository.findOne as jest.Mock).mockResolvedValue(null);
+      expect(await UserWalletService.getSelfUserWallet('user-1')).toBeNull();
     });
   });
 

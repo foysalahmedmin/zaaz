@@ -9,6 +9,7 @@ import { PackageTransaction } from '../package-transaction/package-transaction.m
 import { Package } from '../package/package.model';
 import { Interval } from '../interval/interval.model';
 import { UserSubscription } from '../user-subscription/user-subscription.model';
+import { getActiveSubscription } from '../user-subscription/user-subscription.service';
 import { User } from '../user/user.model';
 import * as UserWalletRepository from './user-wallet.repository';
 import { TUserWallet } from './user-wallet.type';
@@ -49,10 +50,7 @@ export const createUserWallet = async (
   return result;
 };
 
-export const getSelfUserWallet = async (
-  userId: string,
-  email?: string,
-): Promise<TUserWallet | null> => {
+export const getSelfUserWallet = async (userId: string, email?: string) => {
   const result = await withCache(
     `user-wallet:${userId}`,
     WALLET_CACHE_TTL,
@@ -70,7 +68,20 @@ export const getSelfUserWallet = async (
     await clearUserWalletCache(userId);
   }
 
-  return result;
+  if (!result) return null;
+
+  const active = await getActiveSubscription(userId);
+  const snapshot = active?.package_snapshot as { name?: string } | null;
+
+  return {
+    ...result,
+    subscription: active && {
+      package: active.package,
+      name: snapshot?.name,
+      current_period_start: active.current_period_start,
+      current_period_end: active.current_period_end,
+    },
+  };
 };
 
 export const getUserWallet = async (

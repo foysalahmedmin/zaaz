@@ -435,6 +435,17 @@ describe('Payment Service — Business Logic', () => {
       );
     });
 
+    it('should not sell the free starting package', async () => {
+      (Package.findById as jest.Mock).mockReturnValue(
+        mock_chain({ ...mock_package, is_initial: true }),
+      );
+
+      await expect(
+        PaymentService.initiatePayment(base_options),
+      ).rejects.toThrow('cannot be bought');
+      expect(PaymentTransactionRepository.create).not.toHaveBeenCalled();
+    });
+
     it('should throw BAD_REQUEST if interval not found or inactive', async () => {
       (Interval.findById as jest.Mock).mockReturnValue(mock_chain(null));
 

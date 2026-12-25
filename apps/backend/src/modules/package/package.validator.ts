@@ -20,6 +20,17 @@ const packagePriceDataSchema = z.object({
   is_active: z.boolean().optional(),
 });
 
+const packagePricesSchema = z
+  .array(packagePriceDataSchema, {
+    required_error: 'At least one price is required',
+  })
+  .nonempty('At least one price is required')
+  .refine(
+    (prices) =>
+      new Set(prices.map(({ interval }) => interval)).size === prices.length,
+    'Each interval can have only one price',
+  );
+
 export const createPackageValidationSchema = z.object({
   body: z.object({
     value: z
@@ -42,11 +53,7 @@ export const createPackageValidationSchema = z.object({
         required_error: 'At least one feature is required',
       })
       .nonempty('At least one feature is required'),
-    prices: z
-      .array(packagePriceDataSchema, {
-        required_error: 'At least one price is required',
-      })
-      .nonempty('At least one price is required'),
+    prices: packagePricesSchema,
     sequence: z
       .number({ invalid_type_error: 'Sequence must be a number' })
       .int('Sequence must be an integer')
@@ -86,7 +93,7 @@ export const updatePackageValidationSchema = z.object({
       .array(idSchema)
       .nonempty('At least one feature is required')
       .optional(),
-    prices: z.array(packagePriceDataSchema).optional(),
+    prices: packagePricesSchema.optional(),
     sequence: z
       .number({ invalid_type_error: 'Sequence must be a number' })
       .int('Sequence must be an integer')

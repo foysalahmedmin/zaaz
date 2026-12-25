@@ -133,7 +133,7 @@ describe('PackagePrice Service Unit Tests', () => {
       ).rejects.toThrow(
         new AppError(
           httpStatus.BAD_REQUEST,
-          'Package-price combination already exists',
+          'This package already has a price for this interval',
         ),
       );
     });

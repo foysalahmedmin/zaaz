@@ -28,6 +28,22 @@ export const create = async (
   data: TPackagePrice,
   session?: mongoose.ClientSession,
 ): Promise<TPackagePrice> => {
+  // A deleted price still holds the unique package + interval pair: reuse it
+  const { previous_price, ...rest } = data;
+  const revived = await PackagePrice.findOneAndUpdate(
+    { package: data.package, interval: data.interval, is_deleted: true },
+    {
+      $set: {
+        ...rest,
+        is_deleted: false,
+        ...(previous_price !== undefined && { previous_price }),
+      },
+      ...(previous_price === undefined && { $unset: { previous_price: 1 } }),
+    },
+    { new: true, runValidators: true, session, bypassDeleted: true },
+  );
+  if (revived) return revived.toObject();
+
   const result = await PackagePrice.create([data], { session });
   return result[0].toObject();
 };
@@ -36,8 +52,9 @@ export const createMany = async (
   data: TPackagePrice[],
   session?: mongoose.ClientSession,
 ): Promise<TPackagePrice[]> => {
-  const results = await PackagePrice.create(data, { session });
-  return results.map((r) => r.toObject());
+  const results: TPackagePrice[] = [];
+  for (const price of data) results.push(await create(price, session));
+  return results;
 };
 
 export const findByPackage = async (
@@ -94,8 +111,12 @@ export const softDeleteById = async (
   id: string,
   session?: mongoose.ClientSession,
 ): Promise<void> => {
-  const doc = await PackagePrice.findById(id).session(session || null);
-  if (doc) await doc.softDelete();
+  // Inactive too: restoring the package must not put this price on sale again
+  await PackagePrice.updateOne(
+    { _id: id },
+    { is_deleted: true, is_active: false },
+    { session },
+  );
 };
 
 export const softDeleteByPackage = async (

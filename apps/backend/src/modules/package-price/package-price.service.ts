@@ -34,12 +34,11 @@ export const createPackagePrice = async (
   const existing = await PackagePriceRepository.findOne(
     { package: data.package, interval: data.interval },
     session,
-    true,
   );
   if (existing) {
     throw new AppError(
       httpStatus.BAD_REQUEST,
-      'Package-price combination already exists',
+      'This package already has a price for this interval',
     );
   }
 

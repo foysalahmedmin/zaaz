@@ -13,7 +13,6 @@ export type TPackagePrice = {
 
 export interface TPackagePriceDocument extends TPackagePrice, Document {
   _id: Types.ObjectId;
-  softDelete(): Promise<TPackagePriceDocument | null>;
 }
 
 export type TPackagePriceModel = Model<TPackagePriceDocument> & {

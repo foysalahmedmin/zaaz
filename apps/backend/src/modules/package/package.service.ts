@@ -41,7 +41,7 @@ const transformPackageWithCurrency = (pkg: any) => {
   };
 };
 
-const getPricesLookupStage = () => [
+const getPricesLookupStage = ({ activeOnly = true } = {}) => [
   {
     $lookup: {
       from: 'packageprices',
@@ -51,7 +51,7 @@ const getPricesLookupStage = () => [
           $match: {
             $expr: { $eq: ['$package', '$$packageId'] },
             is_deleted: { $ne: true },
-            is_active: true,
+            ...(activeOnly && { is_active: true }),
           },
         },
         {
@@ -66,6 +66,12 @@ const getPricesLookupStage = () => [
           $unwind: {
             path: '$interval',
             preserveNullAndEmptyArrays: false,
+          },
+        },
+        {
+          $match: {
+            'interval.is_deleted': { $ne: true },
+            ...(activeOnly && { 'interval.is_active': true }),
           },
         },
         {
@@ -153,19 +159,6 @@ export const createPackage = async (
     );
   }
 
-  if (packageData.is_initial === true) {
-    await PackageRepository.Package.updateMany(
-      { is_initial: true, _id: { $ne: null } },
-      { $set: { is_initial: false } },
-      { session },
-    );
-  }
-
-  const result = await PackageRepository.Package.create([packageData], {
-    session,
-  });
-  const packageId = result[0]._id.toString();
-
   const intervalIds: mongoose.Types.ObjectId[] = prices.map((p: any) => {
     const intervalId = p.interval;
     if (typeof intervalId === 'string') {
@@ -185,6 +178,20 @@ export const createPackage = async (
     throw new AppError(
       httpStatus.BAD_REQUEST,
       'One or more intervals not found or not active',
+    );
+  }
+
+  const result = await PackageRepository.Package.create([packageData], {
+    session,
+  });
+  const packageId = result[0]._id.toString();
+
+  // After the create: if that fails, the current initial package must stay
+  if (packageData.is_initial === true) {
+    await PackageRepository.Package.updateMany(
+      { is_initial: true, _id: { $ne: result[0]._id } },
+      { $set: { is_initial: false } },
+      { session },
     );
   }
 
@@ -323,7 +330,7 @@ export const getPackage = async (id: string): Promise<any> => {
       },
     },
     ...getFeaturesLookupStage(),
-    ...getPricesLookupStage(),
+    ...getPricesLookupStage({ activeOnly: false }),
   ];
 
   const results = await PackageRepository.Package.aggregate(pipeline);
@@ -397,7 +404,7 @@ export const getPackages = async (
 
   const lookupStages: any[] = [
     ...getFeaturesLookupStage(),
-    ...getPricesLookupStage(),
+    ...getPricesLookupStage({ activeOnly: false }),
   ];
 
   const packageQuery = new AppAggregationQuery<TPackage>(
@@ -563,7 +570,10 @@ export const updatePackage = async (
             await updatePackagePrice(
               (existingPackagePrice as any)._id.toString(),
               {
-                previous_price: existingPackagePrice.price,
+                // Saving the form without a new price keeps the old discount
+                ...(input.price !== existingPackagePrice.price && {
+                  previous_price: existingPackagePrice.price,
+                }),
                 price: input.price,
                 credits: input.credits,
                 is_initial: input.is_initial,
