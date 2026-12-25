@@ -1,3 +1,4 @@
+import config from '../../config/env';
 import { withCache } from '../../utils/cache.utils';
 import * as DashboardRepository from './dashboard.repository';
 import {
@@ -35,21 +36,51 @@ const getDateRange = (period: string = '30d') => {
   if (period === '7d') days = 7;
   else if (period === '90d') days = 90;
   else if (period === '1y') days = 365;
+  // The queries group by UTC day, so the range has to start at one
   const startDate = new Date(now);
-  startDate.setDate(startDate.getDate() - days);
+  startDate.setUTCHours(0, 0, 0, 0);
+  startDate.setUTCDate(startDate.getUTCDate() - (days - 1));
   return { startDate, endDate: now };
 };
 
+/** Adds the days without any record, which the queries leave out. */
+const fillDays = <T extends { date: string }>(
+  { startDate, endDate }: { startDate: Date; endDate: Date },
+  rows: T[],
+  empty: Omit<T, 'date'>,
+): T[] => {
+  const byDate = new Map(rows.map((row) => [row.date, row]));
+  const days: T[] = [];
+  for (
+    const day = new Date(startDate);
+    day <= endDate;
+    day.setUTCDate(day.getUTCDate() + 1)
+  ) {
+    const date = day.toISOString().slice(0, 10);
+    days.push(byDate.get(date) ?? ({ date, ...empty } as T));
+  }
+  return days;
+};
+
+/** This month so far, and the same stretch of the month before it. */
 const getMonthRange = () => {
   const now = new Date();
   const currentMonthStart = new Date(now.getFullYear(), now.getMonth(), 1);
   const previousMonthStart = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-  const previousMonthEnd = new Date(now.getFullYear(), now.getMonth(), 0);
+  const elapsed = now.getTime() - currentMonthStart.getTime();
+  const previousMonthEnd = new Date(
+    Math.min(
+      previousMonthStart.getTime() + elapsed,
+      currentMonthStart.getTime() - 1,
+    ),
+  );
   return { currentMonthStart, previousMonthStart, previousMonthEnd };
 };
 
 const CACHE_TTL = 300; // 5 minutes
-const BDT_TO_USD_RATE = 110;
+
+const toUsdEquivalent = ({ USD, BDT }: { USD: number; BDT: number }) =>
+  USD + BDT / config.exchange_rates.BDT;
 
 export const getDashboardStatistics =
   async (): Promise<TDashboardStatistics> => {
@@ -118,10 +149,8 @@ export const getDashboardStatistics =
         BDT: previousRevenueResult.find((r) => r._id === 'BDT')?.total || 0,
       };
 
-      const currentUsdEquivalent =
-        currentRevenue.USD + currentRevenue.BDT / BDT_TO_USD_RATE;
-      const previousUsdEquivalent =
-        previousRevenue.USD + previousRevenue.BDT / BDT_TO_USD_RATE;
+      const currentUsdEquivalent = toUsdEquivalent(currentRevenue);
+      const previousUsdEquivalent = toUsdEquivalent(previousRevenue);
 
       return {
         monthly_revenue: {
@@ -159,17 +188,23 @@ export const getDashboardRevenue = async (
   period: string = '30d',
 ): Promise<TDashboardRevenueData> => {
   return withCache(`dashboard:revenue:${period}`, CACHE_TTL, async () => {
-    const { startDate, endDate } = getDateRange(period);
+    const range = getDateRange(period);
     const result = await DashboardRepository.getRevenueByPeriod(
-      startDate,
-      endDate,
+      range.startDate,
+      range.endDate,
     );
 
-    return result.map((item) => ({
-      date: item._id,
-      USD: item.amounts.find((a: any) => a.currency === 'USD')?.amount || 0,
-      BDT: item.amounts.find((a: any) => a.currency === 'BDT')?.amount || 0,
-    }));
+    const rows = result.map((item) => {
+      const amountIn = (currency: string): number =>
+        item.amounts.find((a: any) => a.currency === currency)?.amount || 0;
+      const revenue = { USD: amountIn('USD'), BDT: amountIn('BDT') };
+      return {
+        date: item._id as string,
+        ...revenue,
+        total_usd_equivalent: toUsdEquivalent(revenue),
+      };
+    });
+    return fillDays(range, rows, { USD: 0, BDT: 0, total_usd_equivalent: 0 });
   });
 };
 
@@ -209,19 +244,20 @@ export const getDashboardCreditsFlow = async (
   period: string = '30d',
 ): Promise<TDashboardCreditsFlow> => {
   return withCache(`dashboard:credits_flow:${period}`, CACHE_TTL, async () => {
-    const { startDate, endDate } = getDateRange(period);
+    const range = getDateRange(period);
     const result = await DashboardRepository.getCreditsFlowByPeriod(
-      startDate,
-      endDate,
+      range.startDate,
+      range.endDate,
     );
 
-    return result.map((item) => ({
-      date: item._id,
+    const rows = result.map((item) => ({
+      date: item._id as string,
       increase:
         item.flows.find((f: any) => f.type === 'increase')?.credits || 0,
       decrease:
         item.flows.find((f: any) => f.type === 'decrease')?.credits || 0,
     }));
+    return fillDays(range, rows, { increase: 0, decrease: 0 });
   });
 };
 
@@ -229,12 +265,13 @@ export const getDashboardUserGrowth = async (
   period: string = '30d',
 ): Promise<TDashboardUserGrowth> => {
   return withCache(`dashboard:user_growth:${period}`, CACHE_TTL, async () => {
-    const { startDate, endDate } = getDateRange(period);
+    const range = getDateRange(period);
     const result = await DashboardRepository.getUserGrowthByPeriod(
-      startDate,
-      endDate,
+      range.startDate,
+      range.endDate,
     );
-    return result.map((item) => ({ date: item._id, count: item.count }));
+    const rows = result.map((item) => ({ date: item._id, count: item.count }));
+    return fillDays(range, rows, { count: 0 });
   });
 };
 
@@ -289,12 +326,16 @@ export const getDashboardPackageAssignments = async (
     `dashboard:package_assignments:${period}`,
     CACHE_TTL,
     async () => {
-      const { startDate, endDate } = getDateRange(period);
+      const range = getDateRange(period);
       const result = await DashboardRepository.getPackageAssignmentsByPeriod(
-        startDate,
-        endDate,
+        range.startDate,
+        range.endDate,
       );
-      return result.map((item) => ({ date: item._id, count: item.count }));
+      const rows = result.map((item) => ({
+        date: item._id,
+        count: item.count,
+      }));
+      return fillDays(range, rows, { count: 0 });
     },
   );
 };

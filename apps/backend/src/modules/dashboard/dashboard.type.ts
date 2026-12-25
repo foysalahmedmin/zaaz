@@ -30,6 +30,7 @@ export type TDashboardRevenueData = {
   date: string;
   USD: number;
   BDT: number;
+  total_usd_equivalent: number;
 }[];
 
 export type TDashboardTransactionStatus = {

@@ -24,11 +24,16 @@ jest.mock('../../../utils/cache.utils', () => ({
     .mockImplementation((_key: any, _ttl: any, fn: any) => fn()),
 }));
 
+import config from '../../../config/env';
 import * as DashboardRepository from '../dashboard.repository';
 import * as DashboardService from '../dashboard.service';
 
 describe('Dashboard Service Unit Tests', () => {
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => {
+    jest.clearAllMocks();
+    jest.useFakeTimers({ now: new Date('2026-04-02T10:00:00Z') });
+  });
+  afterEach(() => jest.useRealTimers());
 
   describe('getDashboardStatistics', () => {
     it('should return dashboard statistics', async () => {
@@ -64,6 +69,17 @@ describe('Dashboard Service Unit Tests', () => {
       expect(result).toHaveProperty('active_subscriptions');
       expect(result).toHaveProperty('trends');
       expect(result.monthly_revenue.USD).toBe(1000);
+      expect(result.monthly_revenue.total_usd_equivalent).toBeCloseTo(
+        1000 + 11000 / config.exchange_rates.BDT,
+      );
+
+      // 1 day and some hours into April is compared with the same of March
+      const [previous] = (DashboardRepository.getRevenueByMonth as jest.Mock)
+        .mock.calls[1];
+      expect(previous.startDate).toEqual(new Date(2026, 2, 1));
+      expect(previous.endDate.getTime() - previous.startDate.getTime()).toBe(
+        Date.now() - new Date(2026, 3, 1).getTime(),
+      );
     });
   });
 
@@ -80,13 +96,18 @@ describe('Dashboard Service Unit Tests', () => {
       ]);
 
       const result = await DashboardService.getDashboardRevenue('30d');
-      expect(result).toHaveLength(1);
-      expect(result[0]).toEqual({ date: '2026-04-01', USD: 500, BDT: 2000 });
+      expect(result).toHaveLength(30);
+      expect(result[28]).toEqual({
+        date: '2026-04-01',
+        USD: 500,
+        BDT: 2000,
+        total_usd_equivalent: 500 + 2000 / config.exchange_rates.BDT,
+      });
     });
   });
 
   describe('getDashboardUserGrowth', () => {
-    it('should return user growth data', async () => {
+    it('should return every day of the period, also the empty ones', async () => {
       (
         DashboardRepository.getUserGrowthByPeriod as jest.Mock
       ).mockResolvedValue([
@@ -95,8 +116,10 @@ describe('Dashboard Service Unit Tests', () => {
       ]);
 
       const result = await DashboardService.getDashboardUserGrowth('7d');
-      expect(result).toHaveLength(2);
-      expect(result[0]).toEqual({ date: '2026-04-01', count: 5 });
+      expect(result).toHaveLength(7);
+      expect(result[0]).toEqual({ date: '2026-03-27', count: 0 });
+      expect(result[5]).toEqual({ date: '2026-04-01', count: 5 });
+      expect(result[6]).toEqual({ date: '2026-04-02', count: 8 });
     });
   });
 
