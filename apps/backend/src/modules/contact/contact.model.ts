@@ -1,5 +1,6 @@
 import mongoose, { Schema } from 'mongoose';
 import { TContactDocument, TContactModel } from './contact.type';
+import { excludeDeleted } from '../../utils/exclude-deleted';
 
 const contactSchema = new Schema<TContactDocument>(
   {
@@ -71,10 +72,7 @@ contactSchema.pre(/^find/, function (next) {
 });
 
 // Aggregation pipeline
-contactSchema.pre('aggregate', function (next) {
-  this.pipeline().unshift({ $match: { is_deleted: { $ne: true } } });
-  next();
-});
+contactSchema.pre('aggregate', excludeDeleted);
 
 export const Contact = mongoose.model<TContactDocument, TContactModel>(
   'Contact',

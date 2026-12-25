@@ -1,4 +1,4 @@
-import { Model, PipelineStage, PopulateOptions } from 'mongoose';
+import { Model, PipelineStage, PopulateOptions, Schema } from 'mongoose';
 
 interface QueryParams {
   search?: string;
@@ -10,12 +10,53 @@ interface QueryParams {
   [key: string]: unknown;
 }
 
+type TPopulate = string | PopulateOptions;
+type TProjection = Record<string, 0 | 1>;
+type TStatisticsQuery = { key: string; filter: Record<string, any> };
+
+const RESERVED_PARAMS = [
+  'search',
+  'sort',
+  'limit',
+  'page',
+  'fields',
+  'is_count_only',
+];
+
+const LIST_STAGES = ['$sort', '$skip', '$limit', '$project'];
+const isListStage = (stage: PipelineStage) =>
+  LIST_STAGES.some((key) => key in stage);
+
+const escapeRegex = (value: string) =>
+  value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+const nameOf = (field: string) => field.replace(/^-/, '');
+
+const toProjection = (fields: string[]): TProjection =>
+  Object.fromEntries(
+    fields.map((field) => [nameOf(field), field.startsWith('-') ? 0 : 1]),
+  );
+
+const omit = <V>(object: Record<string, V>, keys: string[]) =>
+  Object.fromEntries(
+    Object.entries(object).filter(([key]) => !keys.includes(key)),
+  );
+
+/**
+ * Aggregations ignore `select: false`, so secrets such as password hashes and
+ * gateway credentials have to be left out here.
+ */
+const getHiddenFields = (schema?: Schema) =>
+  Object.values(schema?.paths ?? {})
+    .filter((path) => path.options.select === false)
+    .map((path) => path.path)
+    .filter((path) => path !== 'is_deleted');
+
 class AppQueryAggregation<T = any> {
   private model: Model<any>;
-  private _pipeline: PipelineStage[];
+  private _pipeline: PipelineStage[] = [];
   private query_params: QueryParams;
-
-  private baseMatchFilter: Record<string, any> = {};
+  private hiddenFields: string[];
 
   private page = 1;
   private limit = 0;
@@ -23,142 +64,79 @@ class AppQueryAggregation<T = any> {
   constructor(model: Model<any>, query_params: Record<string, unknown>) {
     this.model = model;
     this.query_params = query_params;
-    this._pipeline = [];
+    this.hiddenFields = getHiddenFields(model.schema);
   }
 
   search(applicableFields: (keyof T)[]): this {
-    const searchValue = this.query_params.search;
+    const searchValue = String(this.query_params.search ?? '').trim();
     if (searchValue) {
-      const searchConditions = {
-        $or: applicableFields.map((field) => ({
-          [String(field)]: { $regex: searchValue, $options: 'i' },
-        })),
-      };
-
-      // Find first $match stage
-      const matchIndex = this._pipeline.findIndex((stage) => '$match' in stage);
-
-      if (matchIndex >= 0) {
-        const matchStage = this._pipeline[matchIndex] as {
-          $match: Record<string, any>;
-        };
-        matchStage.$match = { ...matchStage.$match, ...searchConditions };
-      } else {
-        // If no $match exists, create one at the beginning
-        this._pipeline.unshift({ $match: searchConditions });
-      }
+      const $regex = escapeRegex(searchValue);
+      this._pipeline.unshift({
+        $match: {
+          $or: applicableFields.map((field) => ({
+            [String(field)]: { $regex, $options: 'i' },
+          })),
+        },
+      });
     }
     return this;
   }
 
+  /** URL parameters are strings; turn them into the type of the field. */
+  private castValue(key: string, value: unknown) {
+    if (typeof value !== 'string') return value;
+    if (this.model.schema?.path(key)) {
+      return this.model.find().cast(this.model, { [key]: value })[key];
+    }
+    if (value === 'true') return true;
+    if (value === 'false') return false;
+    return isNaN(Number(value)) ? value : Number(value);
+  }
+
   filter(applicableFields?: (keyof T)[]): this {
-    const queryObj = { ...this.query_params };
-    const excludedFields = [
-      'search',
-      'sort',
-      'limit',
-      'page',
-      'fields',
-      'is_count_only',
-    ];
-    excludedFields.forEach((field) => delete queryObj[field]);
+    const filter: Record<string, any> = {};
 
-    // Normal filter
-    if (applicableFields?.length) {
-      Object.keys(queryObj).forEach((key) => {
-        if (!applicableFields.includes(key as keyof T)) {
-          delete queryObj[key];
-        }
-      });
-    }
+    Object.entries(this.query_params).forEach(([key, value]) => {
+      const isAllowed =
+        !RESERVED_PARAMS.includes(key) &&
+        !this.hiddenFields.includes(key) &&
+        (!applicableFields?.length ||
+          applicableFields.includes(key as keyof T));
 
-    const mongoFilter: Record<string, any> = {};
-
-    // Handle OR
-    if (queryObj.or) {
-      try {
-        mongoFilter.$or = Object.values(queryObj.or).map((cond: any) => cond);
-      } catch (e) {
-        console.error('Invalid OR format:', e);
-      }
-      delete queryObj.or;
-    }
-
-    // Handle AND
-    if (queryObj.and) {
-      try {
-        mongoFilter.$and = Object.values(queryObj.and).map((cond: any) => cond);
-      } catch (e) {
-        console.error('Invalid AND format:', e);
-      }
-      delete queryObj.and;
-    }
-
-    // Merge remaining normal filters
-    Object.keys(queryObj).forEach((key) => {
-      const value = queryObj[key];
-      if (value === 'true') {
-        mongoFilter[key] = true;
-      } else if (value === 'false') {
-        mongoFilter[key] = false;
-      } else if (
-        typeof value === 'string' &&
-        !isNaN(Number(value)) &&
-        value !== ''
-      ) {
-        mongoFilter[key] = Number(value);
-      } else {
-        mongoFilter[key] = value;
+      // An empty parameter is a filter that the user cleared
+      if (isAllowed && value !== undefined && value !== '') {
+        filter[key] = this.castValue(key, value);
       }
     });
 
-    // Add to existing $match or create new one
-    if (Object.keys(mongoFilter).length > 0) {
-      const matchIndex = this._pipeline.findIndex((stage) => '$match' in stage);
-
-      if (matchIndex >= 0) {
-        const matchStage = this._pipeline[matchIndex] as {
-          $match: Record<string, any>;
-        };
-        matchStage.$match = { ...matchStage.$match, ...mongoFilter };
-      } else {
-        // If no $match exists, create one at the beginning
-        this._pipeline.unshift({ $match: mongoFilter });
-      }
-
-      // Store for count query
-      this.baseMatchFilter = { ...this.baseMatchFilter, ...mongoFilter };
+    // A stage of its own, so it can only narrow what the caller matched already
+    if (Object.keys(filter).length > 0) {
+      this._pipeline.unshift({ $match: filter });
     }
 
     return this;
   }
 
   sort(applicableFields?: (keyof T)[]): this {
-    const rawSort = this.query_params.sort ?? '';
-    let fields = rawSort.split(',').filter(Boolean);
+    let fields = (this.query_params.sort ?? '').split(',').filter(Boolean);
 
     if (applicableFields?.length) {
-      fields = fields.filter((field) => {
-        const fieldName = field.startsWith('-') ? field.slice(1) : field;
-        return applicableFields.includes(fieldName as keyof T);
-      });
+      fields = fields.filter((field) =>
+        applicableFields.includes(nameOf(field) as keyof T),
+      );
     }
 
     // Remove existing $sort if any
     this._pipeline = this._pipeline.filter((stage) => !('$sort' in stage));
 
-    if (fields.length > 0) {
-      const sortObj: Record<string, 1 | -1> = {};
-      fields.forEach((field) => {
-        const fieldName = field.startsWith('-') ? field.slice(1) : field;
-        const order = field.startsWith('-') ? -1 : 1;
-        sortObj[fieldName] = order;
-      });
-      this._pipeline.push({ $sort: sortObj });
-    } else {
-      // Default sort
-      this._pipeline.push({ $sort: { created_at: -1 } });
-    }
+    const $sort: Record<string, 1 | -1> = {};
+    (fields.length ? fields : ['-created_at']).forEach((field) => {
+      $sort[nameOf(field)] = field.startsWith('-') ? -1 : 1;
+    });
+    // Without a unique last key, rows with equal values can repeat or go
+    // missing from one page to the next
+    $sort._id ??= -1;
+    this._pipeline.push({ $sort });
 
     return this;
   }
@@ -167,8 +145,8 @@ class AppQueryAggregation<T = any> {
     const { page, limit } = this.query_params;
 
     if (limit && page) {
-      this.page = Number(page) || 1;
-      this.limit = Number(limit) || 10;
+      this.page = Math.max(1, Math.floor(Number(page)) || 1);
+      this.limit = Math.max(1, Math.floor(Number(limit)) || 10);
       const skip = (this.page - 1) * this.limit;
       this._pipeline.push({ $skip: skip }, { $limit: this.limit });
     }
@@ -177,343 +155,132 @@ class AppQueryAggregation<T = any> {
   }
 
   fields(applicableFields?: (keyof T)[]): this {
-    const rawFields = this.query_params.fields ?? '';
-    let selectedFields = rawFields.split(',').filter(Boolean);
+    let fields = (this.query_params.fields ?? '')
+      .split(',')
+      .filter((field) => field && !this.hiddenFields.includes(nameOf(field)));
 
     if (applicableFields?.length) {
-      selectedFields = selectedFields.filter((field) => {
-        const fieldName = field.startsWith('-') ? field.slice(1) : field;
-        return applicableFields.includes(fieldName as keyof T);
-      });
+      fields = fields.filter((field) =>
+        applicableFields.includes(nameOf(field) as keyof T),
+      );
+      if (!fields.length) fields = applicableFields.map(String);
     }
 
     // Remove existing $project if any
     this._pipeline = this._pipeline.filter((stage) => !('$project' in stage));
 
-    const projectObj: Record<string, 1 | 0> = {};
-
-    if (selectedFields.length > 0) {
-      selectedFields.forEach((field) => {
-        const fieldName = field.startsWith('-') ? field.slice(1) : field;
-        const include = field.startsWith('-') ? 0 : 1;
-        projectObj[fieldName] = include;
-      });
-    } else {
-      // Default behavior matching AppFindQuery
-      if (applicableFields?.length) {
-        // If applicableFields provided but no user selection, select them
-        applicableFields.forEach((field) => {
-          projectObj[String(field)] = 1;
-        });
-      } else {
-        // Default: exclude __v
-        projectObj['__v'] = 0;
-      }
+    // Including some fields leaves the others out already
+    if (fields.every((field) => field.startsWith('-'))) {
+      fields.push('-__v', ...this.hiddenFields.map((field) => `-${field}`));
     }
 
-    this._pipeline.push({ $project: projectObj });
+    this._pipeline.push({ $project: toProjection(fields) });
 
     return this;
   }
 
-  populate(
-    populateConfig: string | PopulateOptions | Array<string | PopulateOptions>,
-  ): this {
-    const buildLookupStage = (
-      path: string,
-      config?: {
-        select?: string | Record<string, 0 | 1>;
-        match?: Record<string, any>;
-        populate?: string | PopulateOptions | Array<string | PopulateOptions>;
-        model?: string | Model<any>;
-        options?: Record<string, any>;
-        justOne?: boolean;
-      },
-    ): PipelineStage[] => {
-      const stages: PipelineStage[] = [];
-      // For ObjectId references, localField is the same as path
-      const localField = path;
-      const foreignField = '_id';
-      const asField = path;
+  private lookupStages(
+    model: Model<any> | undefined,
+    populate: TPopulate,
+  ): PipelineStage[] {
+    const options: PopulateOptions =
+      typeof populate === 'string' ? { path: populate } : populate;
+    const { path } = options;
+    const schemaPath = model?.schema?.path(path) as any;
+    const virtual = (model?.schema?.virtuals as any)?.[path]?.options;
 
-      // Get collection name from model or use path (mongoose pluralizes model names)
-      // If model is provided, use it; otherwise try to infer from path
-      let collectionName: string | undefined;
-      if (config?.model) {
-        // Handle both string and Model type
-        if (typeof config.model === 'string') {
-          collectionName = config.model;
-        } else {
-          // It's a Model instance
-          collectionName = config.model.collection.name;
-        }
-      }
+    const ref =
+      options.model ??
+      virtual?.ref ??
+      schemaPath?.options?.ref ??
+      schemaPath?.caster?.options?.ref;
+    const refModel: Model<any> | undefined =
+      typeof ref === 'string' ? this.model.db?.models[ref] : ref;
 
-      if (!collectionName) {
-        // Try to get collection name from the model's schema
-        const schema = this.model.schema;
-        const pathSchema = schema.path(path);
-        if (pathSchema && (pathSchema as any).options?.ref) {
-          // Get the referenced model
-          const refModelName = (pathSchema as any).options.ref;
-          try {
-            const refModel = this.model.db.model(refModelName);
-            if (refModel && refModel.collection) {
-              collectionName = refModel.collection.name;
-            } else {
-              // Fallback: pluralize model name (mongoose default: ModelName -> modelnames)
-              collectionName = refModelName.toLowerCase() + 's';
-            }
-          } catch (e) {
-            // Fallback: pluralize model name (mongoose default)
-            collectionName = refModelName.toLowerCase() + 's';
-          }
-        } else {
-          // Fallback: pluralize the path
-          collectionName = path.endsWith('s') ? path : path + 's';
-        }
-      }
+    const pipeline: any[] = [];
+    if (options.match) pipeline.push({ $match: options.match });
 
-      // Build lookup pipeline
-      const lookupPipeline: PipelineStage[] = [];
+    [options.populate ?? []].flat().forEach((nested) => {
+      pipeline.push(...this.lookupStages(refModel, nested as TPopulate));
+    });
 
-      // Add match if provided
-      if (config?.match) {
-        lookupPipeline.push({ $match: config.match });
-      }
+    const hidden = getHiddenFields(refModel?.schema);
+    if (options.select) {
+      const projection =
+        typeof options.select === 'string'
+          ? toProjection(options.select.split(/\s+/).filter(Boolean))
+          : (options.select as TProjection);
+      pipeline.push({ $project: omit(projection, hidden) });
+    } else if (hidden.length) {
+      pipeline.push({ $unset: hidden });
+    }
 
-      // Handle nested populate
-      if (config?.populate) {
-        if (typeof config.populate === 'string') {
-          // Simple nested populate
-          const nestedPath = config.populate;
-          const nestedLocalField = nestedPath;
-          const nestedCollectionName = nestedPath.endsWith('s')
-            ? nestedPath
-            : nestedPath + 's';
-          lookupPipeline.push({
-            $lookup: {
-              from: nestedCollectionName,
-              localField: nestedLocalField,
-              foreignField: '_id',
-              as: nestedPath,
-            },
-          });
-        } else if (Array.isArray(config.populate)) {
-          // Array of nested populates
-          config.populate.forEach((nestedPop) => {
-            if (typeof nestedPop === 'string') {
-              const nestedPath: string = nestedPop;
-              const nestedLocalField = nestedPath;
-              const nestedCollectionName = nestedPath.endsWith('s')
-                ? nestedPath
-                : nestedPath + 's';
-              lookupPipeline.push({
-                $lookup: {
-                  from: nestedCollectionName,
-                  localField: nestedLocalField,
-                  foreignField: '_id',
-                  as: nestedPath,
-                },
-              });
-            } else {
-              // PopulateOptions object
-              const nestedPopObj = nestedPop as PopulateOptions;
-              const nestedPath: string = nestedPopObj.path || '';
-              const nestedLocalField = nestedPath;
-              const nestedCollectionName = nestedPath.endsWith('s')
-                ? nestedPath
-                : nestedPath + 's';
-              const nestedLookupPipeline: any[] = [];
-              if (nestedPopObj.match) {
-                nestedLookupPipeline.push({ $match: nestedPopObj.match });
-              }
-              const nestedLookup: any = {
-                $lookup: {
-                  from: nestedCollectionName,
-                  localField: nestedLocalField,
-                  foreignField: '_id',
-                  as: nestedPath,
-                },
-              };
-              if (nestedLookupPipeline.length > 0) {
-                nestedLookup.$lookup.pipeline = nestedLookupPipeline;
-              }
-              lookupPipeline.push(nestedLookup);
-            }
-          });
-        } else {
-          // Single PopulateOptions object
-          const nestedPopObj = config.populate as PopulateOptions;
-          const nestedPath: string = nestedPopObj.path || '';
-          const nestedLocalField = nestedPath;
-          const nestedCollectionName = nestedPath.endsWith('s')
-            ? nestedPath
-            : nestedPath + 's';
-          const nestedLookupPipeline: any[] = [];
-          if (nestedPopObj.match) {
-            nestedLookupPipeline.push({ $match: nestedPopObj.match });
-          }
-          const nestedLookup: any = {
-            $lookup: {
-              from: nestedCollectionName,
-              localField: nestedLocalField,
-              foreignField: '_id',
-              as: nestedPath,
-            },
-          };
-          if (nestedLookupPipeline.length > 0) {
-            nestedLookup.$lookup.pipeline = nestedLookupPipeline;
-          }
-          lookupPipeline.push(nestedLookup);
-        }
-      }
-
-      // Build lookup stage
-      const lookupStage: any = {
+    const stages: PipelineStage[] = [
+      {
         $lookup: {
-          from: collectionName,
-          localField: localField,
-          foreignField: foreignField,
-          as: asField,
+          from:
+            refModel?.collection?.name ??
+            (path.endsWith('s') ? path : `${path}s`),
+          localField: virtual?.localField ?? path,
+          foreignField: virtual?.foreignField ?? '_id',
+          as: path,
+          ...(pipeline.length > 0 && { pipeline }),
         },
-      };
+      },
+    ];
 
-      if (lookupPipeline.length > 0) {
-        lookupStage.$lookup.pipeline = lookupPipeline;
-      }
-
-      stages.push(lookupStage);
-
-      // Add project stage for select if provided
-      if (config?.select) {
-        const projectObj: Record<string, 1 | 0> = {};
-        if (typeof config.select === 'string') {
-          // Parse string select like "name email -password"
-          const fields = config.select.split(/\s+/);
-          fields.forEach((field) => {
-            const fieldName = field.startsWith('-') ? field.slice(1) : field;
-            const include = field.startsWith('-') ? 0 : 1;
-            projectObj[fieldName] = include;
-          });
-        } else {
-          // Use object directly
-          Object.assign(projectObj, config.select);
-        }
-
-        // Add $project to lookup pipeline to select specific fields
-        const selectProject: Record<string, 1 | 0> = {};
-        Object.keys(projectObj).forEach((key) => {
-          if (projectObj[key] === 1) {
-            selectProject[key] = 1;
-          }
-        });
-
-        if (Object.keys(selectProject).length > 0) {
-          // Add project to the lookup pipeline
-          if (!lookupStage.$lookup.pipeline) {
-            lookupStage.$lookup.pipeline = [];
-          }
-          lookupStage.$lookup.pipeline.push({ $project: selectProject });
-        }
-      }
-
-      // Add unwind stage if single is true
-      if (config?.justOne) {
-        stages.push({
-          $unwind: {
-            path: `$${asField}`,
-            preserveNullAndEmptyArrays: true,
-          },
-        });
-      }
-
-      return stages;
-    };
-
-    if (Array.isArray(populateConfig)) {
-      // Array-based populate
-      populateConfig.forEach((pop) => {
-        if (typeof pop === 'string') {
-          // Simple string populate
-          const stages = buildLookupStage(pop);
-          this._pipeline.push(...stages);
-        } else {
-          // PopulateOptions object
-          const path = pop.path || '';
-          const config = {
-            select: pop.select,
-            match: pop.match,
-            populate: pop.populate,
-            model: pop.model,
-            ...pop,
-          };
-          const stages = buildLookupStage(path, config);
-          this._pipeline.push(...stages);
-        }
+    // Same rule as mongoose: one reference gives a document, not a list
+    if (options.justOne ?? schemaPath?.instance === 'ObjectId') {
+      stages.push({
+        $unwind: { path: `$${path}`, preserveNullAndEmptyArrays: true },
       });
-    } else if (typeof populateConfig === 'string') {
-      // Simple string populate
-      const stages = buildLookupStage(populateConfig);
-      this._pipeline.push(...stages);
-    } else {
-      // PopulateOptions object
-      const path = populateConfig.path || '';
-      const config = {
-        select: populateConfig.select,
-        match: populateConfig.match,
-        populate: populateConfig.populate,
-        model: populateConfig.model,
-        ...populateConfig,
-      };
-      const stages = buildLookupStage(path, config);
-      this._pipeline.push(...stages);
     }
 
+    return stages;
+  }
+
+  populate(populateConfig: TPopulate | TPopulate[]): this {
+    [populateConfig].flat().forEach((item) => {
+      this._pipeline.push(...this.lookupStages(this.model, item as TPopulate));
+    });
     return this;
   }
 
-  tap(callback: (pipeline: PipelineStage[]) => PipelineStage[]): this {
-    this._pipeline = callback(this._pipeline);
+  /** Adds stages before the sorting, pagination and projection. */
+  pipeline(stages: PipelineStage[]): this {
+    const index = this._pipeline.findIndex(isListStage);
+    this._pipeline.splice(
+      index < 0 ? this._pipeline.length : index,
+      0,
+      ...stages,
+    );
     return this;
   }
 
-  pipeline(stages: PipelineStage[], position?: number): this {
-    if (stages.length === 0) {
-      return this;
-    }
+  addPipeline(stages: PipelineStage[]): this {
+    return this.pipeline(stages);
+  }
 
-    if (position !== undefined && position >= 0) {
-      // Insert at specific position
-      this._pipeline.splice(position, 0, ...stages);
-    } else {
-      // Find the position before $sort, $skip, $limit, $project
-      const sortIndex = this._pipeline.findIndex((stage) => '$sort' in stage);
-      const skipIndex = this._pipeline.findIndex((stage) => '$skip' in stage);
-      const limitIndex = this._pipeline.findIndex((stage) => '$limit' in stage);
-      const projectIndex = this._pipeline.findIndex(
-        (stage) => '$project' in stage,
+  private async count(statFilter: Record<string, any> = {}): Promise<number> {
+    // A statistic replaces the filter on its own field: the "blocked" total
+    // stays the same while the list shows only active users
+    const stages = this._pipeline
+      .filter((stage) => !isListStage(stage))
+      .map((stage) =>
+        '$match' in stage
+          ? { $match: omit(stage.$match as any, Object.keys(statFilter)) }
+          : stage,
       );
 
-      // Find the earliest position among these
-      const insertIndex = [sortIndex, skipIndex, limitIndex, projectIndex]
-        .filter((idx) => idx >= 0)
-        .reduce((min, idx) => (idx < min ? idx : min), this._pipeline.length);
-
-      // Insert before pagination/sort/project stages
-      this._pipeline.splice(insertIndex, 0, ...stages);
-    }
-
-    return this;
+    const result = await this.model.aggregate([
+      { $match: statFilter },
+      ...stages,
+      { $count: 'total' },
+    ]);
+    return result[0]?.total || 0;
   }
 
-  addPipeline(stages: PipelineStage[], position?: number): this {
-    return this.pipeline(stages, position);
-  }
-
-  async execute(
-    statisticsQueries?: { key: string; filter: Record<string, any> }[],
-  ): Promise<{
+  async execute(statisticsQueries?: TStatisticsQuery[]): Promise<{
     data: T[];
     meta: {
       total: number;
@@ -522,105 +289,28 @@ class AppQueryAggregation<T = any> {
       statistics?: Record<string, number>;
     };
   }> {
-    // Build count pipeline (without skip, limit, project)
-    const countPipeline: PipelineStage[] = [];
+    const isCountOnly = String(this.query_params.is_count_only) === 'true';
 
-    // Copy all stages except skip, limit, and project
-    for (const stage of this._pipeline) {
-      if ('$skip' in stage || '$limit' in stage || '$project' in stage) {
-        continue;
-      }
-      // Deep clone to avoid mutating original
-      countPipeline.push(JSON.parse(JSON.stringify(stage)));
-    }
-
-    // If no stages, add default match
-    if (countPipeline.length === 0) {
-      countPipeline.push({ $match: {} });
-    }
-
-    // Add count stage
-    countPipeline.push({ $count: 'total' });
-
-    // Execute count and data queries in parallel
-    const [countResult, stats] = await Promise.all([
-      this.model.aggregate(countPipeline),
-      statisticsQueries
-        ? Promise.all(
-            statisticsQueries.map(async (stat) => {
-              const statPipeline: PipelineStage[] = [];
-
-              // Copy stages except skip, limit, project
-              for (const stage of this._pipeline) {
-                if (
-                  '$skip' in stage ||
-                  '$limit' in stage ||
-                  '$project' in stage
-                ) {
-                  continue;
-                }
-                statPipeline.push(JSON.parse(JSON.stringify(stage)));
-              }
-
-              // Add stat filter to first $match
-              const matchIndex = statPipeline.findIndex((s) => '$match' in s);
-
-              if (matchIndex >= 0) {
-                const matchStage = statPipeline[matchIndex] as {
-                  $match: Record<string, any>;
-                };
-                matchStage.$match = { ...matchStage.$match, ...stat.filter };
-              } else {
-                // If no match stage exists, create one with the stat filter
-                statPipeline.unshift({ $match: stat.filter });
-              }
-
-              // If pipeline is still empty, add default match
-              if (statPipeline.length === 0) {
-                statPipeline.push({ $match: stat.filter });
-              }
-
-              statPipeline.push({ $count: 'total' });
-
-              const result = await this.model.aggregate(statPipeline);
-              return { key: stat.key, count: result[0]?.total || 0 };
-            }),
-          )
-        : Promise.resolve([]),
+    const [total, counts, data] = await Promise.all([
+      this.count(),
+      Promise.all(
+        (statisticsQueries ?? []).map(({ filter }) => this.count(filter)),
+      ),
+      isCountOnly ? [] : this.model.aggregate([...this._pipeline]),
     ]);
 
-    const total = countResult[0]?.total || 0;
-
-    const statistics =
-      stats?.reduce(
-        (acc, curr) => {
-          acc[curr.key] = curr.count;
-          return acc;
-        },
-        {} as Record<string, number>,
-      ) || undefined;
-
-    if (this.query_params.is_count_only) {
-      return {
-        data: [],
-        meta: {
-          total,
-          page: this.page,
-          limit: this.limit,
-          statistics,
-        },
-      };
-    }
-
-    // Execute main pipeline
-    // If pipeline is empty, add a default match stage
-    const pipelineToExecute =
-      this._pipeline.length === 0 ? [{ $match: {} }] : this._pipeline;
-    const data = (await this.model.aggregate(pipelineToExecute)) as T[];
-
     return {
-      data,
-      meta: { total, page: this.page, limit: this.limit, statistics },
+      data: data as T[],
+      meta: {
+        total,
+        page: this.page,
+        limit: this.limit,
+        statistics:
+          statisticsQueries &&
+          Object.fromEntries(
+            statisticsQueries.map(({ key }, index) => [key, counts[index]]),
+          ),
+      },
     };
   }
 }

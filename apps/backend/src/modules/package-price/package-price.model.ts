@@ -4,6 +4,7 @@ import {
   TPackagePriceDocument,
   TPackagePriceModel,
 } from './package-price.type';
+import { excludeDeleted } from '../../utils/exclude-deleted';
 
 const packagePriceSchema = new Schema<TPackagePriceDocument>(
   {
@@ -83,10 +84,7 @@ packagePriceSchema.pre(/^find/, function (next) {
   next();
 });
 
-packagePriceSchema.pre('aggregate', function (next) {
-  this.pipeline().unshift({ $match: { is_deleted: { $ne: true } } });
-  next();
-});
+packagePriceSchema.pre('aggregate', excludeDeleted);
 
 packagePriceSchema.statics.isPackagePriceExist = async function (_id: string) {
   return await this.findById(_id);

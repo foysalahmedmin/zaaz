@@ -4,11 +4,13 @@ import {
   TCreditsTransactionDocument,
   TCreditsTransactionModel,
 } from './credits-transaction.type';
+import { excludeDeleted } from '../../utils/exclude-deleted';
 
 const creditsTransactionSchema = new Schema<TCreditsTransactionDocument>(
   {
     user: {
       type: Schema.Types.ObjectId,
+      ref: 'User',
       required: [true, 'User is required'],
       index: true,
     },
@@ -53,7 +55,8 @@ const creditsTransactionSchema = new Schema<TCreditsTransactionDocument>(
       validate: {
         validator: function (this: TCreditsTransactionDocument, value: any) {
           if (this.type === 'decrease') {
-            return !!value;
+            // A refund takes credits back without any feature being used
+            return !!value || !!this.payment_transaction;
           }
           return !value;
         },
@@ -68,7 +71,7 @@ const creditsTransactionSchema = new Schema<TCreditsTransactionDocument>(
           if (this.type === 'increase' && this.increase_source === 'payment') {
             return !!value;
           }
-          return !value;
+          return !value || this.type === 'decrease';
         },
         message:
           'payment_transaction is required when type is increase and increase_source is payment',
@@ -128,10 +131,7 @@ creditsTransactionSchema.pre(/^find/, function (next) {
 });
 
 // Aggregation pipeline
-creditsTransactionSchema.pre('aggregate', function (next) {
-  this.pipeline().unshift({ $match: { is_deleted: { $ne: true } } });
-  next();
-});
+creditsTransactionSchema.pre('aggregate', excludeDeleted);
 
 export const CreditsTransaction = mongoose.model<
   TCreditsTransactionDocument,

@@ -1,5 +1,6 @@
 import mongoose, { Query, Schema } from 'mongoose';
 import { TFile, TFileDocument, TFileModel } from './file.type';
+import { excludeDeleted } from '../../utils/exclude-deleted';
 
 const fileSchema = new Schema<TFileDocument>(
   {
@@ -115,10 +116,7 @@ fileSchema.pre(/^find/, function (next) {
 });
 
 // Aggregation pipeline
-fileSchema.pre('aggregate', function (next) {
-  this.pipeline().unshift({ $match: { is_deleted: { $ne: true } } });
-  next();
-});
+fileSchema.pre('aggregate', excludeDeleted);
 
 // Static methods
 fileSchema.statics.isFileExist = async function (_id: string) {

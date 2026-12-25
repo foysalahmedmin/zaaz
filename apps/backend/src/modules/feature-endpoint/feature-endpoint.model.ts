@@ -4,6 +4,7 @@ import {
   TFeatureEndpointDocument,
   TFeatureEndpointModel,
 } from './feature-endpoint.type';
+import { excludeDeleted } from '../../utils/exclude-deleted';
 
 const featureEndpointSchema = new Schema<TFeatureEndpointDocument>(
   {
@@ -80,7 +81,7 @@ featureEndpointSchema.index(
   { feature: 1, endpoint: 1, method: 1 },
   {
     unique: true,
-    partialFilterExpression: { is_deleted: { $ne: true } },
+    partialFilterExpression: { is_deleted: false },
     name: 'feature_endpoint_method_unique',
   },
 );
@@ -90,7 +91,7 @@ featureEndpointSchema.index(
   { value: 1 },
   {
     unique: true,
-    partialFilterExpression: { is_deleted: { $ne: true } },
+    partialFilterExpression: { is_deleted: false },
     name: 'value_unique',
   },
 );
@@ -117,10 +118,7 @@ featureEndpointSchema.pre(/^find/, function (next) {
 });
 
 // Aggregation pipeline
-featureEndpointSchema.pre('aggregate', function (next) {
-  this.pipeline().unshift({ $match: { is_deleted: { $ne: true } } });
-  next();
-});
+featureEndpointSchema.pre('aggregate', excludeDeleted);
 
 // Static methods
 featureEndpointSchema.statics.isFeatureEndpointExist = async function (

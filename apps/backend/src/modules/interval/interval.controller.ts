@@ -28,6 +28,7 @@ export const getPublicIntervals = catchAsync(async (req, res) => {
   const result = await IntervalServices.getIntervals({
     ...req.query,
     is_active: true,
+    is_deleted: false,
   });
   responseFormatter(res, {
     status: httpStatus.OK,

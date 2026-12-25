@@ -7,6 +7,7 @@ export const getSelfPaymentTransactions = catchAsync(async (req, res) => {
   const user_id = req.user._id;
   const result = await PaymentTransactionServices.getPaymentTransactions({
     ...req.query,
+    is_deleted: false,
     user: user_id,
   });
   responseFormatter(res, {

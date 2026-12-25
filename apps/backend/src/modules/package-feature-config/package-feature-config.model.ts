@@ -4,6 +4,7 @@ import {
   TPackageFeatureConfigDocument,
   TPackageFeatureConfigModel,
 } from './package-feature-config.type';
+import { excludeDeleted } from '../../utils/exclude-deleted';
 
 const packageFeatureConfigSchema = new Schema<TPackageFeatureConfigDocument>(
   {
@@ -115,10 +116,7 @@ packageFeatureConfigSchema.pre(/^find/, function (next) {
 });
 
 // Aggregation pipeline middleware
-packageFeatureConfigSchema.pre('aggregate', function (next) {
-  this.pipeline().unshift({ $match: { is_deleted: { $ne: true } } });
-  next();
-});
+packageFeatureConfigSchema.pre('aggregate', excludeDeleted);
 
 // Static method to check if config exists
 packageFeatureConfigSchema.statics.isPackageFeatureConfigExist =

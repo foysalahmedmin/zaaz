@@ -20,6 +20,7 @@ export const getSelfCreditsTransactions = catchAsync(async (req, res) => {
   const result = await CreditsTransactionServices.getCreditsTransactions(
     {
       ...req.query,
+      is_deleted: false,
       user: userId,
     },
     { isPublic: true },

@@ -57,6 +57,7 @@ export const getPublicCreditsProfits = async (
 ): Promise<{ data: TCreditsProfit[]; meta: any }> => {
   return await CreditsProfitRepository.findPaginated(query, {
     is_active: true,
+    is_deleted: false,
   });
 };
 

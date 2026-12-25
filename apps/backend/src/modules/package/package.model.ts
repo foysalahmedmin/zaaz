@@ -1,5 +1,6 @@
 import mongoose, { Query, Schema } from 'mongoose';
 import { TPackage, TPackageDocument, TPackageModel } from './package.type';
+import { excludeDeleted } from '../../utils/exclude-deleted';
 
 const packageSchema = new Schema<TPackageDocument>(
   {
@@ -100,10 +101,7 @@ packageSchema.pre(/^find/, function (next) {
 });
 
 // Aggregation pipeline
-packageSchema.pre('aggregate', function (next) {
-  this.pipeline().unshift({ $match: { is_deleted: { $ne: true } } });
-  next();
-});
+packageSchema.pre('aggregate', excludeDeleted);
 
 // Static methods
 packageSchema.statics.isPackageExist = async function (_id: string) {

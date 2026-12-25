@@ -17,7 +17,7 @@ export const getSelfNotificationRecipient = async (
 ): Promise<TNotificationRecipient> => {
   const result = await NotificationRecipientRepository.findOne({
     _id: id,
-    author: user._id,
+    recipient: user._id,
   });
   if (!result) {
     throw new AppError(
@@ -49,8 +49,8 @@ export const getSelfNotificationRecipients = async (
   meta: { total: number; page: number; limit: number };
 }> => {
   return await NotificationRecipientRepository.findPaginated(
-    query,
-    { author: new mongoose.Types.ObjectId(user._id) },
+    { ...query, is_deleted: false },
+    { recipient: new mongoose.Types.ObjectId(user._id) },
     [{ key: 'unread', filter: { is_read: false } }],
   );
 };
@@ -73,7 +73,7 @@ export const updateSelfNotificationRecipient = async (
 ): Promise<TNotificationRecipient> => {
   const data = await NotificationRecipientRepository.findOne({
     _id: id,
-    author: user._id,
+    recipient: user._id,
   });
   if (!data) {
     throw new AppError(
@@ -108,7 +108,7 @@ export const readAllNotificationRecipients = async (
   user: TJwtPayload,
 ): Promise<{ count: number }> => {
   const result = await NotificationRecipientRepository.updateMany(
-    { author: user._id },
+    { recipient: user._id },
     { is_read: true, read_at: new Date() },
   );
   return { count: result.modifiedCount };
@@ -119,14 +119,12 @@ export const updateSelfNotificationRecipients = async (
   ids: string[],
   payload: Partial<Pick<TNotificationRecipient, 'is_read' | 'read_at'>>,
 ): Promise<{ count: number; not_found_ids: string[] }> => {
-  const recipients = await NotificationRecipientRepository.findByAuthorAndIds(
-    user._id,
-    ids,
-  );
+  const recipients =
+    await NotificationRecipientRepository.findByRecipientAndIds(user._id, ids);
   const foundIds = recipients.map((r) => (r as any)._id.toString());
   const notFoundIds = ids.filter((id) => !foundIds.includes(id));
   const result = await NotificationRecipientRepository.updateMany(
-    { _id: { $in: foundIds }, author: user._id },
+    { _id: { $in: foundIds }, recipient: user._id },
     payload,
   );
   return { count: result.modifiedCount, not_found_ids: notFoundIds };
@@ -154,7 +152,7 @@ export const deleteSelfNotificationRecipient = async (
 ): Promise<void> => {
   await NotificationRecipientRepository.softDeleteDoc({
     _id: id,
-    author: user._id,
+    recipient: user._id,
   });
 };
 
@@ -191,14 +189,14 @@ export const deleteSelfNotificationRecipients = async (
   user: TJwtPayload,
   ids: string[],
 ): Promise<{ count: number; not_found_ids: string[] }> => {
-  const data = await NotificationRecipientRepository.findByAuthorAndIds(
+  const data = await NotificationRecipientRepository.findByRecipientAndIds(
     user._id,
     ids,
   );
   const foundIds = data.map((d) => (d as any)._id.toString());
   const notFoundIds = ids.filter((id) => !foundIds.includes(id));
   await NotificationRecipientRepository.updateMany(
-    { _id: { $in: foundIds }, author: user._id },
+    { _id: { $in: foundIds }, recipient: user._id },
     { is_deleted: true },
   );
   return { count: foundIds.length, not_found_ids: notFoundIds };
@@ -208,7 +206,7 @@ export const deleteAllSelfNotificationRecipients = async (
   user: TJwtPayload,
 ): Promise<{ count: number }> => {
   const result = await NotificationRecipientRepository.updateMany(
-    { author: user._id, is_deleted: { $ne: true } },
+    { recipient: user._id, is_deleted: { $ne: true } },
     { is_deleted: true },
   );
   return { count: result.modifiedCount };
@@ -252,7 +250,7 @@ export const restoreSelfNotificationRecipient = async (
   const data = await NotificationRecipientRepository.findOneAndRestore({
     _id: id,
     is_deleted: true,
-    author: user._id,
+    recipient: user._id,
   });
   if (!data) {
     throw new AppError(
@@ -286,9 +284,9 @@ export const restoreSelfNotificationRecipients = async (
   const result = await NotificationRecipientRepository.restoreMany({
     _id: { $in: ids },
     is_deleted: true,
-    author: user._id,
+    recipient: user._id,
   });
-  const restored = await NotificationRecipientRepository.findByAuthorAndIds(
+  const restored = await NotificationRecipientRepository.findByRecipientAndIds(
     user._id,
     ids,
   );

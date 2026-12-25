@@ -4,6 +4,7 @@ import {
   TAiModelHistoryDocument,
   TAiModelHistoryModel,
 } from './ai-model-history.type';
+import { excludeDeleted } from '../../utils/exclude-deleted';
 
 const aiModelHistorySchema = new Schema<TAiModelHistoryDocument>(
   {
@@ -90,10 +91,7 @@ aiModelHistorySchema.pre(/^find/, function (next) {
 });
 
 // Aggregation pipeline
-aiModelHistorySchema.pre('aggregate', function (next) {
-  this.pipeline().unshift({ $match: { is_deleted: { $ne: true } } });
-  next();
-});
+aiModelHistorySchema.pre('aggregate', excludeDeleted);
 
 export const AiModelHistory = mongoose.model<
   TAiModelHistoryDocument,

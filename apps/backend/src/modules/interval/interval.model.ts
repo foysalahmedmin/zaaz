@@ -1,5 +1,6 @@
 import mongoose, { Query, Schema } from 'mongoose';
 import { TInterval, TIntervalDocument, TIntervalModel } from './interval.type';
+import { excludeDeleted } from '../../utils/exclude-deleted';
 
 const intervalSchema = new Schema<TIntervalDocument>(
   {
@@ -68,10 +69,7 @@ intervalSchema.pre(/^find/, function (next) {
   next();
 });
 
-intervalSchema.pre('aggregate', function (next) {
-  this.pipeline().unshift({ $match: { is_deleted: { $ne: true } } });
-  next();
-});
+intervalSchema.pre('aggregate', excludeDeleted);
 
 intervalSchema.statics.isIntervalExist = async function (_id: string) {
   return await this.findById(_id);

@@ -41,6 +41,7 @@ export const getPublicPaymentMethods = async (
 
   const filter: Record<string, unknown> = {
     is_active: true,
+    is_deleted: false,
   };
 
   if (currency) {

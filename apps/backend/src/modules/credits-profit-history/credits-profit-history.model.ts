@@ -4,6 +4,7 @@ import {
   TCreditsProfitHistoryDocument,
   TCreditsProfitHistoryModel,
 } from './credits-profit-history.type';
+import { excludeDeleted } from '../../utils/exclude-deleted';
 
 const creditsProfitHistorySchema = new Schema<TCreditsProfitHistoryDocument>(
   {
@@ -68,10 +69,7 @@ creditsProfitHistorySchema.pre(/^find/, function (next) {
 });
 
 // Aggregation pipeline
-creditsProfitHistorySchema.pre('aggregate', function (next) {
-  this.pipeline().unshift({ $match: { is_deleted: { $ne: true } } });
-  next();
-});
+creditsProfitHistorySchema.pre('aggregate', excludeDeleted);
 
 export const CreditsProfitHistory = mongoose.model<
   TCreditsProfitHistoryDocument,

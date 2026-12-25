@@ -36,7 +36,9 @@ export const softDeleteById = async (id: string): Promise<void> => {
 };
 
 export const permanentDeleteById = async (id: string): Promise<void> => {
-  await PackageHistory.findByIdAndDelete(id);
+  await PackageHistory.findByIdAndDelete(id).setOptions({
+    bypassDeleted: true,
+  });
 };
 
 export const updateMany = async (

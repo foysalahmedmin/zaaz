@@ -47,7 +47,11 @@ export const findPaginated = async (
   }
   q.populate([
     { path: 'recipient', select: '_id name email image', justOne: true },
-    { path: 'notification', select: '_id title type sender', justOne: true },
+    {
+      path: 'notification',
+      select: '_id title message type priority url sender created_at',
+      justOne: true,
+    },
   ])
     .filter()
     .sort()
@@ -81,7 +85,9 @@ export const softDeleteDoc = async (
 };
 
 export const permanentDeleteById = async (id: string): Promise<void> => {
-  await NotificationRecipient.findByIdAndDelete(id);
+  await NotificationRecipient.findByIdAndDelete(id).setOptions({
+    bypassDeleted: true,
+  });
 };
 
 export const permanentDeleteMany = async (
@@ -108,12 +114,12 @@ export const restoreMany = async (
   return await NotificationRecipient.updateMany(filter, { is_deleted: false });
 };
 
-export const findByAuthorAndIds = async (
-  authorId: string,
+export const findByRecipientAndIds = async (
+  recipientId: string,
   ids: string[],
 ): Promise<TNotificationRecipient[]> => {
   return await NotificationRecipient.find({
     _id: { $in: ids },
-    author: new mongoose.Types.ObjectId(authorId),
+    recipient: new mongoose.Types.ObjectId(recipientId),
   }).lean();
 };

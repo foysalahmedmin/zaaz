@@ -4,6 +4,7 @@ import {
   TCreditsProfitDocument,
   TCreditsProfitModel,
 } from './credits-profit.type';
+import { excludeDeleted } from '../../utils/exclude-deleted';
 
 const creditsProfitSchema = new Schema<TCreditsProfitDocument>(
   {
@@ -64,10 +65,7 @@ creditsProfitSchema.pre(/^find/, function (next) {
 });
 
 // Aggregation pipeline
-creditsProfitSchema.pre('aggregate', function (next) {
-  this.pipeline().unshift({ $match: { is_deleted: { $ne: true } } });
-  next();
-});
+creditsProfitSchema.pre('aggregate', excludeDeleted);
 
 // Static methods
 creditsProfitSchema.statics.isCreditsProfitExist = async function (

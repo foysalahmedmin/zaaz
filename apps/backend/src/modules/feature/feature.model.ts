@@ -1,5 +1,6 @@
 import mongoose, { Query, Schema } from 'mongoose';
 import { TFeature, TFeatureDocument, TFeatureModel } from './feature.type';
+import { excludeDeleted } from '../../utils/exclude-deleted';
 
 const featureSchema = new Schema<TFeatureDocument>(
   {
@@ -98,10 +99,7 @@ featureSchema.pre(/^find/, function (next) {
 });
 
 // Aggregation pipeline
-featureSchema.pre('aggregate', function (next) {
-  this.pipeline().unshift({ $match: { is_deleted: { $ne: true } } });
-  next();
-});
+featureSchema.pre('aggregate', excludeDeleted);
 
 // Indexes
 featureSchema.index({ created_at: -1 });
@@ -113,7 +111,7 @@ featureSchema.index(
   { value: 1 },
   {
     unique: true,
-    partialFilterExpression: { is_deleted: { $ne: true } },
+    partialFilterExpression: { is_deleted: false },
     name: 'value_unique',
   },
 );

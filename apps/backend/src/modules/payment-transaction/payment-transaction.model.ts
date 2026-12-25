@@ -4,11 +4,13 @@ import {
   TPaymentTransactionDocument,
   TPaymentTransactionModel,
 } from './payment-transaction.type';
+import { excludeDeleted } from '../../utils/exclude-deleted';
 
 const paymentTransactionSchema = new Schema<TPaymentTransactionDocument>(
   {
     user: {
       type: Schema.Types.ObjectId,
+      ref: 'User',
       required: [true, 'User is required'],
       index: true,
     },
@@ -180,10 +182,7 @@ paymentTransactionSchema.pre(/^find/, function (next) {
 });
 
 // Aggregation pipeline
-paymentTransactionSchema.pre('aggregate', function (next) {
-  this.pipeline().unshift({ $match: { is_deleted: { $ne: true } } });
-  next();
-});
+paymentTransactionSchema.pre('aggregate', excludeDeleted);
 
 export const PaymentTransaction = mongoose.model<
   TPaymentTransactionDocument,

@@ -75,7 +75,7 @@ export const softDeleteById = async (
 export const permanentDeleteById = async (
   id: string | mongoose.Types.ObjectId,
 ): Promise<void> => {
-  await Notification.findByIdAndDelete(id);
+  await Notification.findByIdAndDelete(id).setOptions({ bypassDeleted: true });
 };
 
 export const softDeleteMany = async (ids: string[]): Promise<void> => {

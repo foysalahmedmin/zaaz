@@ -96,7 +96,10 @@ export const getPublicFeatureEndpoints = async (
   query: Record<string, unknown>,
 ): Promise<{ data: TFeatureEndpoint[]; meta: any }> => {
   const { feature, method, ...rest } = query;
-  const filter: Record<string, unknown> = { is_active: true };
+  const filter: Record<string, unknown> = {
+    is_active: true,
+    is_deleted: false,
+  };
 
   if (feature) filter.feature = new mongoose.Types.ObjectId(feature as string);
   if (method) filter.method = method;

@@ -4,6 +4,7 @@ import {
   TBillingSettingHistoryDocument,
   TBillingSettingHistoryModel,
 } from './billing-setting-history.type';
+import { excludeDeleted } from '../../utils/exclude-deleted';
 
 const billingSettingHistorySchema = new Schema<TBillingSettingHistoryDocument>(
   {
@@ -81,10 +82,7 @@ billingSettingHistorySchema.pre(/^find/, function (next) {
 });
 
 // Aggregation pipeline
-billingSettingHistorySchema.pre('aggregate', function (next) {
-  this.pipeline().unshift({ $match: { is_deleted: { $ne: true } } });
-  next();
-});
+billingSettingHistorySchema.pre('aggregate', excludeDeleted);
 
 export const BillingSettingHistory = mongoose.model<
   TBillingSettingHistoryDocument,

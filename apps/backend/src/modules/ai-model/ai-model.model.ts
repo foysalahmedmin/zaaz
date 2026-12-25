@@ -1,5 +1,6 @@
 import mongoose, { Query, Schema } from 'mongoose';
 import { TAiModel, TAiModelDocument, TAiModelModel } from './ai-model.type';
+import { excludeDeleted } from '../../utils/exclude-deleted';
 
 const aiModelSchema = new Schema<TAiModelDocument>(
   {
@@ -76,16 +77,16 @@ aiModelSchema.index({ is_deleted: 1 });
 // Query Middleware
 aiModelSchema.pre(/^find/, function (next) {
   const query = this as unknown as Query<TAiModel, TAiModel>;
-  if (query.getQuery().is_deleted === undefined) {
+  if (
+    !query.getOptions()?.bypassDeleted &&
+    query.getQuery().is_deleted === undefined
+  ) {
     query.setQuery({ ...query.getQuery(), is_deleted: { $ne: true } });
   }
   next();
 });
 
-aiModelSchema.pre('aggregate', function (next) {
-  this.pipeline().unshift({ $match: { is_deleted: { $ne: true } } });
-  next();
-});
+aiModelSchema.pre('aggregate', excludeDeleted);
 
 // Static methods
 aiModelSchema.statics.isAiModelExist = async function (_id: string) {

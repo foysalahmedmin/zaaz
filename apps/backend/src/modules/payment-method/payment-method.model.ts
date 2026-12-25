@@ -4,6 +4,7 @@ import {
   TPaymentMethodDocument,
   TPaymentMethodModel,
 } from './payment-method.type';
+import { excludeDeleted } from '../../utils/exclude-deleted';
 
 const paymentMethodSchema = new Schema<TPaymentMethodDocument>(
   {
@@ -75,7 +76,7 @@ paymentMethodSchema.index(
   { value: 1, is_test: 1 },
   {
     unique: true,
-    partialFilterExpression: { is_deleted: { $ne: true } },
+    partialFilterExpression: { is_deleted: false },
   },
 );
 
@@ -104,10 +105,7 @@ paymentMethodSchema.pre(/^find/, function (next) {
 });
 
 // Aggregation pipeline
-paymentMethodSchema.pre('aggregate', function (next) {
-  this.pipeline().unshift({ $match: { is_deleted: { $ne: true } } });
-  next();
-});
+paymentMethodSchema.pre('aggregate', excludeDeleted);
 
 // Static methods
 paymentMethodSchema.statics.isPaymentMethodExist = async function (

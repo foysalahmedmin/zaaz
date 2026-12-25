@@ -4,6 +4,7 @@ import {
   TUserSubscriptionDocument,
   TUserSubscriptionModel,
 } from './user-subscription.type';
+import { excludeDeleted } from '../../utils/exclude-deleted';
 
 const userSubscriptionSchema = new Schema<TUserSubscriptionDocument>(
   {
@@ -92,10 +93,7 @@ userSubscriptionSchema.pre(/^find/, function (next) {
 });
 
 // Aggregation pipeline
-userSubscriptionSchema.pre('aggregate', function (next) {
-  this.pipeline().unshift({ $match: { is_deleted: { $ne: true } } });
-  next();
-});
+userSubscriptionSchema.pre('aggregate', excludeDeleted);
 
 export const UserSubscription = mongoose.model<
   TUserSubscriptionDocument,

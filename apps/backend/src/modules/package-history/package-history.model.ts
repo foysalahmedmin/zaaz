@@ -4,6 +4,7 @@ import {
   TPackageHistoryDocument,
   TPackageHistoryModel,
 } from './package-history.type';
+import { excludeDeleted } from '../../utils/exclude-deleted';
 
 const packageHistorySchema = new Schema<TPackageHistoryDocument>(
   {
@@ -193,10 +194,7 @@ packageHistorySchema.pre(/^find/, function (next) {
 });
 
 // Aggregation pipeline
-packageHistorySchema.pre('aggregate', function (next) {
-  this.pipeline().unshift({ $match: { is_deleted: { $ne: true } } });
-  next();
-});
+packageHistorySchema.pre('aggregate', excludeDeleted);
 
 export const PackageHistory = mongoose.model<
   TPackageHistoryDocument,

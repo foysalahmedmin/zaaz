@@ -69,6 +69,9 @@ const getPricesLookupStage = () => [
           },
         },
         {
+          $sort: { is_initial: -1, created_at: 1 },
+        },
+        {
           $project: {
             interval: 1,
             price: 1,
@@ -78,9 +81,6 @@ const getPricesLookupStage = () => [
             is_active: 1,
             _id: 1,
           },
-        },
-        {
-          $sort: { is_initial: -1, created_at: 1 },
         },
       ],
       as: 'prices',
@@ -346,7 +346,7 @@ export const getPublicPackages = async (
     async () => {
       const baseFilter: Record<string, unknown> = {
         is_active: true,
-        is_deleted: { $ne: true },
+        is_deleted: false,
       };
 
       if (query._id) {
@@ -395,10 +395,6 @@ export const getPackages = async (
 }> => {
   const { ...rest } = query;
 
-  const filter: Record<string, unknown> = {
-    is_deleted: { $ne: true },
-  };
-
   const lookupStages: any[] = [
     ...getFeaturesLookupStage(),
     ...getPricesLookupStage(),
@@ -406,10 +402,7 @@ export const getPackages = async (
 
   const packageQuery = new AppAggregationQuery<TPackage>(
     PackageRepository.Package,
-    {
-      ...rest,
-      ...filter,
-    },
+    rest,
   )
     .search(['name', 'description', 'value'])
     .filter()

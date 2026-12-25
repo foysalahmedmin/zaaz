@@ -4,6 +4,7 @@ import {
   TFeaturePopupDocument,
   TFeaturePopupModel,
 } from './feature-popup.type';
+import { excludeDeleted } from '../../utils/exclude-deleted';
 
 const featurePopupActionSchema = new Schema(
   {
@@ -158,10 +159,7 @@ featurePopupSchema.pre(/^find/, function (next) {
 });
 
 // Aggregation pipeline
-featurePopupSchema.pre('aggregate', function (next) {
-  this.pipeline().unshift({ $match: { is_deleted: { $ne: true } } });
-  next();
-});
+featurePopupSchema.pre('aggregate', excludeDeleted);
 
 // Indexes
 featurePopupSchema.index({ created_at: -1 });
@@ -176,7 +174,7 @@ featurePopupSchema.index(
   { value: 1 },
   {
     unique: true,
-    partialFilterExpression: { is_deleted: { $ne: true } },
+    partialFilterExpression: { is_deleted: false },
     name: 'feature_popup_value_unique',
   },
 );

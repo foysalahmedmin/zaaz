@@ -1,5 +1,6 @@
 import mongoose, { Query, Schema } from 'mongoose';
 import { TCoupon, TCouponDocument, TCouponModel } from './coupon.type';
+import { excludeDeleted } from '../../utils/exclude-deleted';
 
 const couponSchema = new Schema<TCouponDocument>(
   {
@@ -95,10 +96,7 @@ couponSchema.pre(/^find/, function (next) {
   next();
 });
 
-couponSchema.pre('aggregate', function (next) {
-  this.pipeline().unshift({ $match: { is_deleted: { $ne: true } } });
-  next();
-});
+couponSchema.pre('aggregate', excludeDeleted);
 
 // Static methods
 couponSchema.statics.isCouponExist = async function (

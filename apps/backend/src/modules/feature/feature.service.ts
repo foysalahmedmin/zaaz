@@ -65,7 +65,10 @@ export const getPublicFeatures = async (
     CACHE_TTL,
     async () => {
       const { all = false, parent, type, ...rest } = query;
-      const filter: Record<string, unknown> = { is_active: true };
+      const filter: Record<string, unknown> = {
+        is_active: true,
+        is_deleted: false,
+      };
 
       if (parent !== undefined) {
         filter.parent =
@@ -235,7 +238,10 @@ export const getPublicFeaturesWithConfigs = async (
     CACHE_TTL,
     async () => {
       const { all = false, parent, type, ...rest } = query;
-      const filter: Record<string, unknown> = { is_active: true };
+      const filter: Record<string, unknown> = {
+        is_active: true,
+        is_deleted: false,
+      };
 
       if (parent !== undefined) {
         filter.parent =

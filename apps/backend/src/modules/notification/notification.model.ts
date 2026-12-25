@@ -4,6 +4,7 @@ import {
   TNotificationDocument,
   TNotificationModel,
 } from './notification.type';
+import { excludeDeleted } from '../../utils/exclude-deleted';
 
 const notificationSchema = new Schema<TNotificationDocument>(
   {
@@ -86,32 +87,20 @@ notificationSchema.methods.toJSON = function () {
 
 // Query middleware to exclude deleted categories
 notificationSchema.pre(
-  /^find/,
+  /^(find|update)/,
   function (this: Query<TNotification, TNotification>, next) {
-    this.setQuery({
-      ...this.getQuery(),
-      is_deleted: { $ne: true },
-    });
-    next();
-  },
-);
-
-notificationSchema.pre(
-  /^update/,
-  function (this: Query<TNotification, TNotification>, next) {
-    this.setQuery({
-      ...this.getQuery(),
-      is_deleted: { $ne: true },
-    });
+    if (
+      !this.getOptions()?.bypassDeleted &&
+      this.getQuery().is_deleted === undefined
+    ) {
+      this.setQuery({ ...this.getQuery(), is_deleted: { $ne: true } });
+    }
     next();
   },
 );
 
 // Aggregation pipeline
-notificationSchema.pre('aggregate', function (next) {
-  this.pipeline().unshift({ $match: { is_deleted: { $ne: true } } });
-  next();
-});
+notificationSchema.pre('aggregate', excludeDeleted);
 
 // Static methods
 notificationSchema.statics.isCategoryExist = async function (_id: string) {

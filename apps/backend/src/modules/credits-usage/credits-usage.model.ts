@@ -5,6 +5,7 @@ const creditsUsageSchema = new Schema<TCreditsUsage, CreditsUsageModel>(
   {
     user: {
       type: Schema.Types.ObjectId,
+      ref: 'User',
       required: true,
     },
     email: {
