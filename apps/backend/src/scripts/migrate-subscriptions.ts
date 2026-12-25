@@ -5,13 +5,14 @@ import path from 'path';
 // Load env vars
 dotenv.config({ path: path.resolve(process.cwd(), '.env') });
 
-const MONGODB_URI = process.env.MONGODB_URI || 'mongodb://localhost:27017/zaaz';
+const DATABASE_URL =
+  process.env.DATABASE_URL || 'mongodb://localhost:27017/zaaz';
 
 async function migrate() {
   console.log('🚀 Starting Subscription Migration...');
 
   try {
-    await mongoose.connect(MONGODB_URI);
+    await mongoose.connect(DATABASE_URL);
     console.log('✅ Connected to MongoDB');
 
     const db = mongoose.connection.db;
