@@ -4,12 +4,7 @@ import app from './app';
 import config from './config/env';
 import { KafkaClient, initializeKafka } from './config/kafka';
 import { RabbitMQ, initializeRabbitMQ } from './config/rabbitmq';
-import {
-  cacheClient,
-  initializeRedis,
-  pubClient,
-  subClient,
-} from './config/redis';
+import { disconnectRedis, initializeRedis } from './config/redis';
 import { initializeSocket } from './config/socket';
 import { initializeDB, disconnectDB } from './config/db';
 import { initializeJobs } from './jobs';
@@ -17,6 +12,7 @@ import { batchAggregator } from './modules/credits-process/credits-process-batch
 import cluster from 'cluster';
 
 let server: http.Server | null = null;
+let isClosing = false;
 
 // Start the server
 const main = async (): Promise<void> => {
@@ -76,25 +72,21 @@ const shutdown = async (reason: string): Promise<void> => {
       .flush()
       .catch((err) => console.error('❌ Failed to flush credits:', err));
 
+    // Closing Redis can reject waiting messages, which calls this again
+    if (isClosing) return;
+    isClosing = true;
+
+    // Fallback if a connection or the server doesn't close in time
+    setTimeout(() => {
+      console.error('⏱ Server shutdown timed out, forcing exit.');
+      process.exit(1);
+    }, 5000);
+
     // Disconnect MongoDB
     await disconnectDB();
 
-    // Disconnect Redis cache
-    if (cacheClient.isOpen) {
-      await cacheClient.quit();
-      console.log('🔌 Redis (cache) disconnected');
-    }
-
-    // Disconnect Socket.io Redis clients
-    if (pubClient.isOpen) {
-      await pubClient.quit();
-      console.log('🔌 Redis (pub) disconnected');
-    }
-
-    if (subClient.isOpen) {
-      await subClient.quit();
-      console.log('🔌 Redis (sub) disconnected');
-    }
+    // Disconnect Redis (cache and Socket.io)
+    await disconnectRedis();
 
     // Close RabbitMQ connection
     await RabbitMQ.disconnect();
@@ -108,12 +100,6 @@ const shutdown = async (reason: string): Promise<void> => {
         console.log('🔒 HTTP server closed');
         process.exit(0);
       });
-
-      // Fallback if server doesn't close in time
-      setTimeout(() => {
-        console.error('⏱ Server shutdown timed out, forcing exit.');
-        process.exit(1);
-      }, 5000);
     } else {
       process.exit(0);
     }

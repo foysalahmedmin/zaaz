@@ -134,4 +134,13 @@ export const initializeRedis = async () => {
   }
 };
 
+export const disconnectRedis = async (): Promise<void> => {
+  for (const client of [cacheClient, pubClient, subClient]) {
+    if (!client.isOpen) continue;
+    // While Redis is down, quit() waits until it is back
+    if (client.isReady) await client.quit();
+    else client.destroy();
+  }
+};
+
 export { cacheClient, pubClient, subClient };
