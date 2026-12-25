@@ -13,7 +13,10 @@ import { PaymentMethod } from '../payment-method/payment-method.model';
 import * as PaymentTransactionRepository from '../payment-transaction/payment-transaction.repository';
 import { TPaymentTransaction } from '../payment-transaction/payment-transaction.type';
 import { UserWallet } from '../user-wallet/user-wallet.model';
-import { revokePackageCredits } from '../user-wallet/user-wallet.service';
+import {
+  clearUserWalletCache,
+  revokePackageCredits,
+} from '../user-wallet/user-wallet.service';
 import { handlePaymentCompleted } from './payment.consumers';
 import { PaymentEventPayload } from './payment.events';
 import { PaymentStateMachine } from './payment-state-machine';
@@ -45,6 +48,21 @@ export const createPaymentTransaction = async (
   return result[0];
 };
 
+/** The gateway of a payment method, with the credentials that the admin saved */
+const getGateway = async (payment_method_id: mongoose.Types.ObjectId) => {
+  const payment_method = await PaymentMethod.findById(payment_method_id)
+    .select('+config')
+    .setOptions({ bypassDeleted: true })
+    .lean();
+  if (!payment_method) {
+    throw new AppError(httpStatus.NOT_FOUND, 'Payment method not found');
+  }
+  return PaymentGatewayFactory.create(payment_method);
+};
+
+const getGatewayPaymentId = (transaction: TPaymentTransaction) =>
+  transaction.gateway_session_id || transaction.gateway_transaction_id;
+
 export const updatePaymentTransactionStatus = async (
   id: string,
   status: TPaymentTransaction['status'],
@@ -62,87 +80,76 @@ export const updatePaymentTransactionStatus = async (
 
   PaymentStateMachine.validate(transaction.status, status);
 
-  if (
-    transaction.status === status &&
-    (!additional_updates || Object.keys(additional_updates).length === 0)
-  ) {
+  const is_changed = transaction.status !== status;
+  if (!is_changed && !Object.keys(additional_updates || {}).length) {
     return transaction;
   }
 
   const update_data: any = { status, ...additional_updates };
 
-  if (status === 'success') update_data.paid_at = new Date();
-  else if (status === 'failed') update_data.failed_at = new Date();
-  else if (status === 'refunded') update_data.refunded_at = new Date();
-
-  const updated_transaction =
-    await PaymentTransactionRepository.updateByIdWithSession(
-      id,
-      update_data,
-      session || null,
-    );
-  if (!updated_transaction) {
-    throw new AppError(
-      httpStatus.INTERNAL_SERVER_ERROR,
-      'Failed to update transaction status',
-    );
+  if (is_changed) {
+    if (status === 'success') update_data.paid_at = new Date();
+    else if (status === 'failed') update_data.failed_at = new Date();
+    else if (status === 'refunded') update_data.refunded_at = new Date();
   }
 
+  const updated_transaction = await PaymentTransactionRepository.updateStatus(
+    id,
+    transaction.status,
+    update_data,
+    session || null,
+  );
+  if (!updated_transaction) {
+    // A redirect, a webhook and the cron job can report the same payment at once
+    const current = await PaymentTransactionRepository.findByIdWithSession(
+      id,
+      session || null,
+    );
+    if (current?.status === status) return current;
+    throw new AppError(
+      httpStatus.CONFLICT,
+      'The transaction status was changed by another request',
+    );
+  }
+  if (!is_changed) return updated_transaction;
+
   try {
-    PaymentTransactionRepository.createAuditLog([
-      {
-        transactionId: id,
-        previousStatus: transaction.status,
-        newStatus: status,
-        source: audit_metadata?.source || 'SYSTEM',
-        metadata: audit_metadata,
-        reason: audit_metadata?.reason,
-      },
-    ]);
-  } catch {
-    // non-blocking
+    await PaymentTransactionRepository.createAuditLog(
+      [
+        {
+          transactionId: id,
+          previousStatus: transaction.status,
+          newStatus: status,
+          source: audit_metadata?.source || 'SYSTEM',
+          metadata: audit_metadata?.metadata,
+          reason: audit_metadata?.reason,
+          performedBy: audit_metadata?.performed_by,
+        },
+      ],
+      { session },
+    );
+  } catch (audit_error) {
+    console.error('[PaymentService] Failed to write audit log:', audit_error);
   }
 
   if (status === 'success') {
-    const event_payload: PaymentEventPayload = {
-      transaction_id: id,
-      user_id: updated_transaction.user.toString(),
-      amount: updated_transaction.amount,
-      currency: updated_transaction.currency,
-      payment_method_id: updated_transaction.payment_method.toString(),
-      package_id: updated_transaction.package.toString(),
-      interval_id: updated_transaction.interval.toString(),
-      timestamp: new Date(),
-    };
-
-    const max_attempts = 3;
-    let last_error: unknown;
-    for (let attempt = 1; attempt <= max_attempts; attempt++) {
-      try {
-        await handlePaymentCompleted(event_payload, session);
-        last_error = undefined;
-        break;
-      } catch (err) {
-        last_error = err;
-        console.error(
-          `[PaymentService] handlePaymentCompleted attempt ${attempt}/${max_attempts} failed:`,
-          err,
-        );
-        if (attempt < max_attempts) {
-          await new Promise((resolve) =>
-            setTimeout(resolve, 2 ** attempt * 1000),
-          );
-        }
-      }
-    }
-    if (last_error) {
-      console.error(
-        '[PaymentService] All handlePaymentCompleted attempts failed — will be retried by cron:',
-        last_error,
-      );
+    try {
+      await handlePaymentCompleted(id);
+    } catch {
+      // Already logged. The cron job tries again until the package is given.
     }
 
     if (config.rabbitmq_enabled) {
+      const event_payload: PaymentEventPayload = {
+        transaction_id: id,
+        user_id: updated_transaction.user.toString(),
+        amount: updated_transaction.amount,
+        currency: updated_transaction.currency,
+        payment_method_id: updated_transaction.payment_method.toString(),
+        package_id: updated_transaction.package.toString(),
+        interval_id: updated_transaction.interval.toString(),
+        timestamp: new Date(),
+      };
       try {
         await RabbitMQ.publishToQueue('payment.completed', event_payload);
       } catch (mq_error) {
@@ -152,15 +159,67 @@ export const updatePaymentTransactionStatus = async (
         );
       }
     }
-  } else if (status === 'failed' && updated_transaction.email) {
-    try {
-      sendPaymentNotificationEmail('failed', updated_transaction as any);
-    } catch {
-      // non-blocking
-    }
+  } else if (status === 'failed') {
+    sendPaymentNotificationEmail('failed', updated_transaction as any);
   }
 
   return updated_transaction;
+};
+
+/**
+ * Asks the gateway what happened to a payment and records the answer.
+ * Redirects and webhooks can be forged, so they only ever lead here.
+ */
+export const settlePayment = async (
+  transaction: TPaymentTransaction,
+  source: string,
+): Promise<TPaymentTransaction> => {
+  const payment_id = getGatewayPaymentId(transaction);
+  if (!payment_id || ['success', 'refunded'].includes(transaction.status)) {
+    return transaction;
+  }
+
+  const gateway = await getGateway(transaction.payment_method);
+  const result = await gateway.verifyPayment(payment_id);
+  const id = transaction._id!.toString();
+
+  if (result.success) {
+    const is_paid_in_full =
+      result.currency === transaction.currency &&
+      Math.round(result.amount * 100) >= Math.round(transaction.amount * 100);
+
+    if (is_paid_in_full) {
+      return await updatePaymentTransactionStatus(
+        id,
+        'success',
+        undefined,
+        { source, reason: 'Gateway confirmed the payment', metadata: result },
+        { gateway_status: result.status },
+      );
+    }
+    console.error(
+      `[PaymentService] Transaction ${id}: expected ${transaction.amount} ${transaction.currency}, gateway has ${result.amount} ${result.currency}`,
+    );
+  }
+
+  if (result.failed && transaction.status === 'pending') {
+    return await updatePaymentTransactionStatus(
+      id,
+      'failed',
+      undefined,
+      { source, reason: 'Gateway reported a failure', metadata: result },
+      {
+        gateway_status: result.status,
+        failure_reason: 'The payment was not completed',
+      },
+    );
+  }
+
+  const gateway_status = result.success ? 'AMOUNT_MISMATCH' : result.status;
+  if (gateway_status !== transaction.gateway_status) {
+    await PaymentTransactionRepository.updateById(id, { gateway_status });
+  }
+  return transaction;
 };
 
 export const initiatePayment = async (options: {
@@ -196,7 +255,19 @@ export const initiatePayment = async (options: {
     session,
   } = options;
 
+  const is_own_page = (url: string) =>
+    [config.website_url, config.adminpanel_url, ...config.cors_origins].some(
+      (own_url) => own_url && new URL(own_url).origin === new URL(url).origin,
+    );
+  if (!is_own_page(return_url) || !is_own_page(cancel_url)) {
+    throw new AppError(
+      httpStatus.BAD_REQUEST,
+      'Return URL and Cancel URL must be on this website',
+    );
+  }
+
   const payment_method = await PaymentMethod.findById(payment_method_id)
+    .select('+config')
     .session(session || null)
     .lean();
   if (!payment_method || !payment_method.is_active) {
@@ -271,7 +342,7 @@ export const initiatePayment = async (options: {
         : coupon._id;
   }
 
-  const final_amount = gateway_amount - discount_amount;
+  const final_amount = Number((gateway_amount - discount_amount).toFixed(2));
   if (final_amount < 0) {
     throw new AppError(
       httpStatus.BAD_REQUEST,
@@ -303,10 +374,25 @@ export const initiatePayment = async (options: {
     { session },
   );
 
+  const transaction_id = payment_transaction[0]._id!.toString();
+
+  // The coupon covers the full price: there is nothing to pay at a gateway
+  if (final_amount === 0) {
+    const completed = await updatePaymentTransactionStatus(
+      transaction_id,
+      'success',
+      session,
+      { source: 'SYSTEM', reason: 'Fully covered by a coupon' },
+    );
+    const url = new URL(return_url);
+    url.searchParams.set('transaction_id', transaction_id);
+    return { payment_transaction: completed, redirect_url: url.toString() };
+  }
+
   try {
     const webhook_url = `${config.url}/api/payments/webhook/${payment_method_id}`;
-    const server_return_url = `${config.url}/api/payments/redirect?transaction_id=${payment_transaction[0]._id}&status=success`;
-    const server_cancel_url = `${config.url}/api/payments/redirect?transaction_id=${payment_transaction[0]._id}&status=cancel`;
+    const server_return_url = `${config.url}/api/payments/redirect/${transaction_id}/success`;
+    const server_cancel_url = `${config.url}/api/payments/redirect/${transaction_id}/cancel`;
 
     const gateway = PaymentGatewayFactory.create(payment_method);
     const payment_response = await gateway.initiatePayment({
@@ -362,312 +448,127 @@ export const initiatePayment = async (options: {
 
 export const verifyPayment = async (
   id: string,
-  session?: mongoose.ClientSession,
   user_id?: string,
 ): Promise<{
   verified: boolean;
   status: string;
   transaction: TPaymentTransaction;
 }> => {
-  const transaction =
-    await PaymentTransactionRepository.PaymentTransaction.findById(id)
-      .session(session || null)
-      .populate('payment_method')
-      .lean();
+  const transaction = await PaymentTransactionRepository.findById(id);
   if (!transaction) {
     throw new AppError(httpStatus.NOT_FOUND, 'Payment transaction not found');
   }
 
-  if (user_id) {
-    const tx_user_id = (transaction.user as mongoose.Types.ObjectId).toString();
-    if (tx_user_id !== user_id.toString()) {
-      throw new AppError(
-        httpStatus.FORBIDDEN,
-        'You do not have permission to verify this payment transaction',
-      );
-    }
-  }
-
-  const payment_method = transaction.payment_method as any;
-  if (!payment_method) {
-    throw new AppError(httpStatus.NOT_FOUND, 'Payment method not found');
-  }
-
-  const gateway_tx_id =
-    transaction.gateway_transaction_id || transaction.gateway_session_id;
-  if (!gateway_tx_id) {
-    return {
-      verified: false,
-      status: 'No gateway transaction ID found',
-      transaction,
-    };
-  }
-
-  try {
-    const gateway = PaymentGatewayFactory.create(payment_method);
-    const verification_result = await gateway.verifyPayment(gateway_tx_id);
-
-    if (verification_result.status !== transaction.gateway_status) {
-      await PaymentTransactionRepository.updateByIdWithSession(
-        id,
-        { gateway_status: verification_result.status },
-        session || null,
-      );
-    }
-
-    if (
-      verification_result.success &&
-      transaction.status !== 'success' &&
-      transaction.status !== 'refunded'
-    ) {
-      await updatePaymentTransactionStatus(id, 'success', session, {
-        source: 'MANUAL_VERIFICATION',
-        reason: 'Payment verified successfully at gateway',
-        metadata: verification_result,
-      });
-      const updated = await PaymentTransactionRepository.findByIdWithSession(
-        id,
-        session || null,
-      );
-      return { verified: true, status: 'success', transaction: updated! };
-    }
-
-    if (
-      !verification_result.success &&
-      transaction.status !== 'failed' &&
-      transaction.status !== 'refunded'
-    ) {
-      await updatePaymentTransactionStatus(
-        id,
-        'failed',
-        session,
-        {
-          source: 'MANUAL_VERIFICATION',
-          reason: 'Payment verification failed at gateway',
-          metadata: verification_result,
-        },
-        {
-          gateway_status: verification_result.status,
-          failure_reason: 'Payment verification failed',
-        },
-      );
-      const updated = await PaymentTransactionRepository.findByIdWithSession(
-        id,
-        session || null,
-      );
-      return { verified: false, status: 'failed', transaction: updated! };
-    }
-
-    return {
-      verified: verification_result.success,
-      status: transaction.status,
-      transaction,
-    };
-  } catch (error: any) {
+  if (user_id && transaction.user.toString() !== user_id.toString()) {
     throw new AppError(
-      httpStatus.BAD_GATEWAY,
-      `Payment verification failed: ${error.message}`,
+      httpStatus.FORBIDDEN,
+      'You do not have permission to verify this payment transaction',
     );
   }
+
+  let settled: TPaymentTransaction;
+  try {
+    settled = await settlePayment(transaction, 'MANUAL_VERIFICATION');
+  } catch (error: any) {
+    if (error instanceof AppError) throw error;
+    throw new AppError(httpStatus.BAD_GATEWAY, error.message);
+  }
+
+  return {
+    verified: settled.status === 'success',
+    status: settled.status,
+    transaction: settled,
+  };
 };
 
-export const handlePaymentRedirect = async (params: {
-  transaction_id?: string | string[];
-  status?: string | string[];
-  val_id?: string | string[];
-  tran_id?: string | string[];
-  error?: string | string[];
-  [key: string]: any;
-}): Promise<{ redirect_url: string; status_updated: boolean }> => {
-  const transaction_id =
-    (typeof params.transaction_id === 'string'
-      ? params.transaction_id
-      : params.transaction_id?.[0]) ||
-    (typeof params.tran_id === 'string'
-      ? params.tran_id
-      : params.tran_id?.[0]) ||
-    (typeof params.val_id === 'string' ? params.val_id : params.val_id?.[0]);
-
-  if (!transaction_id) {
-    throw new AppError(
-      httpStatus.BAD_REQUEST,
-      'Transaction ID is required for redirect',
-    );
-  }
-
+/** Returns the frontend page to send the customer to */
+export const handlePaymentRedirect = async (
+  transaction_id: string,
+  is_cancelled: boolean,
+): Promise<string> => {
   const transaction =
-    await PaymentTransactionRepository.PaymentTransaction.findById(
-      transaction_id,
-    )
-      .populate('payment_method')
-      .lean();
+    await PaymentTransactionRepository.findById(transaction_id);
   if (!transaction) {
     throw new AppError(httpStatus.NOT_FOUND, 'Payment transaction not found');
   }
 
-  const payment_method = transaction.payment_method as any;
-  let redirect_url = transaction.return_url || '/';
-  let status_updated = false;
-
+  let status = transaction.status;
   try {
-    const gateway = PaymentGatewayFactory.create(payment_method);
-    const result = await gateway.processRedirect(params);
+    const payment_id = getGatewayPaymentId(transaction);
+    if (!is_cancelled && status === 'pending' && payment_id) {
+      const gateway = await getGateway(transaction.payment_method);
+      await gateway.executePayment?.(payment_id).catch((error: Error) => {
+        // The answer can get lost after the money was taken: ask below
+        console.error('[PaymentService] Execute failed:', error.message);
+      });
+    }
 
-    if (result.status === 'success') {
-      await updatePaymentTransactionStatus(
-        transaction_id,
-        'success',
-        undefined,
-        {
-          source: 'REDIRECT',
-          reason: 'Gateway redirect verified success',
-          metadata: result.gatewayResponse,
-        },
-      );
-      status_updated = true;
-    } else if (result.status === 'failed') {
-      await updatePaymentTransactionStatus(
+    status = (await settlePayment(transaction, 'REDIRECT')).status;
+
+    if (is_cancelled && status === 'pending') {
+      const cancelled = await updatePaymentTransactionStatus(
         transaction_id,
         'failed',
         undefined,
-        {
-          source: 'REDIRECT',
-          reason: result.message || 'Gateway redirect reported failure',
-          metadata: result.gatewayResponse,
-        },
+        { source: 'REDIRECT', reason: 'Cancelled by the customer' },
+        { failure_reason: 'Cancelled by the customer' },
       );
-      redirect_url = transaction.cancel_url || transaction.return_url || '/';
-      status_updated = true;
+      status = cancelled.status;
     }
-  } catch {
-    redirect_url = transaction.cancel_url || transaction.return_url || '/';
+  } catch (error: any) {
+    // The transaction stays pending: the webhook or the cron job settles it
+    console.error('[PaymentService] Redirect failed:', error.message);
   }
 
-  const tx_doc_id = transaction_id;
-  const payment_method_id =
-    payment_method &&
-    typeof payment_method === 'object' &&
-    '_id' in payment_method
-      ? (payment_method._id as mongoose.Types.ObjectId).toString()
-      : undefined;
-
-  const append_params = (url: string): string => {
-    try {
-      const url_obj = new URL(url);
-      if (!url_obj.searchParams.has('transaction_id')) {
-        url_obj.searchParams.set('transaction_id', tx_doc_id);
-      }
-      if (payment_method_id && !url_obj.searchParams.has('payment_method_id')) {
-        url_obj.searchParams.set('payment_method_id', payment_method_id);
-      }
-      return url_obj.toString();
-    } catch {
-      const sep = url.includes('?') ? '&' : '?';
-      const parts: string[] = [];
-      if (!url.includes('transaction_id='))
-        parts.push(`transaction_id=${tx_doc_id}`);
-      if (payment_method_id && !url.includes('payment_method_id='))
-        parts.push(`payment_method_id=${payment_method_id}`);
-      return parts.length > 0 ? `${url}${sep}${parts.join('&')}` : url;
-    }
-  };
-
-  return { redirect_url: append_params(redirect_url), status_updated };
+  const is_failed =
+    status === 'failed' || (is_cancelled && status === 'pending');
+  const url = new URL(
+    (is_failed ? transaction.cancel_url : transaction.return_url) ||
+      config.website_url,
+  );
+  url.searchParams.set('transaction_id', transaction_id);
+  return url.toString();
 };
 
 export const handlePaymentWebhook = async (
   payment_method_id: string,
   payload: any,
   signature: string,
-  session?: mongoose.ClientSession,
 ): Promise<void> => {
-  const payment_method = await PaymentMethod.findById(payment_method_id)
-    .session(session || null)
-    .lean();
-  if (!payment_method) {
-    throw new AppError(httpStatus.NOT_FOUND, 'Payment method not found');
-  }
+  const gateway = await getGateway(
+    new mongoose.Types.ObjectId(payment_method_id),
+  );
 
-  let webhook_result;
+  let payment_id: string | undefined;
   try {
-    const gateway = PaymentGatewayFactory.create(payment_method);
-    webhook_result = await gateway.handleWebhook(payload, signature);
+    payment_id = await gateway.handleWebhook(payload, signature);
   } catch (error: any) {
     throw new AppError(
       httpStatus.BAD_REQUEST,
       `Webhook processing failed: ${error.message}`,
     );
   }
-
-  if (!webhook_result.success && !webhook_result.status) return;
+  if (typeof payment_id !== 'string' || !payment_id) return;
 
   const transaction =
     await PaymentTransactionRepository.PaymentTransaction.findOne({
+      payment_method: payment_method_id,
       $or: [
-        { gateway_transaction_id: webhook_result.transactionId },
-        { gateway_session_id: webhook_result.transactionId },
+        { gateway_session_id: payment_id },
+        { gateway_transaction_id: payment_id },
       ],
-    })
-      .session(session || null)
-      .lean();
-
+    }).lean();
   if (!transaction) return;
 
-  const additional_updates: any = {};
-  if (payload.customer_email || payload.cus_email) {
-    additional_updates.customer_email = (
-      payload.customer_email || payload.cus_email
-    )
-      .toLowerCase()
-      .trim();
-  }
-  if (
-    payload.customer_details?.name ||
-    payload.cus_name ||
-    payload.customer_name
-  ) {
-    additional_updates.customer_name = (
-      payload.customer_details?.name ||
-      payload.cus_name ||
-      payload.customer_name
-    ).trim();
-  }
-
-  if (webhook_result.status === 'success') {
-    await updatePaymentTransactionStatus(
-      (transaction._id as mongoose.Types.ObjectId).toString(),
-      'success',
-      session,
-      {
-        source: 'WEBHOOK',
-        reason: 'Webhook confirmed success',
-        metadata: { gateway_response: payload, webhook_result },
-      },
-      additional_updates,
-    );
-  } else if (webhook_result.status === 'failed') {
-    await updatePaymentTransactionStatus(
-      (transaction._id as mongoose.Types.ObjectId).toString(),
-      'failed',
-      session,
-      {
-        source: 'WEBHOOK',
-        reason: 'Webhook confirmed failure',
-        metadata: { gateway_response: payload, webhook_result },
-      },
-      additional_updates,
-    );
-  }
+  await settlePayment(transaction, 'WEBHOOK');
 };
 
 export const initiateRefund = async (
   id: string,
   admin_note?: string,
+  admin_id?: string,
 ): Promise<TPaymentTransaction> => {
-  const transaction =
-    await PaymentTransactionRepository.PaymentTransaction.findById(id)
-      .populate('payment_method')
-      .lean();
+  const transaction = await PaymentTransactionRepository.findById(id);
 
   if (!transaction) {
     throw new AppError(httpStatus.NOT_FOUND, 'Payment transaction not found');
@@ -680,61 +581,57 @@ export const initiateRefund = async (
     );
   }
 
-  const payment_method = transaction.payment_method as any;
-  if (!payment_method) {
-    throw new AppError(httpStatus.NOT_FOUND, 'Payment method not found');
-  }
+  const payment_id = getGatewayPaymentId(transaction);
+  let refund_id: string | undefined;
 
-  const gateway_tx_id =
-    transaction.gateway_transaction_id || transaction.gateway_session_id;
-  if (!gateway_tx_id) {
-    throw new AppError(
-      httpStatus.BAD_REQUEST,
-      'No gateway transaction ID found — cannot process refund',
-    );
+  // A coupon can cover the full price: then no money was taken
+  if (transaction.amount > 0) {
+    if (!payment_id) {
+      throw new AppError(
+        httpStatus.BAD_REQUEST,
+        'No gateway transaction ID found — cannot process refund',
+      );
+    }
+    const gateway = await getGateway(transaction.payment_method);
+    try {
+      const refund_response = await gateway.refund(
+        payment_id,
+        transaction.amount,
+        transaction.currency,
+      );
+      if (!refund_response.success) throw new Error('Gateway refund failed');
+      refund_id = refund_response.refund_id;
+    } catch (error: any) {
+      throw new AppError(httpStatus.BAD_GATEWAY, error.message);
+    }
   }
 
   const session = await mongoose.startSession();
-  session.startTransaction();
-
   try {
-    const gateway = PaymentGatewayFactory.create(payment_method);
-    const refund_response = await gateway.refund(
-      gateway_tx_id,
-      transaction.amount,
-      transaction.currency,
-    );
-
-    if (!refund_response.success) {
-      throw new AppError(httpStatus.BAD_GATEWAY, 'Gateway refund failed');
-    }
-
-    await revokePackageCredits(id, session);
-
-    const updated_transaction = await updatePaymentTransactionStatus(
-      id,
-      'refunded',
-      session,
-      {
-        source: 'ADMIN_REFUND',
-        reason: admin_note || 'Admin initiated refund',
-        metadata: { refund_response },
-      },
-      {
-        refund_id: refund_response.refund_id,
-      },
-    );
-
-    await session.commitTransaction();
+    let updated_transaction = transaction;
+    await session.withTransaction(async () => {
+      await revokePackageCredits(id, session);
+      updated_transaction = await updatePaymentTransactionStatus(
+        id,
+        'refunded',
+        session,
+        {
+          source: 'ADMIN_REFUND',
+          reason: admin_note || 'Admin initiated refund',
+          performed_by: admin_id,
+        },
+        { refund_id },
+      );
+    });
+    await clearUserWalletCache(transaction.user.toString());
     return updated_transaction;
-  } catch (error: any) {
-    await session.abortTransaction();
-    if (error instanceof AppError) throw error;
-    throw new AppError(
-      httpStatus.INTERNAL_SERVER_ERROR,
-      `Refund failed: ${error.message}`,
+  } catch (error) {
+    console.error(
+      `[PaymentService] Transaction ${id} was refunded at the gateway (${refund_id}) but not saved here:`,
+      error,
     );
+    throw error;
   } finally {
-    session.endSession();
+    await session.endSession();
   }
 };

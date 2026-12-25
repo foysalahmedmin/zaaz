@@ -8,6 +8,7 @@ import { getPackagePricesByPackage } from '../package-price/package-price.servic
 import { PackageTransaction } from '../package-transaction/package-transaction.model';
 import { Package } from '../package/package.model';
 import { Interval } from '../interval/interval.model';
+import { UserSubscription } from '../user-subscription/user-subscription.model';
 import { User } from '../user/user.model';
 import * as UserWalletRepository from './user-wallet.repository';
 import { TUserWallet } from './user-wallet.type';
@@ -484,6 +485,7 @@ export const assignPackage = async (
     user_id: string;
     package_id: string;
     interval_id: string;
+    price_id?: string; // The price that was paid, even if it is no longer sold
     increase_source: 'payment' | 'bonus';
     payment_transaction_id?: string;
     email?: string;
@@ -495,6 +497,7 @@ export const assignPackage = async (
     user_id,
     package_id,
     interval_id,
+    price_id,
     increase_source,
     payment_transaction_id,
     email,
@@ -519,11 +522,12 @@ export const assignPackage = async (
     }
   }
 
-  const packagePrice = await PackagePrice.findOne({
-    package: package_id,
-    interval: interval_id,
-    is_active: true,
-  })
+  const packagePrice = await PackagePrice.findOne(
+    price_id
+      ? { _id: price_id }
+      : { package: package_id, interval: interval_id, is_active: true },
+  )
+    .setOptions({ bypassDeleted: !!price_id })
     .session(session || null)
     .lean();
 
@@ -706,44 +710,62 @@ export const assignPackage = async (
   return (updatedWallet as any).toObject();
 };
 
+/** Takes back what a payment gave, as part of its refund */
 export const revokePackageCredits = async (
   payment_transaction_id: string,
-  session?: mongoose.ClientSession,
+  session: mongoose.ClientSession,
 ): Promise<void> => {
-  const payment_transaction = (await mongoose
-    .model('PaymentTransaction')
-    .findById(payment_transaction_id)
-    .session(session || null)
-    .lean()) as any;
-
-  if (!payment_transaction) {
-    throw new AppError(httpStatus.NOT_FOUND, 'Payment transaction not found');
-  }
-
-  const package_price = await PackagePrice.findById(payment_transaction.price)
-    .session(session || null)
+  const given = await CreditsTransaction.findOne({
+    payment_transaction: payment_transaction_id,
+    type: 'increase',
+  })
+    .session(session)
     .lean();
+  if (!given) return; // Refunded before the package was given
 
-  if (!package_price) {
-    throw new AppError(
-      httpStatus.NOT_FOUND,
-      'Package price not found for this transaction',
-    );
-  }
+  const wallet = await UserWalletRepository.findOne(
+    { _id: given.user_wallet },
+    session,
+  );
+  // Credits that were already used cannot be taken back
+  const credits = Math.min(given.credits, wallet?.credits || 0);
 
-  const credits_to_revoke = package_price.credits || 0;
+  await UserWalletRepository.takeCredits(
+    { _id: given.user_wallet },
+    credits,
+    session,
+  );
+  await CreditsTransaction.create(
+    [
+      {
+        user: given.user,
+        user_wallet: given.user_wallet,
+        email: given.email,
+        type: 'decrease',
+        credits,
+        interval: given.interval,
+        payment_transaction: payment_transaction_id,
+      },
+    ],
+    { session },
+  );
 
-  await mongoose
-    .model('UserWallet')
-    .findOneAndUpdate(
-      { user: payment_transaction.user },
-      { $inc: { credits: -credits_to_revoke } },
-      { session, new: true },
-    );
-
-  await PackageTransaction.findOneAndUpdate(
+  const latest = await PackageTransaction.findOne({ user: given.user })
+    .sort({ created_at: -1 })
+    .session(session)
+    .lean();
+  await PackageTransaction.updateOne(
     { payment_transaction: payment_transaction_id },
     { is_active: false },
     { session },
   );
+
+  // The active subscription always belongs to the latest package
+  if (latest?.payment_transaction?.toString() === payment_transaction_id) {
+    await UserSubscription.updateMany(
+      { user: given.user, status: 'active' },
+      { status: 'canceled' },
+      { session },
+    );
+  }
 };

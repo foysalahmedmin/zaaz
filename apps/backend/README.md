@@ -58,9 +58,10 @@ This high-performance, enterprise-grade multi-purpose backend architecture orche
   - Stripe: High-availability international USD processing.
   - SSL Commerz: Leading localized BDT transaction engine.
   - bKash: Seamless mobile financial service integration.
-- **Robust State Management**: Implemented a **Strict State Machine** (`PaymentStateMachine`) to govern transaction lifecycles, preventing invalid transitions (e.g., Failed → Success).
+- **Robust State Management**: Implemented a **Strict State Machine** (`PaymentStateMachine`) to govern transaction lifecycles, preventing invalid transitions (e.g., Refunded → Success). A failed payment can still become successful, because a customer can cancel and then pay after all.
+- **Verified Settlement**: Redirects and webhooks are only signals. A payment becomes `success` only after the gateway itself confirms the full amount and currency.
 - **Automated Reconciliation Engine**: A cron job runs every 15 minutes to identify stuck pending transactions and verify them against gateway APIs, ensuring order fulfillment even when webhooks are missed.
-- **Resilient Consumer Pipeline**: Payment success events trigger credit assignment with a 3-attempt exponential backoff retry. A separate cron runs every 30 minutes to recover any transactions where credit assignment failed after all retries (`consumer_processed` flag).
+- **Resilient Consumer Pipeline**: A successful payment assigns the package and credits in one database transaction, guarded by the `consumer_processed` flag so that it happens once. A cron runs every 30 minutes to complete any payment where this failed.
 - **Admin Hard Refund**: Admins can issue full refunds via `POST /api/payments/:id/refund`, which calls the gateway refund API, revokes assigned credits, and updates the transaction to `refunded` — supported across Stripe, SSLCommerz, and bKash.
 - **Event-Driven Side Effects**: Payment completions trigger asynchronous events via **RabbitMQ** for decoupled wallet updates, emails, and downstream service notifications.
 - **Comprehensive Auditing**: Every status change is tracked in `PaymentAuditLog` with detailed metadata (`source`, `reason`, `metadata`), providing full financial traceability.

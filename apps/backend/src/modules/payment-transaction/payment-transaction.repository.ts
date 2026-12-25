@@ -115,6 +115,23 @@ export const updateByIdWithSession = async (
 };
 
 /**
+ * Move a transaction from one status to another. Returns null when another
+ * request changed the status first, so that each change happens only once.
+ */
+export const updateStatus = async (
+  id: string | mongoose.Types.ObjectId,
+  from: TPaymentTransaction['status'],
+  payload: Partial<TPaymentTransaction>,
+  session: mongoose.ClientSession | null,
+): Promise<TPaymentTransaction | null> => {
+  return await PaymentTransaction.findOneAndUpdate(
+    { _id: id, status: from },
+    payload,
+    { new: true, runValidators: true, session },
+  ).lean();
+};
+
+/**
  * Update a transaction by gateway session ID.
  */
 export const updateByGatewaySessionId = async (

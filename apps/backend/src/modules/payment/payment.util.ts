@@ -1,5 +1,4 @@
 import mongoose from 'mongoose';
-import path from 'path';
 import config from '../../config/env';
 import {
   getTransactionFailedTemplate,
@@ -35,17 +34,6 @@ export const sendPaymentNotificationEmail = async (
     credits: package_plan?.credits || (transaction as any).price?.credits || 0,
   };
 
-  const logo_light_path = path.join(
-    process.cwd(),
-    'assets',
-    'zaaz-logo-light.png',
-  );
-  const logo_dark_path = path.join(
-    process.cwd(),
-    'assets',
-    'zaaz-logo-dark.png',
-  );
-
   (async () => {
     try {
       let email_html = '';
@@ -53,7 +41,7 @@ export const sendPaymentNotificationEmail = async (
       let text = '';
 
       if (type === 'success') {
-        subject = 'Payment Successful - zaaz';
+        subject = 'Payment Successful - ZaaZ';
         text = `Your payment of ${email_data.amount} ${email_data.currency} was successful.`;
         email_html = getTransactionSuccessTemplate({
           customerName: email_data.customer_name,
@@ -88,20 +76,6 @@ export const sendPaymentNotificationEmail = async (
         subject,
         text,
         html: email_html,
-        attachments: [
-          {
-            filename: 'zaaz-logo-light.png',
-            path: logo_light_path,
-            cid: 'zaaz-logo-light',
-            disposition: 'inline',
-          },
-          {
-            filename: 'zaaz-logo-dark.png',
-            path: logo_dark_path,
-            cid: 'zaaz-logo-dark',
-            disposition: 'inline',
-          },
-        ],
       });
     } catch (email_error) {
       console.error(`[Payment Email] Background error during ${type}:`, {

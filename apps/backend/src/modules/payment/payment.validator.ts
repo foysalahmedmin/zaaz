@@ -34,6 +34,8 @@ export const createPaymentValidationSchema = z.object({
       .trim()
       .min(1, 'Gateway transaction ID is required'),
     package: id_schema,
+    interval: id_schema,
+    price: id_schema,
     amount: z
       .number({ invalid_type_error: 'Amount must be a number' })
       .nonnegative('Amount must be 0 or greater'),
@@ -48,7 +50,8 @@ export const createPaymentValidationSchema = z.object({
 export const updatePaymentValidationSchema = z.object({
   params: z.object({ id: id_schema }),
   body: z.object({
-    status: status_enum.optional(),
+    // A refund has its own endpoint, because it also moves money and credits
+    status: z.enum(['pending', 'success', 'failed']),
     gateway_transaction_id: z.string().trim().min(1).optional(),
     gateway_session_id: z.string().trim().optional(),
     gateway_status: z.string().trim().optional(),

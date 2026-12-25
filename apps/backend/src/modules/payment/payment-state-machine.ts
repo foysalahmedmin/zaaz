@@ -9,7 +9,7 @@ export class PaymentStateMachine {
   > = {
     pending: ['success', 'failed'],
     success: ['refunded'],
-    failed: [],
+    failed: ['success'], // The customer can still pay after a cancel or a failed try
     refunded: [],
   };
 

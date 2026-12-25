@@ -4,11 +4,9 @@ import { TPaymentMethod } from '../../../modules/payment-method/payment-method.t
 import {
   IPaymentGateway,
   InitiatePaymentData,
-  PaymentRedirectResult,
   PaymentResponse,
   PaymentVerificationResponse,
   RefundResponse,
-  WebhookResponse,
 } from '../index';
 
 export class SSLCommerzService implements IPaymentGateway {
@@ -190,33 +188,51 @@ export class SSLCommerzService implements IPaymentGateway {
     }
   }
 
+  private async callValidator(params: Record<string, string>) {
+    const { data } = await axios.get(
+      `${this.baseUrl}/validator/api/merchantTransIDvalidationAPI.php`,
+      {
+        params: {
+          store_id: this.storeId,
+          store_passwd: this.storePassword,
+          format: 'json',
+          v: 1,
+          ...params,
+        },
+        httpsAgent: this.httpsAgent, // Use configured HTTPS agent for SSL handling
+      },
+    );
+    if (data?.APIConnect !== 'DONE') {
+      throw new Error(`API connection ${data?.APIConnect || 'failed'}`);
+    }
+    return data;
+  }
+
+  /** One transaction id can hold several attempts: the paid one counts. */
+  private async findAttempt(transactionId: string) {
+    const data = await this.callValidator({ tran_id: transactionId });
+    const attempts: any[] = Array.isArray(data.element) ? data.element : [];
+    const paid = attempts.find((attempt) =>
+      ['VALID', 'VALIDATED'].includes(attempt.status),
+    );
+    return { attempts, paid };
+  }
+
   async verifyPayment(
     transactionId: string,
   ): Promise<PaymentVerificationResponse> {
     try {
-      const response = await axios.get(
-        `${this.baseUrl}/validator/api/merchantTransIDvalidationAPI.php`,
-        {
-          params: {
-            store_id: this.storeId,
-            store_passwd: this.storePassword,
-            format: 'json',
-            v: 1,
-            requested_session_id: transactionId,
-          },
-          httpsAgent: this.httpsAgent, // Use configured HTTPS agent for SSL handling
-        },
-      );
-
-      const isValid =
-        response.data.status === 'VALID' ||
-        response.data.status === 'VALIDATED';
+      const { attempts, paid } = await this.findAttempt(transactionId);
 
       return {
-        success: isValid,
-        status: response.data.status || 'UNKNOWN',
-        amount: Number.parseFloat(response.data.amount || '0'),
-        currency: response.data.currency || 'BDT',
+        success: !!paid,
+        failed:
+          attempts.length > 0 &&
+          attempts.every((attempt) => attempt.status === 'FAILED'),
+        status: paid?.status || attempts[0]?.status || 'NOT_FOUND',
+        // currency_* is what we asked for, amount is its value in BDT
+        amount: Number.parseFloat(paid?.currency_amount || '0'),
+        currency: paid?.currency_type || 'BDT',
       };
     } catch (error: any) {
       throw new Error(
@@ -225,85 +241,8 @@ export class SSLCommerzService implements IPaymentGateway {
     }
   }
 
-  async handleWebhook(
-    payload: any,
-    _signature: string, // SSL Commerz uses verify_sign from payload, not header signature
-  ): Promise<WebhookResponse> {
-    try {
-      // Validate required fields
-      if (!payload || typeof payload !== 'object') {
-        throw new Error('Invalid webhook payload: payload is required');
-      }
-
-      const { status, tran_id } = payload;
-
-      // Validate required fields
-      if (!tran_id) {
-        throw new Error('Invalid webhook payload: tran_id is required');
-      }
-
-      // Simple validation: Check status only
-      // SSLCommerz doesn't provide clear documentation for verify_sign hash format
-      // So we rely on status field and transaction ID validation
-      const isSuccess = status === 'VALID' || status === 'VALIDATED';
-
-      return {
-        success: isSuccess,
-        transactionId: tran_id,
-        status: isSuccess ? 'success' : 'failed',
-        metadata: {
-          userId: payload.value_a,
-          userWalletId: payload.value_b,
-          packageId: payload.value_c,
-        },
-      };
-    } catch (error: any) {
-      console.error(`[SSLCommerz Webhook] Error: ${error.message}`);
-      throw new Error(`SSL Commerz webhook handling failed: ${error.message}`);
-    }
-  }
-  async processRedirect(params: any): Promise<PaymentRedirectResult> {
-    const { status, tran_id } = params;
-
-    if (!tran_id) {
-      return {
-        status: 'failed',
-        message: 'No transaction ID found in redirect params',
-      };
-    }
-
-    if (status === 'VALID' || status === 'VALIDATED') {
-      return {
-        status: 'success',
-        gatewayTransactionId: tran_id,
-        gatewayResponse: params,
-      };
-    }
-
-    if (status === 'FAILED') {
-      return {
-        status: 'failed',
-        message: 'Payment failed at gateway',
-        gatewayTransactionId: tran_id,
-        gatewayResponse: params,
-      };
-    }
-
-    if (status === 'CANCELLED') {
-      return {
-        status: 'failed',
-        message: 'Payment cancelled by user',
-        gatewayTransactionId: tran_id,
-        gatewayResponse: params,
-      };
-    }
-
-    return {
-      status: 'pending',
-      message: 'Payment status unknown, pending verification',
-      gatewayTransactionId: tran_id,
-      gatewayResponse: params,
-    };
+  async handleWebhook(payload: any): Promise<string | undefined> {
+    return payload?.tran_id;
   }
 
   async refund(
@@ -312,30 +251,28 @@ export class SSLCommerzService implements IPaymentGateway {
     currency: string,
   ): Promise<RefundResponse> {
     try {
-      const response = await axios.post(
-        `${this.baseUrl}/validator/api/merchantTransIDvalidationAPI.php`,
-        null,
-        {
-          params: {
-            store_id: this.storeId,
-            store_passwd: this.storePassword,
-            format: 'json',
-            v: 1,
-            bank_tran_id: transactionId,
-            refund_amount: amount.toFixed(2),
-            refund_remarks: 'Refund requested by admin',
-          },
-          httpsAgent: this.httpsAgent,
-        },
-      );
+      const { paid } = await this.findAttempt(transactionId);
+      if (!paid?.bank_tran_id) {
+        throw new Error('No paid transaction found at the gateway');
+      }
 
-      const success =
-        response.data?.status === 'success' ||
-        response.data?.APIConnect === 'DONE';
+      const data = await this.callValidator({
+        bank_tran_id: paid.bank_tran_id,
+        refund_trans_id: `RF${Date.now()}`,
+        // The full payment, in the currency it was settled in (BDT)
+        refund_amount: Number(paid.amount).toFixed(2),
+        refund_remarks: 'Refund requested by admin',
+        refe_id: transactionId,
+      });
+
+      // "processing" means that this refund had already been requested
+      if (!['success', 'processing'].includes(data.status)) {
+        throw new Error(data.errorReason || 'Refund request rejected');
+      }
 
       return {
-        success,
-        refund_id: response.data?.refund_ref_id || transactionId,
+        success: true,
+        refund_id: data.refund_ref_id || transactionId,
         amount,
         currency,
       };

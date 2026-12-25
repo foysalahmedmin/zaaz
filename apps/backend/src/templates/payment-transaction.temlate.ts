@@ -1,3 +1,5 @@
+import config from '../config/env';
+
 export const getTransactionSuccessTemplate = (data: {
   customerName: string;
   transactionId: string;
@@ -21,10 +23,6 @@ export const getTransactionSuccessTemplate = (data: {
     supportEmail,
   } = data;
 
-  // We use CID (Content-ID) to embed local images directly in the email
-  const logoLightCid = 'cid:zaaz-logo-light';
-  const logoDarkCid = 'cid:zaaz-logo-dark';
-
   return `
 <!DOCTYPE html>
 <html lang="en" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">
@@ -43,12 +41,7 @@ export const getTransactionSuccessTemplate = (data: {
         body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; height: 100% !important; margin: 0 !important; padding: 0 !important; width: 100% !important; background-color: #ffffff; color: #111111; }
         
         .container { max-width: 600px; margin: 0 auto; padding: 40px 20px; }
-        .logo { margin-bottom: 40px; text-align: left; }
-        .logo img { height: 32px; }
-        
-        /* Show/Hide logos based on theme */
-        .logo-dark { display: none !important; }
-        .logo-light { display: block !important; }
+        .logo { margin-bottom: 40px; font-size: 24px; font-weight: 700; }
 
         .header-text { font-size: 24px; font-weight: 600; margin-bottom: 12px; letter-spacing: -0.02em; }
         .sub-text { font-size: 16px; color: #666666; margin-bottom: 40px; }
@@ -69,8 +62,6 @@ export const getTransactionSuccessTemplate = (data: {
         @media (prefers-color-scheme: dark) {
             body { background-color: #111111 !important; color: #eeeeee !important; }
             .container { background-color: #111111 !important; }
-            .logo-light { display: none !important; }
-            .logo-dark { display: block !important; }
             .receipt-table, .receipt-row, .footer { border-color: #333333 !important; }
             .receipt-label, .sub-text, .footer { color: #aaaaaa !important; }
             .receipt-value, .header-text, .total-label, .total-value { color: #ffffff !important; }
@@ -81,12 +72,7 @@ export const getTransactionSuccessTemplate = (data: {
 </head>
 <body>
     <div class="container">
-        <div class="logo">
-            <!-- Light mode logo -->
-            <img src="${logoLightCid}" alt="ZaaZ" class="logo-light">
-            <!-- Dark mode logo -->
-            <img src="${logoDarkCid}" alt="ZaaZ" class="logo-dark">
-        </div>
+        <div class="logo">ZaaZ</div>
         
         <div class="header-text">Receipt from ZaaZ</div>
         <div class="sub-text">Hi ${customerName}, thanks for your purchase. Your credits are ready for use.</div>
@@ -115,7 +101,7 @@ export const getTransactionSuccessTemplate = (data: {
         </table>
 
         <div style="text-align: left;">
-            <a href="https://zaaz.com/dashboard" class="button">Access Dashboard</a>
+            <a href="${config.website_url}/profile" class="button">View your credits</a>
         </div>
 
         <div class="footer">
@@ -145,9 +131,6 @@ export const getTransactionFailedTemplate = (data: {
     supportEmail,
   } = data;
 
-  const logoLightCid = 'cid:zaaz-logo-light';
-  const logoDarkCid = 'cid:zaaz-logo-dark';
-
   return `
 <!DOCTYPE html>
 <html lang="en">
@@ -159,12 +142,7 @@ export const getTransactionFailedTemplate = (data: {
     <style>
         body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; margin: 0; padding: 0; background-color: #ffffff; color: #111111; }
         .container { max-width: 600px; margin: 0 auto; padding: 40px 20px; }
-        .logo { margin-bottom: 40px; }
-        .logo img { height: 32px; }
-        
-        /* Show/Hide logos based on theme */
-        .logo-dark { display: none !important; }
-        .logo-light { display: block !important; }
+        .logo { margin-bottom: 40px; font-size: 24px; font-weight: 700; }
 
         .header-text { font-size: 24px; font-weight: 600; margin-bottom: 12px; color: #dc2626; }
         .sub-text { font-size: 16px; color: #666666; margin-bottom: 40px; }
@@ -175,8 +153,6 @@ export const getTransactionFailedTemplate = (data: {
         
         @media (prefers-color-scheme: dark) {
             body { background-color: #111111 !important; color: #eeeeee !important; }
-            .logo-light { display: none !important; }
-            .logo-dark { display: block !important; }
             .details-box { background-color: #1a1a1a !important; border-color: #333333 !important; }
             .sub-text, .footer { color: #aaaaaa !important; }
             .button { background-color: #ffffff !important; color: #111111 !important; }
@@ -185,12 +161,7 @@ export const getTransactionFailedTemplate = (data: {
 </head>
 <body>
     <div class="container">
-        <div class="logo">
-            <!-- Light mode logo -->
-            <img src="${logoLightCid}" alt="ZaaZ" class="logo-light">
-            <!-- Dark mode logo -->
-            <img src="${logoDarkCid}" alt="ZaaZ" class="logo-dark">
-        </div>
+        <div class="logo">ZaaZ</div>
         <div class="header-text">Payment Attempt Unsuccessful</div>
         <div class="sub-text">Hi ${customerName}, we were unable to process your payment for ZaaZ credits.</div>
         
@@ -207,7 +178,7 @@ export const getTransactionFailedTemplate = (data: {
         </div>
 
         <div style="text-align: left;">
-            <a href="https://zaaz.com/pricing" class="button">Try Payment Again</a>
+            <a href="${config.website_url}/pricing" class="button">Try Payment Again</a>
         </div>
 
         <div class="footer">

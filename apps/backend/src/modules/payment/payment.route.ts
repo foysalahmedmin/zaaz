@@ -23,13 +23,13 @@ router.post(
   PaymentControllers.verifyPayment,
 );
 
-// GET/POST - Redirect handler (no auth — called by payment gateways)
-// Must be before /:id to avoid route conflict
-router.get('/redirect', PaymentControllers.handleRedirect);
+// GET/POST - The customer comes back from the gateway (no auth)
+router.get(
+  '/redirect/:transaction_id/:outcome',
+  PaymentControllers.handleRedirect,
+);
 router.post(
-  '/redirect',
-  express.urlencoded({ extended: true }),
-  express.json(),
+  '/redirect/:transaction_id/:outcome',
   PaymentControllers.handleRedirect,
 );
 

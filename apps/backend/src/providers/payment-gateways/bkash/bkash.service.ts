@@ -3,11 +3,9 @@ import { TPaymentMethod } from '../../../modules/payment-method/payment-method.t
 import {
   IPaymentGateway,
   InitiatePaymentData,
-  PaymentRedirectResult,
   PaymentResponse,
   PaymentVerificationResponse,
   RefundResponse,
-  WebhookResponse,
 } from '../index';
 import {
   BkashCreatePaymentRequest,
@@ -58,9 +56,9 @@ export class BkashService implements IPaymentGateway {
 
     // Set base URL based on test/production mode
     this.baseUrl = paymentMethod.is_test
-      ? process.env.BKASH_SANDBOX_BASE_URL_TEST ||
+      ? process.env.BKASH_BASE_URL_TEST ||
         'https://tokenized.sandbox.bka.sh/v1.2.0-beta'
-      : process.env.BKASH_SANDBOX_BASE_URL ||
+      : process.env.BKASH_BASE_URL ||
         'https://tokenized.pay.bka.sh/v1.2.0-beta';
 
     // Create axios instance
@@ -183,67 +181,39 @@ export class BkashService implements IPaymentGateway {
   }
 
   /**
-   * Execute Payment - Complete payment after user authorization
+   * Execute Payment - bKash takes the money here, after the customer agreed.
+   * The outcome is read back with verifyPayment.
    */
-  /**
-   * Process Redirect - Execute payment after user authorization
-   */
-  async processRedirect(params: any): Promise<PaymentRedirectResult> {
-    try {
-      const paymentID = params.paymentID || params.payment_id;
+  async executePayment(transactionId: string): Promise<void> {
+    const executeRequest: BkashExecutePaymentRequest = {
+      paymentID: transactionId,
+    };
+    await this.axiosInstance.post<BkashExecutePaymentResponse>(
+      '/tokenized/checkout/execute',
+      executeRequest,
+      { headers: await this.authHeaders() },
+    );
+  }
 
-      if (!paymentID) {
-        return {
-          status: 'failed',
-          message: 'No paymentID found in redirect parameters',
-        };
-      }
+  private async authHeaders() {
+    return {
+      Authorization: await this.grantToken(),
+      'X-APP-Key': this.appKey,
+    };
+  }
 
-      const token = await this.grantToken();
-
-      const executeRequest: BkashExecutePaymentRequest = {
-        paymentID: paymentID,
-      };
-
-      const response =
-        await this.axiosInstance.post<BkashExecutePaymentResponse>(
-          '/tokenized/checkout/execute',
-          executeRequest,
-          {
-            headers: {
-              Authorization: token,
-              'X-APP-Key': this.appKey,
-            },
-          },
-        );
-
-      if (
-        response.data &&
-        response.data.statusCode === '0000' &&
-        response.data.transactionStatus === 'Completed'
-      ) {
-        return {
-          status: 'success',
-          gatewayTransactionId: response.data.trxID,
-          gatewayResponse: response.data,
-        };
-      }
-
-      return {
-        status: 'failed',
-        message: response.data?.statusMessage || 'Payment execution failed',
-        gatewayResponse: response.data,
-      };
-    } catch (error: any) {
-      return {
-        status: 'failed',
-        message:
-          error.response?.data?.statusMessage ||
-          error.message ||
-          'Payment execution error',
-        gatewayResponse: error.response?.data,
-      };
+  private async queryPayment(
+    transactionId: string,
+  ): Promise<BkashQueryPaymentResponse> {
+    const response = await this.axiosInstance.post<BkashQueryPaymentResponse>(
+      '/tokenized/checkout/payment/status',
+      { paymentID: transactionId },
+      { headers: await this.authHeaders() },
+    );
+    if (response.data?.statusCode !== '0000') {
+      throw new Error(response.data?.statusMessage || 'Invalid response');
     }
+    return response.data;
   }
 
   /**
@@ -253,35 +223,15 @@ export class BkashService implements IPaymentGateway {
     transactionId: string,
   ): Promise<PaymentVerificationResponse> {
     try {
-      const token = await this.grantToken();
+      const payment = await this.queryPayment(transactionId);
 
-      const response = await this.axiosInstance.get<BkashQueryPaymentResponse>(
-        `/tokenized/checkout/payment/status`,
-        {
-          headers: {
-            Authorization: token,
-            'X-APP-Key': this.appKey,
-          },
-          params: {
-            paymentID: transactionId,
-          },
-        },
-      );
-
-      if (response.data) {
-        const isSuccess =
-          response.data.transactionStatus === 'Completed' &&
-          response.data.statusCode === '0000';
-
-        return {
-          success: isSuccess,
-          status: response.data.transactionStatus,
-          amount: Number.parseFloat(response.data.amount || '0'),
-          currency: response.data.currency || 'BDT',
-        };
-      }
-
-      throw new Error('Invalid response from bKash');
+      return {
+        success: payment.transactionStatus === 'Completed',
+        failed: /fail|cancel|expire|decline/i.test(payment.transactionStatus),
+        status: payment.transactionStatus,
+        amount: Number.parseFloat(payment.amount || '0'),
+        currency: payment.currency || 'BDT',
+      };
     } catch (error: any) {
       throw new Error(
         `bKash payment verification failed: ${error.response?.data?.statusMessage || error.message}`,
@@ -289,34 +239,8 @@ export class BkashService implements IPaymentGateway {
     }
   }
 
-  /**
-   * Handle Webhook - Process bKash callback
-   */
-  async handleWebhook(
-    payload: any,
-    _signature: string,
-  ): Promise<WebhookResponse> {
-    try {
-      // bKash sends callback with query parameters
-      // Extract paymentID from payload
-      const { paymentID } = payload;
-
-      if (!paymentID) {
-        throw new Error('Invalid webhook payload: paymentID is required');
-      }
-
-      // Verify payment status by querying bKash
-      const verificationResult = await this.verifyPayment(paymentID);
-
-      return {
-        success: verificationResult.success,
-        transactionId: paymentID,
-        status: verificationResult.success ? 'success' : 'failed',
-      };
-    } catch (error: any) {
-      console.error(`[bKash Webhook] Error: ${error.message}`);
-      throw new Error(`bKash webhook handling failed: ${error.message}`);
-    }
+  async handleWebhook(payload: any): Promise<string | undefined> {
+    return payload?.paymentID;
   }
 
   async refund(
@@ -325,16 +249,21 @@ export class BkashService implements IPaymentGateway {
     currency: string,
   ): Promise<RefundResponse> {
     try {
+      const { trxID } = await this.queryPayment(transactionId);
+      if (!trxID) {
+        throw new Error('No completed payment found at the gateway');
+      }
+
       const bkash_response = await this.refundTransaction(
         transactionId,
-        transactionId,
+        trxID,
         amount.toFixed(2),
         'Refund requested by admin',
       );
 
       return {
         success: true,
-        refund_id: bkash_response.refundTrxID || transactionId,
+        refund_id: bkash_response.refundTrxID || trxID,
         amount,
         currency,
       };

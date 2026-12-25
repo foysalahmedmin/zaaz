@@ -18,7 +18,13 @@ jest.mock('../../../config/rabbitmq', () => ({
   RabbitMQ: { publishToQueue: jest.fn() },
 }));
 jest.mock('../../../config/env', () => ({
-  default: { rabbitmq_enabled: false, url: 'http://localhost:3000' },
+  __esModule: true,
+  default: {
+    rabbitmq_enabled: false,
+    url: 'http://api.test',
+    website_url: 'http://web.test',
+    cors_origins: [],
+  },
 }));
 jest.mock('../../coupon/coupon.service', () => ({
   CouponServices: { validateCoupon: jest.fn() },
@@ -44,11 +50,13 @@ jest.mock('../../user-wallet/user-wallet.model', () => ({
 
 import * as PaymentTransactionRepository from '../../payment-transaction/payment-transaction.repository';
 import * as PaymentService from '../payment.service';
+import { handlePaymentCompleted } from '../payment.consumers';
 import { PaymentStateMachine } from '../payment-state-machine';
 import { PaymentGatewayFactory } from '../../../providers/payment-gateways';
 import { PackagePrice } from '../../package-price/package-price.model';
 import { Package } from '../../package/package.model';
 import { PaymentMethod } from '../../payment-method/payment-method.model';
+import { CouponServices } from '../../coupon/coupon.service';
 import { Interval } from '../../interval/interval.model';
 import { UserWallet } from '../../user-wallet/user-wallet.model';
 
@@ -57,6 +65,7 @@ const mock_chain = (value: any) => ({
   populate: jest.fn().mockReturnThis(),
   lean: jest.fn().mockResolvedValue(value),
   select: jest.fn().mockReturnThis(),
+  setOptions: jest.fn().mockReturnThis(),
 });
 
 const ID1 = '507f1f77bcf86cd799439011';
@@ -93,9 +102,7 @@ describe('Payment Service — Business Logic', () => {
       );
 
       expect(result).toEqual(mock_tx);
-      expect(
-        PaymentTransactionRepository.updateByIdWithSession,
-      ).not.toHaveBeenCalled();
+      expect(PaymentTransactionRepository.updateStatus).not.toHaveBeenCalled();
     });
 
     it('should set paid_at when transitioning to success', async () => {
@@ -116,16 +123,15 @@ describe('Payment Service — Business Logic', () => {
       ).mockResolvedValue(mock_tx);
       (PaymentStateMachine.validate as jest.Mock).mockReturnValue(undefined);
       (
-        PaymentTransactionRepository.updateByIdWithSession as jest.Mock
+        PaymentTransactionRepository.updateStatus as jest.Mock
       ).mockResolvedValue(updated_tx);
       (PaymentTransactionRepository.createAuditLog as jest.Mock) = jest.fn();
 
       await PaymentService.updatePaymentTransactionStatus('tx-1', 'success');
 
-      expect(
-        PaymentTransactionRepository.updateByIdWithSession,
-      ).toHaveBeenCalledWith(
+      expect(PaymentTransactionRepository.updateStatus).toHaveBeenCalledWith(
         'tx-1',
+        'pending',
         expect.objectContaining({
           status: 'success',
           paid_at: expect.any(Date),
@@ -146,16 +152,15 @@ describe('Payment Service — Business Logic', () => {
       ).mockResolvedValue(mock_tx);
       (PaymentStateMachine.validate as jest.Mock).mockReturnValue(undefined);
       (
-        PaymentTransactionRepository.updateByIdWithSession as jest.Mock
+        PaymentTransactionRepository.updateStatus as jest.Mock
       ).mockResolvedValue(updated_tx);
       (PaymentTransactionRepository.createAuditLog as jest.Mock) = jest.fn();
 
       await PaymentService.updatePaymentTransactionStatus('tx-1', 'failed');
 
-      expect(
-        PaymentTransactionRepository.updateByIdWithSession,
-      ).toHaveBeenCalledWith(
+      expect(PaymentTransactionRepository.updateStatus).toHaveBeenCalledWith(
         'tx-1',
+        'pending',
         expect.objectContaining({
           status: 'failed',
           failed_at: expect.any(Date),
@@ -166,14 +171,146 @@ describe('Payment Service — Business Logic', () => {
   });
 
   // ------------------------------------------------------------------ //
+  describe('settling a payment', () => {
+    const tx = {
+      _id: ID1,
+      user: ID2,
+      status: 'pending',
+      amount: 19.99,
+      currency: 'USD',
+      payment_method: ID2,
+      package: ID3,
+      interval: ID3,
+      gateway_session_id: 'session-1',
+      return_url: 'http://web.test/checkout/success?package_id=1',
+      cancel_url: 'http://web.test/checkout/cancel',
+    };
+    const paid = {
+      success: true,
+      failed: false,
+      status: 'VALID',
+      amount: 19.99,
+      currency: 'USD',
+    };
+    const unpaid = { ...paid, success: false, status: 'PENDING', amount: 0 };
+    let gateway: { verifyPayment: jest.Mock; handleWebhook: jest.Mock };
+
+    const given_transaction = (transaction: object) => {
+      (PaymentTransactionRepository.findById as jest.Mock).mockResolvedValue(
+        transaction,
+      );
+      (
+        PaymentTransactionRepository.findByIdWithSession as jest.Mock
+      ).mockResolvedValue(transaction);
+    };
+    const saved_statuses = () =>
+      (PaymentTransactionRepository.updateStatus as jest.Mock).mock.calls.map(
+        ([, , payload]) => payload.status,
+      );
+
+    beforeEach(() => {
+      gateway = { verifyPayment: jest.fn(), handleWebhook: jest.fn() };
+      (PaymentGatewayFactory.create as jest.Mock).mockReturnValue(gateway);
+      (PaymentMethod.findById as jest.Mock).mockReturnValue(
+        mock_chain({ value: 'sslcommerz' }),
+      );
+      (
+        PaymentTransactionRepository.updateStatus as jest.Mock
+      ).mockImplementation(async (_id, _from, payload) => ({
+        ...tx,
+        ...payload,
+      }));
+      given_transaction(tx);
+    });
+
+    it('does not believe a success redirect that the gateway does not confirm', async () => {
+      gateway.verifyPayment.mockResolvedValue(unpaid);
+
+      const url = await PaymentService.handlePaymentRedirect(ID1, false);
+
+      expect(saved_statuses()).toEqual([]);
+      expect(url).toBe(
+        `http://web.test/checkout/success?package_id=1&transaction_id=${ID1}`,
+      );
+    });
+
+    it('does not believe a webhook that the gateway does not confirm', async () => {
+      gateway.handleWebhook.mockResolvedValue('session-1');
+      gateway.verifyPayment.mockResolvedValue(unpaid);
+      (PaymentTransactionRepository.PaymentTransaction as any).findOne = jest
+        .fn()
+        .mockReturnValue(mock_chain(tx));
+
+      await PaymentService.handlePaymentWebhook(ID2, { status: 'VALID' }, '');
+
+      expect(gateway.verifyPayment).toHaveBeenCalledWith('session-1');
+      expect(saved_statuses()).toEqual([]);
+    });
+
+    it('gives the package once the gateway confirms the full payment', async () => {
+      gateway.verifyPayment.mockResolvedValue(paid);
+
+      await PaymentService.handlePaymentRedirect(ID1, false);
+
+      expect(saved_statuses()).toEqual(['success']);
+      expect(handlePaymentCompleted).toHaveBeenCalledWith(ID1);
+    });
+
+    it.each([
+      ['a smaller amount', { ...paid, amount: 1 }],
+      ['another currency', { ...paid, currency: 'BDT' }],
+    ])('does not accept %s', async (_name, result) => {
+      gateway.verifyPayment.mockResolvedValue(result);
+
+      const { verified } = await PaymentService.verifyPayment(ID1);
+
+      expect(verified).toBe(false);
+      expect(handlePaymentCompleted).not.toHaveBeenCalled();
+    });
+
+    it('keeps a payment open while the gateway is still waiting', async () => {
+      gateway.verifyPayment.mockResolvedValue(unpaid);
+
+      const { status } = await PaymentService.verifyPayment(ID1);
+
+      expect(status).toBe('pending');
+      expect(saved_statuses()).toEqual([]);
+    });
+
+    it('sends a cancelled payment to the cancel page', async () => {
+      gateway.verifyPayment.mockResolvedValue(unpaid);
+
+      const url = await PaymentService.handlePaymentRedirect(ID1, true);
+
+      expect(saved_statuses()).toEqual(['failed']);
+      expect(url).toBe(`http://web.test/checkout/cancel?transaction_id=${ID1}`);
+    });
+
+    it('gives the package only once when two reports arrive together', async () => {
+      gateway.verifyPayment.mockResolvedValue(paid);
+      (
+        PaymentTransactionRepository.updateStatus as jest.Mock
+      ).mockResolvedValue(null);
+      (PaymentTransactionRepository.findByIdWithSession as jest.Mock)
+        .mockResolvedValueOnce(tx)
+        .mockResolvedValueOnce({ ...tx, status: 'success' });
+
+      const { verified } = await PaymentService.verifyPayment(ID1);
+
+      expect(verified).toBe(true);
+      expect(handlePaymentCompleted).not.toHaveBeenCalled();
+    });
+  });
+
+  // ------------------------------------------------------------------ //
   describe('initiatePayment', () => {
     const base_options = {
       user_id: ID1,
       package_id: ID2,
       interval_id: ID3,
       payment_method_id: ID1,
-      return_url: 'http://return.com',
-      cancel_url: 'http://cancel.com',
+      return_url: 'http://web.test/checkout/success',
+      cancel_url: 'http://web.test/checkout/cancel',
       currency: 'USD' as const,
     };
 
@@ -222,6 +359,43 @@ describe('Payment Service — Business Logic', () => {
         }),
       };
       (PaymentGatewayFactory.create as jest.Mock).mockReturnValue(mock_gateway);
+    });
+
+    it('should throw BAD_REQUEST if the return page is on another website', async () => {
+      await expect(
+        PaymentService.initiatePayment({
+          ...base_options,
+          return_url: 'http://evil.test/',
+        }),
+      ).rejects.toThrow('Return URL and Cancel URL must be on this website');
+    });
+
+    it('should skip the gateway if a coupon covers the full price', async () => {
+      (CouponServices.validateCoupon as jest.Mock).mockResolvedValue({
+        coupon: { _id: ID3 },
+        discount_amount: 99,
+      });
+      const free_tx = { _id: ID1, user: ID1, status: 'pending', amount: 0 };
+      (PaymentTransactionRepository.create as jest.Mock).mockResolvedValue([
+        free_tx,
+      ]);
+      (
+        PaymentTransactionRepository.findByIdWithSession as jest.Mock
+      ).mockResolvedValue(free_tx);
+      (
+        PaymentTransactionRepository.updateStatus as jest.Mock
+      ).mockResolvedValue({ ...free_tx, status: 'success' });
+
+      const result = await PaymentService.initiatePayment({
+        ...base_options,
+        coupon_code: 'FREE',
+      });
+
+      expect(PaymentGatewayFactory.create).not.toHaveBeenCalled();
+      expect(handlePaymentCompleted).toHaveBeenCalledWith(ID1);
+      expect(result.redirect_url).toBe(
+        `http://web.test/checkout/success?transaction_id=${ID1}`,
+      );
     });
 
     it('should throw BAD_REQUEST if payment method is not active', async () => {

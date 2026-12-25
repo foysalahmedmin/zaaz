@@ -1,4 +1,5 @@
 import httpStatus from 'http-status';
+import config from '../../config/env';
 import catchAsync from '../../utils/catch-async';
 import responseFormatter from '../../utils/response-formatter';
 import * as PaymentService from './payment.service';
@@ -47,9 +48,12 @@ export const initiatePayment = catchAsync(async (req, res) => {
 
 export const verifyPayment = catchAsync(async (req, res) => {
   const { id } = req.params;
-  const user_id = req.user.role === 'admin' ? undefined : req.user._id;
+  const is_admin = ['admin', 'super-admin'].includes(req.user.role || '');
 
-  const result = await PaymentService.verifyPayment(id, undefined, user_id);
+  const result = await PaymentService.verifyPayment(
+    id,
+    is_admin ? undefined : req.user._id,
+  );
 
   responseFormatter(res, {
     status: httpStatus.OK,
@@ -115,12 +119,22 @@ export const handleWebhook = catchAsync(async (req, res) => {
 });
 
 export const handleRedirect = catchAsync(async (req, res) => {
+  const { transaction_id, outcome } = req.params;
+  // bKash uses one address for every outcome and adds ?status=
+  const is_cancelled =
+    outcome === 'cancel' ||
+    ['cancel', 'failure'].includes(String(req.query.status));
+
   try {
-    const params = { ...req.query, ...req.body };
-    const result = await PaymentService.handlePaymentRedirect(params);
-    return res.redirect(result.redirect_url);
+    const url = await PaymentService.handlePaymentRedirect(
+      transaction_id,
+      is_cancelled,
+    );
+    // 303: SSLCommerz arrives with a POST, the page needs a GET
+    return res.redirect(httpStatus.SEE_OTHER, url);
   } catch (error: any) {
-    return res.redirect('/');
+    console.error('[Payment Redirect]', error.message);
+    return res.redirect(httpStatus.SEE_OTHER, config.website_url || '/');
   }
 });
 
@@ -146,10 +160,17 @@ export const createPayment = catchAsync(async (req, res) => {
 
 export const updatePayment = catchAsync(async (req, res) => {
   const { id } = req.params;
-  const { status } = req.body;
+  const { status, ...updates } = req.body;
   const result = await PaymentService.updatePaymentTransactionStatus(
     id,
     status,
+    undefined,
+    {
+      source: 'ADMIN',
+      reason: 'Changed by an admin',
+      performed_by: req.user._id,
+    },
+    updates,
   );
   responseFormatter(res, {
     status: httpStatus.OK,
@@ -162,7 +183,11 @@ export const updatePayment = catchAsync(async (req, res) => {
 export const refundPayment = catchAsync(async (req, res) => {
   const { id } = req.params;
   const { admin_note } = req.body;
-  const result = await PaymentService.initiateRefund(id, admin_note);
+  const result = await PaymentService.initiateRefund(
+    id,
+    admin_note,
+    req.user._id,
+  );
   responseFormatter(res, {
     status: httpStatus.OK,
     success: true,

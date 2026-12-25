@@ -3,11 +3,9 @@ import { TPaymentMethod } from '../../../modules/payment-method/payment-method.t
 import {
   IPaymentGateway,
   InitiatePaymentData,
-  PaymentRedirectResult,
   PaymentResponse,
   PaymentVerificationResponse,
   RefundResponse,
-  WebhookResponse,
 } from '../index';
 
 export class StripeService implements IPaymentGateway {
@@ -89,7 +87,9 @@ export class StripeService implements IPaymentGateway {
 
       return {
         success: session.payment_status === 'paid',
-        status: session.payment_status,
+        failed: session.status === 'expired',
+        status:
+          session.status === 'expired' ? 'expired' : session.payment_status,
         amount: session.amount_total ? session.amount_total / 100 : 0,
         currency: session.currency?.toUpperCase() || 'USD',
       };
@@ -101,72 +101,29 @@ export class StripeService implements IPaymentGateway {
   async handleWebhook(
     payload: any,
     signature: string,
-  ): Promise<WebhookResponse> {
-    try {
-      if (!this.webhookSecretKey) {
-        throw new Error('Webhook secret not configured');
-      }
-
-      // Stripe requires raw body buffer for signature verification
-      const rawBody = Buffer.isBuffer(payload)
-        ? payload
-        : Buffer.from(JSON.stringify(payload));
-
-      const event = this.stripe.webhooks.constructEvent(
-        rawBody,
-        signature,
-        this.webhookSecretKey,
-      );
-
-      if (event.type === 'checkout.session.completed') {
-        const session = event.data.object;
-
-        return {
-          success: true,
-          transactionId: session.id, // Use session ID to match with gateway_transaction_id
-          status: session.payment_status === 'paid' ? 'success' : 'failed',
-          metadata: {
-            userId: session.metadata?.userId,
-            userWalletId: session.metadata?.userWalletId,
-            packageId: session.metadata?.packageId,
-          },
-        };
-      }
-
-      // Handle other event types if needed
-      if (event.type === 'payment_intent.succeeded') {
-        const paymentIntent = event.data.object;
-        return {
-          success: true,
-          transactionId: paymentIntent.id,
-          status: 'success',
-        };
-      }
-
-      return {
-        success: false,
-        transactionId: '',
-        status: 'pending',
-      };
-    } catch (error: any) {
-      throw new Error(`Stripe webhook handling failed: ${error.message}`);
+  ): Promise<string | undefined> {
+    if (!this.webhookSecretKey) {
+      throw new Error('Webhook secret not configured');
     }
-  }
-  async processRedirect(params: any): Promise<PaymentRedirectResult> {
-    const sessionId = params.session_id;
-    if (sessionId) {
-      const verification = await this.verifyPayment(sessionId);
-      if (verification.success) {
-        return {
-          status: 'success',
-          gatewayTransactionId: sessionId,
-        };
-      }
+
+    // Stripe requires raw body buffer for signature verification
+    const rawBody = Buffer.isBuffer(payload)
+      ? payload
+      : Buffer.from(JSON.stringify(payload));
+
+    const event = this.stripe.webhooks.constructEvent(
+      rawBody,
+      signature,
+      this.webhookSecretKey,
+    );
+
+    if (
+      event.type === 'checkout.session.completed' ||
+      event.type === 'checkout.session.expired'
+    ) {
+      return event.data.object.id;
     }
-    return {
-      status: 'pending',
-      message: 'Processing via webhook',
-    };
+    return undefined;
   }
 
   async refund(
@@ -192,7 +149,7 @@ export class StripeService implements IPaymentGateway {
       });
 
       return {
-        success: refund.status === 'succeeded',
+        success: ['succeeded', 'pending'].includes(refund.status || ''),
         refund_id: refund.id,
         amount,
         currency: currency.toUpperCase(),

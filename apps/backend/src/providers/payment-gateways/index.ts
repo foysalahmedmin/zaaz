@@ -26,21 +26,11 @@ export interface PaymentResponse {
 }
 
 export interface PaymentVerificationResponse {
-  success: boolean;
-  status: string;
+  success: boolean; // The customer has paid
+  failed: boolean; // Final: this payment can no longer succeed
+  status: string; // The gateway's own word for it
   amount: number;
   currency: string;
-}
-
-export interface WebhookResponse {
-  success: boolean;
-  transactionId: string;
-  status: 'success' | 'failed' | 'pending';
-  metadata?: {
-    userId?: string;
-    userWalletId?: string;
-    packageId?: string;
-  };
 }
 
 export interface RefundResponse {
@@ -52,21 +42,17 @@ export interface RefundResponse {
 
 export interface IPaymentGateway {
   initiatePayment(data: InitiatePaymentData): Promise<PaymentResponse>;
+  /** Asks the gateway itself. This is the only proof that a payment was made. */
   verifyPayment(transactionId: string): Promise<PaymentVerificationResponse>;
-  handleWebhook(payload: any, signature: string): Promise<WebhookResponse>;
-  processRedirect(params: any): Promise<PaymentRedirectResult>;
+  /** Returns the id of the payment that a webhook is about, if there is one */
+  handleWebhook(payload: any, signature: string): Promise<string | undefined>;
+  /** bKash takes the money only after this call, once the customer has agreed */
+  executePayment?(transactionId: string): Promise<void>;
   refund(
     transactionId: string,
     amount: number,
     currency: string,
   ): Promise<RefundResponse>;
-}
-
-export interface PaymentRedirectResult {
-  status: 'success' | 'failed' | 'pending';
-  gatewayTransactionId?: string;
-  gatewayResponse?: any;
-  message?: string;
 }
 
 export class PaymentGatewayFactory {

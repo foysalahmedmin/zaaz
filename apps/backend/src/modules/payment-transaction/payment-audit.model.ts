@@ -1,11 +1,22 @@
 import mongoose, { Document, Schema } from 'mongoose';
 
+export const PAYMENT_AUDIT_SOURCES = [
+  'SYSTEM',
+  'ADMIN',
+  'ADMIN_REFUND',
+  'WEBHOOK',
+  'USER',
+  'REDIRECT',
+  'MANUAL_VERIFICATION',
+  'RECONCILIATION_JOB',
+] as const;
+
 export interface IPaymentAuditLog {
   transactionId: mongoose.Types.ObjectId;
   previousStatus?: string;
   newStatus: string;
   reason?: string;
-  source: 'SYSTEM' | 'ADMIN' | 'WEBHOOK' | 'USER';
+  source: (typeof PAYMENT_AUDIT_SOURCES)[number];
   metadata?: Record<string, any>;
   ipAddress?: string;
   userAgent?: string;
@@ -38,7 +49,7 @@ const PaymentAuditLogSchema = new Schema<IPaymentAuditLogDocument>(
     },
     source: {
       type: String,
-      enum: ['SYSTEM', 'ADMIN', 'WEBHOOK', 'USER'],
+      enum: PAYMENT_AUDIT_SOURCES,
       required: true,
     },
     metadata: {

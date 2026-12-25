@@ -63,6 +63,7 @@ import { getPackagePricesByPackage } from '../../package-price/package-price.ser
 import { createSubscription } from '../../user-subscription/user-subscription.service';
 
 const mockChainSession = (value: any) => ({
+  setOptions: jest.fn().mockReturnThis(),
   session: jest.fn().mockReturnThis(),
   lean: jest.fn().mockResolvedValue(value),
   sort: jest.fn().mockReturnThis(),
