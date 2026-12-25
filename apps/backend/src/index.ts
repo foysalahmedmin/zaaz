@@ -13,6 +13,7 @@ import {
 import { initializeSocket } from './config/socket';
 import { initializeDB, disconnectDB } from './config/db';
 import { initializeJobs } from './jobs';
+import { batchAggregator } from './modules/credits-process/credits-process-batch.service';
 import cluster from 'cluster';
 
 let server: http.Server | null = null;
@@ -70,6 +71,11 @@ const main = async (): Promise<void> => {
 const shutdown = async (reason: string): Promise<void> => {
   console.log(`🛑 Shutdown initiated: ${reason}`);
   try {
+    // Charge the usage that is still waiting in memory
+    await batchAggregator
+      .flush()
+      .catch((err) => console.error('❌ Failed to flush credits:', err));
+
     // Disconnect MongoDB
     await disconnectDB();
 

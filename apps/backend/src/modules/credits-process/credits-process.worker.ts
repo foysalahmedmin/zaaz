@@ -3,7 +3,9 @@ import mongoose from 'mongoose';
 import AppError from '../../builder/app-error';
 import { emitToUser } from '../../config/socket';
 import * as CreditsProfitServices from '../credits-profit/credits-profit.service';
+import { CreditsTransaction } from '../credits-transaction/credits-transaction.model';
 import * as CreditsTransactionServices from '../credits-transaction/credits-transaction.service';
+import { CreditsUsage } from '../credits-usage/credits-usage.model';
 import * as FeatureEndpointServices from '../feature-endpoint/feature-endpoint.service';
 import * as UserWalletServices from '../user-wallet/user-wallet.service';
 import {
@@ -34,7 +36,6 @@ const DEFAULT_OUTPUT_TOKEN_PRICE = Number(
  */
 export const executeCreditsProcessEnd = async (
   payload: TCreditsProcessEndMultimodelPayload,
-  externalSession?: mongoose.ClientSession,
   options: { skipEmit?: boolean } = {},
 ): Promise<TCreditsProcesresponseFormatter> => {
   const {
@@ -105,82 +106,78 @@ export const executeCreditsProcessEnd = async (
     );
 
     // 4. Atomic Update Execution
-    const session = externalSession || (await mongoose.startSession());
-    const isInternalSession = !externalSession;
-
-    if (isInternalSession) {
-      session.startTransaction();
-    }
-
     let updatedCredits = 0;
+    let isAlreadyCharged = false;
 
+    const session = await mongoose.startSession();
     try {
-      // A. Deduct total credits from wallet
-      const updatedWallet = await UserWalletServices.decrementWalletCredits(
-        user_id,
-        totalAggregatedCredits,
-        session,
-      );
+      await session.withTransaction(async () => {
+        // The same usage can be reported twice, for example after a timeout
+        isAlreadyCharged = !!(await CreditsTransaction.exists({
+          user: user_id,
+          usage_key,
+          type: 'decrease',
+        })
+          .setOptions({ bypassDeleted: true })
+          .session(session));
 
-      const userWalletId = updatedWallet._id?.toString();
-      if (!userWalletId) {
-        throw new AppError(
-          httpStatus.INTERNAL_SERVER_ERROR,
-          'User wallet ID not found after update',
-        );
-      }
-      const userEmail = updatedWallet.email;
-      updatedCredits = updatedWallet.credits || 0;
-
-      // B. Create an audit-ready transaction record (Single record for total)
-      const transaction =
-        await CreditsTransactionServices.createCreditsTransaction(
-          {
-            user: new mongoose.Types.ObjectId(user_id),
-            user_wallet: new mongoose.Types.ObjectId(userWalletId),
-            email: userEmail,
-            type: 'decrease',
-            credits: totalAggregatedCredits,
-            decrease_source: new mongoose.Types.ObjectId(endpointId),
-            usage_key,
-            is_active: true,
-          },
+        // A. Deduct total credits from wallet. Two reports of the same usage at
+        // once both write here, so MongoDB makes one of them start over.
+        const updatedWallet = await UserWalletServices.decrementWalletCredits(
+          user_id,
+          isAlreadyCharged ? 0 : totalAggregatedCredits,
           session,
         );
+        updatedCredits = updatedWallet.credits || 0;
+        if (isAlreadyCharged) return;
 
-      const transactionId = transaction._id;
-
-      // C. Create detailed usage logs (Bulk insert)
-      if (processedItems.length > 0) {
-        const usageLogs = processedItems.map((item) => ({
+        const owner = {
           user: new mongoose.Types.ObjectId(user_id),
-          user_wallet: new mongoose.Types.ObjectId(userWalletId),
-          email: userEmail,
-          usage_key,
-          feature_endpoint: new mongoose.Types.ObjectId(endpointId),
-          credits_transaction: transactionId,
-          ...item.mapping,
-        }));
+          user_wallet: updatedWallet._id!,
+          email: updatedWallet.email,
+        };
 
-        // Perform bulk insertion using the model directly to optimize performance
-        const [{ CreditsUsage }] = await Promise.all([
-          import('../credits-usage/credits-usage.model'),
-        ]);
-        await CreditsUsage.insertMany(usageLogs, { session });
-      }
+        // B. Create an audit-ready transaction record (Single record for total)
+        const transaction =
+          await CreditsTransactionServices.createCreditsTransaction(
+            {
+              ...owner,
+              type: 'decrease',
+              credits: totalAggregatedCredits,
+              decrease_source: new mongoose.Types.ObjectId(endpointId),
+              usage_key,
+              is_active: true,
+            },
+            session,
+          );
 
-      if (isInternalSession) {
-        await session.commitTransaction();
-      }
-    } catch (dbError) {
-      if (isInternalSession && session.inTransaction()) {
-        await session.abortTransaction();
-      }
-      throw dbError;
+        // C. Create detailed usage logs (Bulk insert)
+        await CreditsUsage.insertMany(
+          processedItems.map((item) => ({
+            ...owner,
+            usage_key,
+            feature_endpoint: new mongoose.Types.ObjectId(endpointId),
+            credits_transaction: transaction._id,
+            ...item.mapping,
+          })),
+          { session },
+        );
+      });
     } finally {
-      if (isInternalSession) {
-        session.endSession();
-      }
+      await session.endSession();
+    }
+    // A read during the transaction can have cached the old balance
+    await UserWalletServices.clearUserWalletCache(user_id);
+
+    if (isAlreadyCharged) {
+      endTimer({ status: 'success' });
+      return {
+        user_id,
+        usage_key,
+        credits: updatedCredits,
+        status: 'returnable',
+        message: 'This usage was already charged',
+      };
     }
 
     // 5. Real-time Synchronization (Non-blocking)

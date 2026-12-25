@@ -46,6 +46,7 @@ export const withCreditsProcess = <
         await creditsProcessEnd({
           user_id: userId,
           feature_endpoint_id,
+          usage_key: startResult.usage_key!,
           usages: [
             {
               input_tokens: inputToken,

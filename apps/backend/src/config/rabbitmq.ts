@@ -152,8 +152,7 @@ class RabbitMQService {
   ): Promise<void> {
     try {
       if (!this.connection) {
-        console.warn(`⚠️ Cannot publish to ${queue}: RabbitMQ not connected.`);
-        return;
+        throw new Error('RabbitMQ not connected');
       }
 
       const ch = await this.getChannel();
@@ -167,7 +166,7 @@ class RabbitMQService {
 
       const content = Buffer.from(JSON.stringify(message));
 
-      return new Promise((resolve, reject) => {
+      return await new Promise((resolve, reject) => {
         ch.sendToQueue(
           queue,
           content,
@@ -187,6 +186,7 @@ class RabbitMQService {
       });
     } catch (error) {
       console.error(`❌ Failed to publish to queue '${queue}':`, error);
+      throw error; // The caller decides what to do with the message
     }
   }
 

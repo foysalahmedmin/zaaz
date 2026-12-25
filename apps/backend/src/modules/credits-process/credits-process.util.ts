@@ -31,9 +31,9 @@ export const calculateAuditCredits = (
   const profit_credits = base_cost_credits * (profit_percentage / 100);
   const cost_credits = base_cost_credits + profit_credits;
 
-  // Use Math.ceil for rounding up to ensure we cover costs
-  const rounding_credits = Math.ceil(cost_credits) - cost_credits;
-  const final_total_credits = Math.ceil(cost_credits);
+  // Round up to cover the costs, but not because of a float error (30.000000004)
+  const final_total_credits = Math.ceil(Number(cost_credits.toFixed(6)));
+  const rounding_credits = final_total_credits - cost_credits;
 
   // Calculate price equivalents (optional, for reference)
   const cost_price = cost_credits * credit_price;
@@ -52,26 +52,22 @@ export const calculateAuditCredits = (
 };
 
 export const mapUsageAuditDetails = (usageInfo: any, audit: any) => {
-  // Mapping logic ... keeping it simple for now or copying from existing if complex
-  // Assuming the service handles the main mapping, this utility might just be helpers
-  // This function seems to be used in service, let's assume it returns a clean object
   return {
     ai_model: usageInfo.ai_model,
     input_tokens: usageInfo.input_tokens,
     output_tokens: usageInfo.output_tokens,
-    input_credits: audit.input_cost_credits, // Approximation if needed
-    output_credits: audit.output_cost_credits,
+    input_credits: usageInfo.input_cost_credits,
+    output_credits: usageInfo.output_cost_credits,
     input_token_price: usageInfo.input_token_price,
     output_token_price: usageInfo.output_token_price,
     profit_credits_percentage: usageInfo.profit_credits_percentage,
     profit_credits: audit.profit_credits,
     cost_credits: audit.cost_credits,
-    cost_price: audit.cost_price, // internal only?
+    cost_price: audit.cost_price,
     credits: audit.final_total_credits,
     price: audit.final_total_price,
     rounding_credits: audit.rounding_credits,
     rounding_price: audit.rounding_price,
-    // ... other fields
     credit_price: usageInfo.credit_price,
   };
 };

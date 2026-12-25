@@ -17,7 +17,7 @@ const skipServerRequests = (req: Request) => {
   return !!serverApiKey && serverApiKey === config.server_api_key;
 };
 
-const createLimiter = (options: TLimiterOptions) => {
+export const createLimiter = (options: TLimiterOptions) => {
   const memoryLimiter = new RateLimiterMemory(options);
   if (!config.redis_enabled) return memoryLimiter;
 

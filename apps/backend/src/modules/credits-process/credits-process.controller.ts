@@ -4,12 +4,7 @@ import responseFormatter from '../../utils/response-formatter';
 import * as CreditsProcessServices from './credits-process.service';
 
 export const creditsProcessStart = catchAsync(async (req, res) => {
-  const payload = {
-    ...req.body,
-    user_id: (req as any).user?._id?.toString(),
-    user_email: (req as any).user?.email,
-  };
-  const result = await CreditsProcessServices.creditsProcessStart(payload);
+  const result = await CreditsProcessServices.creditsProcessStart(req.body);
   responseFormatter(res, {
     status: httpStatus.OK,
     success: true,
@@ -19,11 +14,7 @@ export const creditsProcessStart = catchAsync(async (req, res) => {
 });
 
 export const creditsProcessEnd = catchAsync(async (req, res) => {
-  const payload = {
-    ...req.body,
-    user_id: (req as any).user?._id?.toString(),
-  };
-  const result = await CreditsProcessServices.creditsProcessEnd(payload);
+  const result = await CreditsProcessServices.creditsProcessEnd(req.body);
   responseFormatter(res, {
     status: httpStatus.OK,
     success: true,

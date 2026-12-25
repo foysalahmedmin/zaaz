@@ -29,7 +29,7 @@ export const creditsProcessEndValidationSchema = z.object({
       user_id: idSchema,
       feature_endpoint_id: idSchema.optional(),
       feature_endpoint_value: z.string().optional(),
-      usage_key: z.string().optional(),
+      usage_key: z.string().trim().min(1, 'Usage key is required'),
       duration: z
         .number({ invalid_type_error: 'Duration must be a number' })
         .int('Duration must be an integer')

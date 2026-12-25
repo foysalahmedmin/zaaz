@@ -17,8 +17,17 @@ jest.mock(
 jest.mock('../../package/package.model', () => ({
   Package: {
     findOne: jest.fn().mockReturnValue({
-      populate: jest.fn().mockReturnThis(),
       lean: jest.fn().mockResolvedValue(null),
+    }),
+  },
+}));
+jest.mock('../../package/package.service', () => ({
+  getPackageFeatures: jest.fn(),
+}));
+jest.mock('../../user/user.model', () => ({
+  User: {
+    findById: jest.fn().mockReturnValue({
+      lean: jest.fn().mockResolvedValue({ email: 'user@test.com' }),
     }),
   },
 }));
@@ -35,6 +44,8 @@ import * as UserWalletServices from '../../user-wallet/user-wallet.service';
 import * as FeatureEndpointServices from '../../feature-endpoint/feature-endpoint.service';
 import * as UserSubscriptionServices from '../../user-subscription/user-subscription.service';
 import * as PackageFeatureConfigServices from '../../package-feature-config/package-feature-config.service';
+import { Package } from '../../package/package.model';
+import * as PackageServices from '../../package/package.service';
 import { batchAggregator } from '../credits-process-batch.service';
 import {
   creditsProcessStart,
@@ -60,7 +71,6 @@ describe('CreditsProcess Service', () => {
   describe('creditsProcessStart', () => {
     const basePayload = {
       user_id: USER_ID,
-      user_email: 'user@test.com',
       feature_endpoint_id: FEATURE_ENDPOINT_ID,
     };
 
@@ -158,6 +168,29 @@ describe('CreditsProcess Service', () => {
       expect(result.message).toContain(
         'subscription does not include this feature',
       );
+    });
+
+    it('should limit a user without a subscription to the free package', async () => {
+      (
+        FeatureEndpointServices.getPublicFeatureEndpointByIdOrValue as jest.Mock
+      ).mockResolvedValue(mockFeatureEndpoint());
+      (UserWalletServices.getFreshWallet as jest.Mock).mockResolvedValue({
+        credits: 100,
+      });
+      (
+        UserSubscriptionServices.getActiveSubscription as jest.Mock
+      ).mockResolvedValue(null);
+      (Package.findOne as jest.Mock).mockReturnValueOnce({
+        lean: jest.fn().mockResolvedValue({ _id: 'free-package' }),
+      });
+      (PackageServices.getPackageFeatures as jest.Mock).mockResolvedValue([
+        { _id: '507f1f77bcf86cd799439099' },
+      ]);
+
+      const result = await creditsProcessStart(basePayload);
+
+      expect(result.status).toBe('not-accessible');
+      expect(result.message).toBe('This feature needs an active subscription.');
     });
 
     it('should create wallet on-the-fly if user has no wallet', async () => {

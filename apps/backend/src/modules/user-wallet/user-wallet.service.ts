@@ -728,13 +728,15 @@ export const revokePackageCredits = async (
     session,
   );
   // Credits that were already used cannot be taken back
-  const credits = Math.min(given.credits, wallet?.credits || 0);
+  const credits = Math.max(0, Math.min(given.credits, wallet?.credits || 0));
 
-  await UserWalletRepository.takeCredits(
-    { _id: given.user_wallet },
-    credits,
-    session,
-  );
+  if (credits > 0) {
+    await UserWalletRepository.takeCredits(
+      { _id: given.user_wallet },
+      credits,
+      session,
+    );
+  }
   await CreditsTransaction.create(
     [
       {

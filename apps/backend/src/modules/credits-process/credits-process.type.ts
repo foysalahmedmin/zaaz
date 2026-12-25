@@ -1,30 +1,14 @@
 export type TCreditsProcessStartPayload = {
   user_id: string;
-  user_email?: string;
   feature_endpoint_id?: string;
   feature_endpoint_value?: string;
-};
-
-export type TCreditsProcessEndPayload = {
-  user_id: string;
-  user_email?: string;
-  feature_endpoint_id?: string;
-  feature_endpoint_value?: string;
-  input_token?: number;
-  input_tokens?: number;
-  output_token?: number;
-  output_tokens?: number;
-  ai_model?: string;
-  usage_key?: string;
-  duration?: number;
 };
 
 export type TCreditsProcessEndMultimodelPayload = {
   user_id: string;
-  user_email?: string;
   feature_endpoint_id?: string;
   feature_endpoint_value?: string;
-  usage_key?: string;
+  usage_key: string;
   duration?: number;
   usages?: {
     input_tokens?: number;

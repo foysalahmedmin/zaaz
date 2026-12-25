@@ -2,6 +2,9 @@ import crypto from 'crypto';
 import httpStatus from 'http-status';
 import mongoose from 'mongoose';
 import AppError from '../../builder/app-error';
+import * as PackageServices from '../package/package.service';
+import { Package } from '../package/package.model';
+import { User } from '../user/user.model';
 import * as FeatureEndpointServices from '../feature-endpoint/feature-endpoint.service';
 import * as PackageFeatureConfigServices from '../package-feature-config/package-feature-config.service';
 import * as UserWalletServices from '../user-wallet/user-wallet.service';
@@ -17,10 +20,6 @@ import {
   TCreditsProcessStartPayload,
   TCreditsProcessStartResponse,
 } from './credits-process.type';
-
-// Constants & Configuration
-// Constants & Configuration
-// Removed unused constants - moved to worker
 
 /**
  * Clear cached billing and AI model configurations
@@ -50,8 +49,7 @@ export const clearCreditsProcessCache = async (
 export const creditsProcessStart = async (
   payload: TCreditsProcessStartPayload,
 ): Promise<TCreditsProcessStartResponse> => {
-  const { user_id, user_email, feature_endpoint_id, feature_endpoint_value } =
-    payload;
+  const { user_id, feature_endpoint_id, feature_endpoint_value } = payload;
 
   const usage_key = crypto.randomUUID();
 
@@ -88,15 +86,24 @@ export const creditsProcessStart = async (
     }
 
     let userCredits = 0;
-    let packageFeatures: any[] = [];
 
     // 2. Handle wallet initialization or retrieval
     if (!freshWallet) {
+      const user = await User.findById(user_id).lean();
+      if (!user) {
+        return {
+          user_id,
+          credits: 0,
+          status: 'not-accessible',
+          message: 'User not found',
+        };
+      }
+
       // If user has no wallet, create it on-the-fly to allow initial credits/usage if configured
       try {
         const newWallet = await UserWalletServices.createUserWallet({
           user: new mongoose.Types.ObjectId(user_id),
-          email: user_email,
+          email: user.email,
           credits: 0,
         });
         userCredits = newWallet.credits || 0;
@@ -111,58 +118,52 @@ export const creditsProcessStart = async (
       }
     } else {
       userCredits = freshWallet.credits || 0;
+    }
 
-      // 3. Load package features from active subscription (to check permissions)
-      if (activeSubscription?.package_snapshot) {
-        // The package_snapshot (PackageHistory) already embeds its features array
-        packageFeatures =
-          (activeSubscription.package_snapshot as any).features || [];
-      } else {
-        // FALLBACK: If no active subscription, try loading features from the "Initial" package
-        const { Package } = await import('../package/package.model');
-        const initialPackage = (await Package.findOne({
-          is_initial: true,
-          is_active: true,
-          is_deleted: { $ne: true },
-        })
-          .populate('features')
-          .lean()) as any;
-        if (initialPackage) {
-          packageFeatures = initialPackage.features || [];
-        }
+    // 3. Which package decides what the user can use. Without a subscription
+    // that is the free one, or an expired user would have access to everything.
+    let packageId = activeSubscription?.package?.toString();
+    // The package_snapshot (PackageHistory) already embeds its features array
+    let packageFeatures: any[] =
+      (activeSubscription?.package_snapshot as any)?.features || [];
+    if (!activeSubscription) {
+      const initialPackage = await Package.findOne({
+        is_initial: true,
+        is_active: true,
+      }).lean();
+      if (initialPackage) {
+        packageId = initialPackage._id.toString();
+        packageFeatures = await PackageServices.getPackageFeatures(packageId);
       }
     }
 
     // 4. Validate package-restricted features
-    // If a user has a subscription, we check if the requested feature is explicitly included
     let effectiveConfig: any = null;
-    if (activeSubscription && packageFeatures.length > 0) {
+    if (packageId && packageFeatures.length > 0) {
       const featureEndpointFeatureId =
         (featureEndpoint.feature as any)?._id?.toString() ||
         featureEndpoint.feature?.toString();
 
       if (featureEndpointFeatureId) {
-        const hasFeatureInPackage = packageFeatures.some((feature: any) => {
-          // In packageHistory, features are embedded objects with _id referring to the Feature
-          const featureId =
-            typeof feature === 'string'
-              ? feature
-              : (feature?.feature || feature?._id || feature)?.toString();
-          return featureId === featureEndpointFeatureId;
-        });
+        const hasFeatureInPackage = packageFeatures.some(
+          (feature: any) =>
+            feature._id?.toString() === featureEndpointFeatureId,
+        );
 
         if (!hasFeatureInPackage) {
           return {
             user_id,
             credits: userCredits,
             status: 'not-accessible',
-            message: 'Your current subscription does not include this feature.',
+            message: activeSubscription
+              ? 'Your current subscription does not include this feature.'
+              : 'This feature needs an active subscription.',
           };
         }
 
         // 4.1 Fetch package-specific configuration if accessible
         effectiveConfig = await PackageFeatureConfigServices.getEffectiveConfig(
-          activeSubscription.package?.toString() || '', // Configs are normally mapped to the root package
+          packageId, // Configs are normally mapped to the root package
           featureEndpointFeatureId,
           featureEndpoint._id!.toString(),
         );
