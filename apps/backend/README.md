@@ -94,7 +94,7 @@ This high-performance, enterprise-grade multi-purpose backend architecture orche
 
 | Category                    | Technology                                        |
 | :-------------------------- | :------------------------------------------------ |
-| Runtime Environment         | Node.js (v18+)                                    |
+| Runtime Environment         | Node.js (v24)                                     |
 | Core Framework              | Express.js (v5.x - Next Generation)               |
 | Programming Language        | TypeScript (v5.x)                                 |
 | Persistent Storage          | MongoDB with Mongoose (v8.x)                      |
@@ -710,10 +710,10 @@ The service layer exposes the following API clusters via the `/api` namespace:
 - Identity Management: `/api/auth` (Sign-in, Sign-up, Google SSO, Password Recovery)
 - Value Exchange: `/api/credits-transactions`, `/api/credits-process`, `/api/token-process`, `/api/credits-usages`
 - Financial Operations: `/api/payments` (initiate, verify, webhook, redirect, reconcile, refund), `/api/payment-transactions` (CRUD), `/api/payment-methods`, `/api/package-transactions`
-- Catalog and Inventory: `/api/packages`, `/api/intervals`, `/api/package-prices`, `/api/package-features`, `/api/package-feature-configs`, `/api/coupons`
+- Catalog and Inventory: `/api/packages`, `/api/intervals`, `/api/package-prices`, `/api/package-feature-configs`, `/api/coupons`
 - Service Entitlements: `/api/features`, `/api/feature-endpoints`, `/api/feature-popups`, `/api/feature-feedbacks`
 - Intelligence Governance: `/api/ai-models`, `/api/ai-model-histories`, `/api/billing-settings`, `/api/billing-setting-histories`, `/api/credits-profits`, `/api/credits-profit-histories`
-- Infrastructure Services: `/api/dashboard`, `/api/notifications`, `/api/notification-recipients`, `/api/files`, `/api/contact`
+- Infrastructure Services: `/api/dashboard`, `/api/notifications`, `/api/notification-recipients`, `/api/files`, `/api/contacts`
 - History and Audit: `/api/package-histories`, `/api/feature-usage-logs`
 
 ---
@@ -808,9 +808,16 @@ This asynchronous workflow decouples high-frequency AI feature requests from dat
    ```
 
 2. Environment Provisioning:
-   Populate the `.env` file from the supplied configuration template.
+   Copy `.env.example` to `.env` and fill it in. MongoDB must run as a replica set, because payments and credits use transactions.
 
-3. Locally Managed Execution:
+3. First Data:
+   Set `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD`, then create the super-admin, the default credit price, profit and AI model. Safe to run again. Add `--demo` for a sample catalogue.
+
+   ```bash
+   pnpm seed
+   ```
+
+4. Locally Managed Execution:
    ```bash
    pnpm start:dev
    ```
@@ -831,10 +838,24 @@ This asynchronous workflow decouples high-frequency AI feature requests from dat
    ```
 
 3. Containerized Orchestration:
-   Deploy via the integrated Docker pipeline:
+   Deploy via the integrated Docker pipeline, with the settings in `.env.production`:
    ```bash
-   docker-compose up -d --build
+   pnpm prod:up
    ```
+
+### Upgrading an Existing Database
+
+Names and keys of deleted records can be used again. New databases get the right indexes by themselves. In an older one, drop the previous indexes once:
+
+```js
+db.aimodels.dropIndex('name_1');
+db.aimodels.dropIndex('value_1');
+db.creditsprofits.dropIndex('name_1');
+db.packages.dropIndex('value_1');
+db.packagefeatureconfigs.dropIndex('package_1_feature_1_feature_endpoint_1');
+```
+
+The app also works with the old indexes, but then the name of a deleted record stays taken.
 
 ---
 

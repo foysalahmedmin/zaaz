@@ -10,8 +10,13 @@ pnpm monorepo for the ZaaZ platform.
 
 ## Getting started
 
+Needs Node.js 24, pnpm 10 and MongoDB as a replica set. Redis, RabbitMQ and Kafka are optional.
+
 ```bash
 pnpm install
+cp apps/backend/.env.example apps/backend/.env     # then fill it in
+cp apps/frontend/.env.example apps/frontend/.env
+pnpm --filter @zaaz/backend seed                   # first super-admin and defaults
 
 pnpm dev:frontend   # http://localhost:8080
 pnpm dev:backend    # http://localhost:5000
@@ -23,3 +28,4 @@ pnpm dev:backend    # http://localhost:5000
 - `pnpm build` — build all apps
 - `pnpm build:frontend` / `pnpm build:backend` — build a single app
 - `pnpm lint` — lint all apps
+- `pnpm test` — backend tests
