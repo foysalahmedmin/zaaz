@@ -1,5 +1,4 @@
 import express from 'express';
-import { authRateLimiter } from './middlewares/rate-limit.middleware';
 import AuthRoutes from './modules/auth/auth.route';
 import ContactRoutes from './modules/contact/contact.route';
 import CouponRoutes from './modules/coupon/coupon.route';
@@ -44,7 +43,7 @@ const moduleRoutes = [
   },
   {
     path: '/auth',
-    route: [authRateLimiter, AuthRoutes],
+    route: AuthRoutes,
   },
   {
     path: '/dashboard',
@@ -128,7 +127,7 @@ const moduleRoutes = [
     route: CreditsTransactionRoutes,
   },
   {
-    path: '/contact',
+    path: '/contacts',
     route: ContactRoutes,
   },
   {

@@ -1,4 +1,5 @@
 import express from 'express';
+import auth from '../../middlewares/auth.middleware';
 import validateRequest from '../../middlewares/validation.middleware';
 import * as AiModelController from './ai-model.controller';
 import {
@@ -8,6 +9,8 @@ import {
 } from './ai-model.validator';
 
 const router = express.Router();
+
+router.use(auth('admin'));
 
 router.post(
   '/',

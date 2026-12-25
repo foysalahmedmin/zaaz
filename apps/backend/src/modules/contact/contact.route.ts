@@ -8,6 +8,7 @@ import * as ContactValidations from './contact.validator';
 const router = express.Router();
 
 const contactRateLimiter = createCustomRateLimiter({
+  name: 'contact',
   windowMs: 60 * 60 * 1000, // 1 hour
   max: 5,
   message: 'Too many contact requests, please try again after an hour',

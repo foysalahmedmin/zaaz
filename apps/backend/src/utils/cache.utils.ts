@@ -1,6 +1,9 @@
 import config from '../config/env';
 import { cacheClient } from '../config/redis';
 
+/** Key of the account state that the auth middleware caches. */
+export const authUserCacheKey = (id: unknown) => `auth:user:${id}`;
+
 /**
  * Higher-order function to wrap a function with caching logic.
  * @param key The Redis key to use for caching.
@@ -18,22 +21,20 @@ export const withCache = async <T>(
 
   try {
     const cachedData = await cacheClient.get(key);
-    if (cachedData) {
-      console.log(`✅ [Redis Cache] HIT - Key: ${key}`);
-      return JSON.parse(cachedData);
-    }
-
-    console.log(`❌ [Redis Cache] MISS - Key: ${key}. Fetching from DB...`);
-    const result = await fn();
-    if (result !== undefined && result !== null) {
-      await cacheClient.set(key, JSON.stringify(result), { EX: ttl });
-      console.log(`💾 [Redis Cache] SAVED - Key: ${key} (TTL: ${ttl}s)`);
-    }
-    return result;
+    if (cachedData) return JSON.parse(cachedData);
   } catch (error) {
-    console.warn(`Cache error for key ${key}:`, error);
-    return await fn();
+    console.warn(`Cache read failed for ${key}:`, error);
   }
+
+  const result = await fn();
+  if (result !== undefined && result !== null) {
+    try {
+      await cacheClient.set(key, JSON.stringify(result), { EX: ttl });
+    } catch (error) {
+      console.warn(`Cache write failed for ${key}:`, error);
+    }
+  }
+  return result;
 };
 
 /**

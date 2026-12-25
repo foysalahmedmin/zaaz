@@ -6,8 +6,6 @@ const notfound: RequestHandler = (_req, res, _next) => {
     status: 404,
     message: 'API not found !!',
     sources: [],
-    error: '',
-    stack: '',
   });
   return;
 };

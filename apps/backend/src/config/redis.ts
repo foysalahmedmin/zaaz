@@ -4,6 +4,8 @@ import config from './env';
 const host = config.redis_host || 'localhost';
 const port = Number(config.redis_port || '6379');
 
+let hasConnected = false;
+
 // Redis client options with timeout and retry settings
 const redisOptions: RedisClientOptions = {
   socket: {
@@ -11,12 +13,10 @@ const redisOptions: RedisClientOptions = {
     port: port,
     connectTimeout: 5000, // 5 seconds timeout
     reconnectStrategy: (retries: number) => {
-      console.log(`🔄 Redis reconnection attempt: ${retries}`);
-      if (retries > 0) {
-        console.error('❌ Max Redis reconnection attempts reached');
-        return false; // Stop retrying
-      }
-      return Math.min(retries * 100, 3000); // Exponential backoff, max 3s
+      // Give up quickly at startup, but keep trying after a running
+      // connection drops
+      if (!hasConnected && retries >= 3) return false;
+      return Math.min(retries * 100, 3000);
     },
   },
 };
@@ -26,7 +26,10 @@ if (config.redis_password) {
 }
 
 // Create clients with improved error handling
-const cacheClient = createClient(redisOptions);
+const cacheClient = createClient({
+  ...redisOptions,
+  disableOfflineQueue: true, // fail fast to the database while Redis is down
+});
 const pubClient = createClient(redisOptions);
 const subClient = pubClient.duplicate();
 
@@ -82,6 +85,7 @@ export const connectRedis = async () => {
     if (!subClient.isOpen) {
       await subClient.connect();
     }
+    hasConnected = true;
     return true;
   } catch (error) {
     console.warn('⚠️ Redis connection failed:', error);

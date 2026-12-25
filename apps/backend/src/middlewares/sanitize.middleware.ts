@@ -28,14 +28,13 @@ const sanitizeMiddleware = (
   }
 
   if (req.query && typeof req.query === 'object') {
-    const sanitized = sanitize(req.query);
-    // query is a getter in Express 5 and cannot be reassigned directly
-    try {
-      (req as any).query = sanitized;
-    } catch (e) {
-      Object.keys(req.query).forEach((key) => delete req.query[key]);
-      Object.assign(req.query, sanitized);
-    }
+    // query is a getter in Express 5 that parses the URL again on every read
+    Object.defineProperty(req, 'query', {
+      value: sanitize(req.query),
+      configurable: true,
+      enumerable: true,
+      writable: true,
+    });
   }
 
   next();

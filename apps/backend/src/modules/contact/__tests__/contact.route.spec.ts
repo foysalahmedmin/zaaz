@@ -17,7 +17,7 @@ describe('Contact Route Integration Tests', () => {
     jest.clearAllMocks();
   });
 
-  describe('GET /api/contact', () => {
+  describe('GET /api/contacts', () => {
     it('should return 200 and a list of contacts', async () => {
       const mock = {
         data: [{ _id: 'contact-1', name: 'John', subject: 'Hi' }],
@@ -25,7 +25,7 @@ describe('Contact Route Integration Tests', () => {
       };
       (ContactService.getContacts as jest.Mock).mockResolvedValue(mock);
 
-      const res = await request(app).get('/api/contact');
+      const res = await request(app).get('/api/contacts');
 
       expect(res.status).toBe(httpStatus.OK);
       expect(res.body.success).toBe(true);

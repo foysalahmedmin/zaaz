@@ -47,7 +47,12 @@ const error: ErrorRequestHandler = (error, _req, res, _next) => {
         message: error?.message,
       },
     ];
-  } else if (error instanceof Error) {
+  } else if (error?.expose && error?.status) {
+    // http-errors, such as malformed JSON or a payload that is too large
+    status = error.status;
+    message = error.message;
+    sources = [{ path: '', message }];
+  } else if (error instanceof Error && config.node_env !== 'production') {
     message = error.message;
     sources = [
       {
@@ -57,12 +62,13 @@ const error: ErrorRequestHandler = (error, _req, res, _next) => {
     ];
   }
 
+  if (status >= 500) console.error(error);
+
   res.status(status).json({
     success: false,
     status,
     message,
     sources,
-    error,
     stack: config.node_env === 'development' ? error?.stack : null,
   });
   return;

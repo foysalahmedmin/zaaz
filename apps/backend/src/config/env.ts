@@ -5,6 +5,23 @@ export type ExpiresIn = `${number}${'s' | 'm' | 'h' | 'd'}` | number;
 
 dotenv.config({ path: path.join(process.cwd(), '.env') });
 
+// The fallbacks below are for local development only
+if (process.env.NODE_ENV === 'production') {
+  const missing = [
+    'DATABASE_URL',
+    'SESSION_SECRET',
+    'SERVER_API_KEY',
+    'JWT_ACCESS_SECRET',
+    'JWT_REFRESH_SECRET',
+    'JWT_RESET_PASSWORD_SECRET',
+    'JWT_EMAIL_VERIFICATION_SECRET',
+  ].filter((key) => !process.env[key]);
+
+  if (missing.length) {
+    throw new Error(`Missing environment variables: ${missing.join(', ')}`);
+  }
+}
+
 const config = {
   // 🌐 Server Configuration
   node_env: process.env.NODE_ENV as string,
@@ -17,7 +34,7 @@ const config = {
   database_url: process.env.DATABASE_URL as string,
 
   // 🔐 Security Configuration
-  bcrypt_salt_rounds: process.env.BCRYPT_SALT_ROUNDS as string,
+  bcrypt_salt_rounds: (process.env.BCRYPT_SALT_ROUNDS as string) || '10',
   session_secret:
     (process.env.SESSION_SECRET as string) || 'default_session_secret',
   server_api_key: process.env.SERVER_API_KEY as string,

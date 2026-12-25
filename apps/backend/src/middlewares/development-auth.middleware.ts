@@ -12,7 +12,14 @@ const developmentAuth = () => {
     async (req: Request, _res: Response, next: NextFunction) => {
       // Get development API key from header
       const devApiKey = req.headers['x-development-api-key'] as string;
-      const expectedApiKey = process.env.DEVELOPMENT_API_KEY || 'dev_key_00000';
+      const expectedApiKey = process.env.DEVELOPMENT_API_KEY;
+
+      if (!expectedApiKey) {
+        throw new AppError(
+          httpStatus.FORBIDDEN,
+          'Development API key is not configured',
+        );
+      }
 
       if (!devApiKey) {
         throw new AppError(

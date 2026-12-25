@@ -5,37 +5,36 @@ import jwt, { JwtPayload, TokenExpiredError } from 'jsonwebtoken';
 import mongoose from 'mongoose';
 import AppError from '../builder/app-error';
 import config from '../config/env';
-import { cacheClient } from '../config/redis';
 import { TJwtPayload, TRole } from '../types/jsonwebtoken.type';
+import { authUserCacheKey, withCache } from '../utils/cache.utils';
 import catchAsync from '../utils/catch-async';
 
 const DEFAULT_ROLE = 'user';
 
-const getUser = async (_id: string) => {
-  const redisKey = `auth:user:${_id}`;
-  const User = mongoose.connection.collection('users');
+const getUser = (_id: string) =>
+  withCache(authUserCacheKey(_id), 30 * 60, () =>
+    mongoose.connection.collection('users').findOne(
+      { _id: new mongoose.Types.ObjectId(_id) },
+      {
+        projection: {
+          role: 1,
+          status: 1,
+          is_verified: 1,
+          is_deleted: 1,
+          token_version: 1,
+          password_changed_at: 1,
+        },
+      },
+    ),
+  );
 
-  if (!config.redis_enabled)
-    return await User.findOne({ _id: new mongoose.Types.ObjectId(_id) });
-
-  try {
-    const cachedUser = await cacheClient.get(redisKey);
-    if (cachedUser) return JSON.parse(cachedUser.toString());
-
-    const user = await User.findOne({ _id: new mongoose.Types.ObjectId(_id) });
-    if (user) {
-      try {
-        await cacheClient.set(redisKey, JSON.stringify(user), { EX: 30 * 60 });
-      } catch (err) {
-        console.warn('Redis set failed:', err);
-      }
-    }
-    return user;
-  } catch (err) {
-    console.warn('Redis get failed, falling back to DB:', err);
-    return await User.findOne({ _id: new mongoose.Types.ObjectId(_id) });
-  }
-};
+/**
+ * Every role is at least a user, and a super-admin is at least an admin.
+ */
+const isAllowed = (role: TRole, roles: (TRole | 'guest')[]) =>
+  roles.includes(role) ||
+  roles.includes('user') ||
+  (role === 'super-admin' && roles.includes('admin'));
 
 const auth = (...roles: (TRole | 'guest')[]) => {
   return catchAsync(
@@ -64,9 +63,9 @@ const auth = (...roles: (TRole | 'guest')[]) => {
         throw new AppError(httpStatus.UNAUTHORIZED, 'Invalid token');
       }
 
-      const { _id, role = DEFAULT_ROLE, iat } = decoded;
+      const { _id, iat } = decoded;
 
-      if (!_id || !(role || DEFAULT_ROLE) || typeof iat !== 'number') {
+      if (!_id || typeof iat !== 'number') {
         throw new AppError(httpStatus.UNAUTHORIZED, 'Invalid token.');
       }
 
@@ -78,11 +77,11 @@ const auth = (...roles: (TRole | 'guest')[]) => {
       const userRole = user.role || DEFAULT_ROLE;
 
       if (user.is_deleted) {
-        throw new AppError(httpStatus.FORBIDDEN, 'User is deleted');
+        throw new AppError(httpStatus.UNAUTHORIZED, 'User is deleted');
       }
 
       if (user.status === 'blocked') {
-        throw new AppError(httpStatus.FORBIDDEN, 'User is blocked');
+        throw new AppError(httpStatus.UNAUTHORIZED, 'User is blocked');
       }
 
       // Token Versioning check
@@ -92,7 +91,7 @@ const auth = (...roles: (TRole | 'guest')[]) => {
       ) {
         if (user.token_version !== decoded.token_version) {
           throw new AppError(
-            httpStatus.FORBIDDEN,
+            httpStatus.UNAUTHORIZED,
             'Session expired due to security changes. Please login again.',
           );
         }
@@ -100,22 +99,30 @@ const auth = (...roles: (TRole | 'guest')[]) => {
 
       // Legacy Password Change check
       if (user.password_changed_at) {
-        const passwordChangedAt = new Date(user.password_changed_at).getTime();
-        const tokenIssuedAt = iat * 1000;
+        // iat has no milliseconds; comparing them would reject a token that was
+        // issued in the same second as the password, such as after signup
+        const passwordChangedAt = Math.floor(
+          new Date(user.password_changed_at).getTime() / 1000,
+        );
 
-        if (passwordChangedAt > tokenIssuedAt) {
+        if (passwordChangedAt > iat) {
           throw new AppError(
-            httpStatus.FORBIDDEN,
+            httpStatus.UNAUTHORIZED,
             'Password recently changed. Please login again.',
           );
         }
       }
 
-      if (!roles.includes(role || DEFAULT_ROLE) || !roles.includes(userRole)) {
+      if (!isAllowed(userRole, roles)) {
         throw new AppError(httpStatus.FORBIDDEN, 'Access denied');
       }
 
-      req.user = decoded as JwtPayload & TJwtPayload;
+      // The token can be older than the account, so the account wins
+      req.user = {
+        ...decoded,
+        role: userRole,
+        is_verified: !!user.is_verified,
+      } as JwtPayload & TJwtPayload;
       next();
     },
   );

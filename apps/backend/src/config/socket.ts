@@ -130,9 +130,6 @@ const handleConnection = (socket: Socket): void => {
     );
   }
 
-  // Handle custom events
-  setupSocketEvents(socket);
-
   // Handle disconnection
   socket.on('disconnect', (reason) => {
     console.log(`🔌 Socket disconnected: ${socket.id} (${reason})`);
@@ -141,38 +138,6 @@ const handleConnection = (socket: Socket): void => {
   // Handle connection errors
   socket.on('error', (error) => {
     console.error(`❌ Socket error: ${socket.id}`, error);
-  });
-};
-
-// Setup custom socket event handlers
-const setupSocketEvents = (socket: Socket): void => {
-  // Example: Join custom room
-  socket.on('join-room', (roomId: string) => {
-    if (typeof roomId === 'string' && roomId.length > 0) {
-      socket.join(roomId);
-      socket.emit('room-joined', roomId);
-      console.log(`📡 Socket ${socket.id} joined room: ${roomId}`);
-    }
-  });
-
-  // Example: Leave custom room
-  socket.on('leave-room', (roomId: string) => {
-    if (typeof roomId === 'string') {
-      socket.leave(roomId);
-      socket.emit('room-left', roomId);
-      console.log(`📡 Socket ${socket.id} left room: ${roomId}`);
-    }
-  });
-
-  // Example: Send message to room
-  socket.on('room-message', (data: { roomId: string; message: string }) => {
-    if (data.roomId && data.message) {
-      socket.to(data.roomId).emit('room-message', {
-        from: socket.id,
-        message: data.message,
-        timestamp: new Date().toISOString(),
-      });
-    }
   });
 };
 

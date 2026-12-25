@@ -16,27 +16,13 @@ import router from './routes';
 dotenv.config();
 const app: Application = express();
 
-// Use helmet for security headers
-app.use(helmet());
-
-// Apply global rate limiting
-app.use(globalRateLimiter);
-
+// Behind nginx: read the client IP from X-Forwarded-For
 app.set('trust proxy', 1);
 
-// Global JSON body parser - but skip webhook routes
-app.use((req, res, next) => {
-  if (req.path.includes('/webhook/')) {
-    return next();
-  }
-  express.json({ limit: '1mb' })(req, res, next);
-});
+// Security headers. Uploads are shown by the frontend, which is another origin.
+app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
 
-// Sanitize data after body parsing
-app.use(sanitizeMiddleware);
-
-app.use(cookieParser());
-
+// Before the rate limiter, so that a 429 still carries the CORS headers
 app.use(
   cors({
     origin: [
@@ -50,6 +36,21 @@ app.use(
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
   }),
 );
+
+app.use(globalRateLimiter);
+
+// Global JSON body parser - but skip webhook routes
+app.use((req, res, next) => {
+  if (req.path.includes('/webhook/')) {
+    return next();
+  }
+  express.json({ limit: '1mb' })(req, res, next);
+});
+
+// Sanitize data after body parsing
+app.use(sanitizeMiddleware);
+
+app.use(cookieParser());
 
 app.use(
   session({
@@ -93,15 +94,7 @@ app.get('/metrics', async (_req, res) => {
 // Static file serving for uploads
 app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
 
-// Static file serving for frontend (SPA)
-app.use(express.static(path.join(__dirname, '../public/dist')));
-
-app.get(/.*/, (_req, res) => {
-  res.sendFile(path.join(__dirname, '../public/dist/index.html'));
-});
-
-// Error handling middleware
-app.use(error);
 app.use(notfound);
+app.use(error);
 
 export default app;
