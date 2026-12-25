@@ -24,8 +24,8 @@ type PackagePriceFormModalProps = {
 const toForm = (price?: TPackagePrice | null) => ({
   package: getRefId(price?.package) ?? "",
   interval: getRefId(price?.interval) ?? "",
-  price: price?.price ?? 0,
-  credits: price?.credits ?? 0,
+  price: price?.price ?? NaN,
+  credits: price?.credits ?? NaN,
   is_active: price?.is_active ?? true,
   is_initial: price?.is_initial ?? false,
 });

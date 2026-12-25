@@ -116,6 +116,7 @@ const PackageFormModal: React.FC<PackageFormModalProps> = ({
     handleSubmit,
     reset,
     setValue,
+    setError,
     watch,
     formState: { errors },
   } = useForm<FormInput>({ defaultValues: getDefaultValues(pkg) });
@@ -140,6 +141,13 @@ const PackageFormModal: React.FC<PackageFormModalProps> = ({
   });
 
   const prices = watch("prices");
+  const hasPrice = Object.values(prices).some(({ is_selected }) => is_selected);
+  const requirePrice = () => {
+    if (!hasPrice) {
+      setError("root.prices", { message: "Choose at least one interval" });
+    }
+    return hasPrice;
+  };
   const requiredNumber = {
     valueAsNumber: true,
     validate: (value: number) => value >= 0 || "Enter 0 or more",
@@ -154,7 +162,12 @@ const PackageFormModal: React.FC<PackageFormModalProps> = ({
             <Modal.Close />
           </Modal.Header>
 
-          <form onSubmit={handleSubmit((data) => mutation.mutate(data))}>
+          <form
+            onSubmit={handleSubmit(
+              (data) => requirePrice() && mutation.mutate(data),
+              requirePrice,
+            )}
+          >
             <Modal.Body className="grid gap-5 sm:grid-cols-2">
               <div>
                 <FormControl.Label htmlFor="package-name">
@@ -361,6 +374,11 @@ const PackageFormModal: React.FC<PackageFormModalProps> = ({
                     first.
                   </FormControl.Helper>
                 )}
+                {!hasPrice && errors.root?.prices && (
+                  <FormControl.Error>
+                    {errors.root.prices.message}
+                  </FormControl.Error>
+                )}
                 <FormControl.Helper>
                   Taka prices follow the exchange rate. The main price is the
                   one that new accounts get when the package is free.
@@ -435,13 +453,7 @@ const PackageFormModal: React.FC<PackageFormModalProps> = ({
               >
                 Cancel
               </Button>
-              <Button
-                type="submit"
-                isLoading={mutation.isPending}
-                disabled={
-                  !Object.values(prices).some(({ is_selected }) => is_selected)
-                }
-              >
+              <Button type="submit" isLoading={mutation.isPending}>
                 {pkg ? "Save changes" : "Add package"}
               </Button>
             </Modal.Footer>

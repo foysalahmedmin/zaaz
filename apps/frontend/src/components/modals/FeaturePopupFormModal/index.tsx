@@ -143,6 +143,7 @@ const MediaField = ({
       <FormControl
         id={id}
         type="file"
+        className="h-auto py-2"
         accept={`${IMAGES},${VIDEOS}`}
         aria-describedby={`${id}-note`}
         onChange={(e: React.ChangeEvent<HTMLInputElement>) => {

@@ -18,8 +18,9 @@ const toForm = (model?: TAiModel | null) => ({
   name: model?.name ?? "",
   value: model?.value ?? "",
   provider: model?.provider ?? "",
-  input_price: toMillionPrice(model?.input_token_price),
-  output_price: toMillionPrice(model?.output_token_price),
+  // An empty field for a new model: 0 would make it free without a warning
+  input_price: model ? toMillionPrice(model.input_token_price) : NaN,
+  output_price: model ? toMillionPrice(model.output_token_price) : NaN,
   is_active: model?.is_active ?? true,
   is_initial: model?.is_initial ?? false,
 });

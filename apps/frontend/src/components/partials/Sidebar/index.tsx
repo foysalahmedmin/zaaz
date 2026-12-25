@@ -2,6 +2,7 @@
 
 import Logo from "@/components/partials/Logo";
 import useMenu from "@/hooks/states/useMenu";
+import useSetting from "@/hooks/states/useSetting";
 import { cn } from "@/lib/utils";
 import { X } from "lucide-react";
 import Link from "next/link";
@@ -15,6 +16,7 @@ interface SidebarProps {
 
 const Sidebar: React.FC<SidebarProps> = memo(({ className, onClose }) => {
   const { menus, activeIndexes } = useMenu();
+  const { setting } = useSetting();
   const navRef = useRef<HTMLElement>(null);
 
   // The menu is longer than most screens
@@ -39,7 +41,14 @@ const Sidebar: React.FC<SidebarProps> = memo(({ className, onClose }) => {
           )}
         >
           <Link href="/" aria-label="ZaaZ home">
-            <Logo className="gap-4" textClassName="whitespace-nowrap" />
+            <Logo
+              className="gap-4"
+              textClassName={cn(
+                "whitespace-nowrap",
+                setting.sidebar === "compact" &&
+                  "lg:hidden lg:group-hover/sidebar:block",
+              )}
+            />
           </Link>
         </div>
 

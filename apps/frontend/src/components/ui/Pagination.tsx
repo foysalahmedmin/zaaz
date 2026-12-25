@@ -100,7 +100,7 @@ const Pagination: React.FC<PaginationProps> = ({
   return (
     <div
       className={cn(
-        "flex flex-col items-center justify-between gap-4 px-4 py-3 sm:flex-row sm:gap-0",
+        "flex flex-col items-center justify-between gap-4 sm:flex-row",
         className,
       )}
     >

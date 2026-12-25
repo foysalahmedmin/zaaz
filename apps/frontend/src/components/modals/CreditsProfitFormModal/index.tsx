@@ -19,7 +19,7 @@ type CreditsProfitFormModalProps = {
 
 const toForm = (profit?: TCreditsProfit | null) => ({
   name: profit?.name ?? "",
-  percentage: profit?.percentage ?? 0,
+  percentage: profit?.percentage ?? NaN,
   is_active: profit?.is_active ?? true,
 });
 

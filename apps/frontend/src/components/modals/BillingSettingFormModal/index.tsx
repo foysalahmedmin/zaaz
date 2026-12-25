@@ -17,7 +17,7 @@ type BillingSettingFormModalProps = {
 };
 
 const toForm = (setting?: TBillingSetting | null) => ({
-  credit_price: setting?.credit_price ?? 0,
+  credit_price: setting?.credit_price ?? NaN,
   is_active: setting?.is_active ?? true,
   is_initial: setting?.is_initial ?? false,
 });
@@ -30,6 +30,7 @@ const FIELDS: TFormField<TForm>[] = [
     label: "Price of one credit (USD)",
     type: "number",
     step: "any",
+    rules: { validate: (value) => Number(value) > 0 || "Enter more than 0" },
   },
   { name: "is_active", label: "Active", type: "checkbox" },
   {
