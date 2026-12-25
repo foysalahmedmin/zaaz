@@ -47,5 +47,13 @@ export default [
       '@typescript-eslint/no-explicit-any': 'off',
     },
   },
+  {
+    // The caught Axios error holds the gateway's credentials: as a cause it
+    // would end up in the logs
+    files: ['src/providers/payment-gateways/**/*.ts'],
+    rules: {
+      'preserve-caught-error': 'off',
+    },
+  },
   configPrettier,
 ];

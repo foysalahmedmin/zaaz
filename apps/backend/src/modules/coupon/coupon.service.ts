@@ -133,7 +133,7 @@ const validateCoupon = async (
   }
 
   // Calculate discount
-  let discountAmount = 0;
+  let discountAmount: number;
   if (coupon.discount_type === 'percentage') {
     discountAmount = (originalPrice * coupon.discount_value) / 100;
     const maxDiscount = getPriceInCurrency(

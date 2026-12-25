@@ -81,12 +81,14 @@ const DailyChart = <T extends { date: string }>({
             />
           }
         />
-        {series.length > 1 && <ChartLegend content={<ChartLegendContent />} />}
+        {series.length > 1 && (
+          <ChartLegend itemSorter={null} content={<ChartLegendContent />} />
+        )}
         {series.map(({ key }) => (
           <Area
             key={key}
             type="monotone"
-            dataKey={key}
+            dataKey={key as string}
             stroke={`var(--color-${key})`}
             strokeWidth={2}
             fill={`var(--color-${key})`}

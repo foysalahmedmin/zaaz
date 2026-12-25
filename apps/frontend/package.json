@@ -6,8 +6,8 @@
     "dev": "next dev -p 8080",
     "build": "next build",
     "start": "next start -p 8080",
-    "lint": "next lint",
-    "lint:fix": "next lint --fix"
+    "lint": "eslint src",
+    "lint:fix": "eslint src --fix"
   },
   "dependencies": {
     "@blocknote/core": "^0.42.3",
@@ -33,7 +33,7 @@
     "react-hook-form": "^7.94.0",
     "react-redux": "^9.3.3",
     "react-toastify": "^11.2.0",
-    "recharts": "^2.15.4",
+    "recharts": "^3.11.3",
     "server-only": "^0.0.1",
     "socket.io-client": "^4.8.4",
     "tailwind-merge": "^3.7.3",
@@ -41,13 +41,12 @@
     "tw-animate-css": "^1.5.0"
   },
   "devDependencies": {
-    "@eslint/eslintrc": "^3.3.7",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/node": "^22.20.8",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "eslint": "^9.39.5",
-    "eslint-config-next": "^15.5.31",
+    "eslint": "^10.17.0",
+    "eslint-config-next": "^16.5.3",
     "eslint-plugin-prettier": "^5.5.7",
     "prettier": "^3.10.3",
     "prettier-plugin-css-order": "^2.2.0",
