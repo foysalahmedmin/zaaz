@@ -12,9 +12,12 @@ export const deleteFiles = async (
   for (const filePath of paths) {
     if (!filePath) continue;
 
-    const fullPath = folder
-      ? path.resolve('uploads', folder, filePath)
-      : path.resolve('uploads', filePath);
+    // File records keep the path with "uploads/" in front
+    const fullPath = path.resolve(
+      'uploads',
+      folder ?? '',
+      filePath.replace(/^uploads\//, ''),
+    );
 
     try {
       await fs.unlink(fullPath);
