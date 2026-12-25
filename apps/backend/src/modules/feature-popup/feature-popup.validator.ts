@@ -50,7 +50,7 @@ const parseActions = z.preprocess((val) => {
     }
   }
   return val;
-}, z.array(actionSchema).optional().default([]));
+}, z.array(actionSchema).optional());
 
 // Helper to convert string boolean to boolean (for FormData)
 const parseBoolean = z.preprocess((val) => {
@@ -89,7 +89,7 @@ export const createFeaturePopupValidationSchema = z.object({
       .max(500, 'Description cannot exceed 500 characters')
       .optional(),
     content: z.string().trim().optional(),
-    actions: parseActions,
+    actions: parseActions.default([]),
     category: featurePopupCategoryEnum.optional().default('single-time'),
     priority: parseNumber.default(0),
     size: featurePopupSizeEnum.optional().default('md'),
@@ -141,6 +141,9 @@ export const updateFeaturePopupValidationSchema = z.object({
       .optional(),
     content: z.string().trim().optional(),
     actions: parseActions,
+    // An empty text removes the saved file; a new one comes as an upload
+    image: z.literal('').optional(),
+    video: z.literal('').optional(),
     category: featurePopupCategoryEnum.optional(),
     priority: parseNumber,
     size: featurePopupSizeEnum.optional(),

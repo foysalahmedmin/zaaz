@@ -15,6 +15,17 @@ jest.mock('../feature-popup.repository', () => ({
   restore: jest.fn(),
   restoreMany: jest.fn(),
 }));
+const mockDeleteFile = jest.fn().mockResolvedValue(undefined);
+jest.mock('@google-cloud/storage', () => ({
+  Storage: jest.fn(() => ({
+    bucket: () => ({
+      file: (name: string) => ({
+        exists: async () => [true],
+        delete: () => mockDeleteFile(name),
+      }),
+    }),
+  })),
+}));
 jest.mock('../../feature/feature.model', () => ({
   Feature: { findById: jest.fn().mockReturnValue({ lean: jest.fn() }) },
 }));
@@ -24,6 +35,7 @@ jest.mock('../../feature/feature.service', () => ({
 
 import * as FeaturePopupRepository from '../feature-popup.repository';
 import * as FeaturePopupService from '../feature-popup.service';
+import { updateFeaturePopupValidationSchema } from '../feature-popup.validator';
 import { Feature } from '../../feature/feature.model';
 
 describe('FeaturePopup Service Unit Tests', () => {
@@ -88,6 +100,53 @@ describe('FeaturePopup Service Unit Tests', () => {
       ).rejects.toThrow(
         new AppError(httpStatus.NOT_FOUND, 'Feature not found'),
       );
+    });
+  });
+
+  describe('updateFeaturePopup', () => {
+    const saved = {
+      _id: 'popup-1',
+      image: 'https://storage.googleapis.com/assets/old.png',
+    };
+
+    it('should remove the saved image when it is sent as an empty text', async () => {
+      (FeaturePopupRepository.findById as jest.Mock).mockResolvedValue(saved);
+      const { body } = updateFeaturePopupValidationSchema.parse({
+        params: { id: 'a'.repeat(24) },
+        body: { name: 'Intro', image: '' },
+      });
+
+      await FeaturePopupService.updateFeaturePopup(
+        'popup-1',
+        body as any,
+        {} as any,
+      );
+
+      expect(FeaturePopupRepository.updateById).toHaveBeenCalledWith(
+        'popup-1',
+        { name: 'Intro', image: '' },
+      );
+      expect(mockDeleteFile).toHaveBeenCalledWith('old.png');
+    });
+
+    it('should keep the image and the actions when they are not sent', async () => {
+      (FeaturePopupRepository.findById as jest.Mock).mockResolvedValue(saved);
+      const { body } = updateFeaturePopupValidationSchema.parse({
+        params: { id: 'a'.repeat(24) },
+        body: { name: 'Intro' },
+      });
+
+      await FeaturePopupService.updateFeaturePopup(
+        'popup-1',
+        body as any,
+        {} as any,
+      );
+
+      expect(FeaturePopupRepository.updateById).toHaveBeenCalledWith(
+        'popup-1',
+        { name: 'Intro' },
+      );
+      expect(mockDeleteFile).not.toHaveBeenCalled();
     });
   });
 

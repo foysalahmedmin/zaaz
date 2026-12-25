@@ -146,16 +146,13 @@ export const updateFeaturePopup = async (
 
   const oldFilePaths: string[] = [];
 
-  const imageFile = processFileUploads(req, 'image');
-  if (imageFile) {
-    if (existing.image) oldFilePaths.push(existing.image);
-    updateData.image = imageFile;
-  }
+  for (const field of ['image', 'video'] as const) {
+    const uploaded = processFileUploads(req, field);
+    if (uploaded) updateData[field] = uploaded;
 
-  const videoFile = processFileUploads(req, 'video');
-  if (videoFile) {
-    if (existing.video) oldFilePaths.push(existing.video);
-    updateData.video = videoFile;
+    // Replaced, or removed with an empty text
+    const isGone = updateData[field] !== undefined;
+    if (isGone && existing[field]) oldFilePaths.push(existing[field]);
   }
 
   if (oldFilePaths.length > 0) {
