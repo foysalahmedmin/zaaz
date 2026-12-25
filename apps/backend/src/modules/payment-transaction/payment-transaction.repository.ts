@@ -94,7 +94,10 @@ export const create = async (
 export const updateById = async (
   id: string | mongoose.Types.ObjectId,
   payload: Partial<TPaymentTransaction>,
-  options = { new: true, runValidators: true },
+  options: mongoose.QueryOptions = {
+    returnDocument: 'after',
+    runValidators: true,
+  },
 ): Promise<TPaymentTransaction | null> => {
   return await PaymentTransaction.findByIdAndUpdate(id, payload, options);
 };
@@ -108,7 +111,7 @@ export const updateByIdWithSession = async (
   session: mongoose.ClientSession | null,
 ): Promise<TPaymentTransaction | null> => {
   return await PaymentTransaction.findByIdAndUpdate(id, payload, {
-    new: true,
+    returnDocument: 'after',
     runValidators: true,
     session,
   });
@@ -127,7 +130,7 @@ export const updateStatus = async (
   return await PaymentTransaction.findOneAndUpdate(
     { _id: id, status: from },
     payload,
-    { new: true, runValidators: true, session },
+    { returnDocument: 'after', runValidators: true, session },
   ).lean();
 };
 
@@ -141,7 +144,7 @@ export const updateByGatewaySessionId = async (
   return await PaymentTransaction.findOneAndUpdate(
     { gateway_session_id: sessionId },
     payload,
-    { new: true, runValidators: true },
+    { returnDocument: 'after', runValidators: true },
   );
 };
 

@@ -9,7 +9,7 @@ export const createCreditsProfitValidationSchema = z.object({
   body: z.object({
     name: z.string().trim().min(2, 'Name must be at least 2 characters'),
     percentage: z
-      .number({ invalid_type_error: 'Percentage must be a number' })
+      .number({ error: 'Percentage must be a number' })
       .min(0, 'Percentage must be 0 or greater')
       .max(100, 'Percentage cannot exceed 100'),
     is_active: z.boolean().optional(),
@@ -27,7 +27,7 @@ export const updateCreditsProfitValidationSchema = z.object({
       .min(2, 'Name must be at least 2 characters')
       .optional(),
     percentage: z
-      .number({ invalid_type_error: 'Percentage must be a number' })
+      .number({ error: 'Percentage must be a number' })
       .min(0, 'Percentage must be 0 or greater')
       .max(100, 'Percentage cannot exceed 100')
       .optional(),
@@ -39,9 +39,10 @@ export const updateCreditsProfitsValidationSchema = z.object({
   body: z.object({
     ids: z
       .array(idSchema, {
-        required_error: 'At least one credits profit ID is required',
-        invalid_type_error:
-          'Credits profit IDs must be an array of valid Mongo IDs',
+        error: ({ input }) =>
+          input === undefined
+            ? 'At least one credits profit ID is required'
+            : 'Credits profit IDs must be an array of valid Mongo IDs',
       })
       .nonempty('At least one credits profit ID is required'),
     is_active: z.boolean().optional(),

@@ -94,7 +94,7 @@ packageSchema.methods.toJSON = function () {
   return packageDoc;
 };
 
-packageSchema.pre(/^find/, function (next) {
+packageSchema.pre(/^find/, function () {
   const query = this as unknown as Query<TPackage, TPackage>;
   const opts = query.getOptions();
 
@@ -104,8 +104,6 @@ packageSchema.pre(/^find/, function (next) {
       is_deleted: { $ne: true },
     });
   }
-
-  next();
 });
 
 // Aggregation pipeline

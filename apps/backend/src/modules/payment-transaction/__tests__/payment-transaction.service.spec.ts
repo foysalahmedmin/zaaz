@@ -120,7 +120,7 @@ describe('PaymentTransaction Service — CRUD', () => {
       expect(mock_find_one_and_update).toHaveBeenCalledWith(
         { _id: ID1, is_deleted: true },
         { is_deleted: false },
-        { new: true },
+        { returnDocument: 'after' },
       );
     });
 

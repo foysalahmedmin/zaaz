@@ -77,13 +77,11 @@ packageFeatureConfigSchema.index({ feature: 1, is_active: 1 });
 packageFeatureConfigSchema.index({ is_deleted: 1 });
 
 // Validation: At least one of feature or feature_endpoint must be provided
-packageFeatureConfigSchema.pre('validate', function (next) {
+packageFeatureConfigSchema.pre('validate', function () {
   if (!this.feature && !this.feature_endpoint) {
-    next(
-      new Error('At least one of feature or feature_endpoint must be provided'),
+    throw new Error(
+      'At least one of feature or feature_endpoint must be provided',
     );
-  } else {
-    next();
   }
 });
 
@@ -102,7 +100,7 @@ packageFeatureConfigSchema.methods.softDelete =
   };
 
 // Pre-find middleware to exclude soft-deleted documents
-packageFeatureConfigSchema.pre(/^find/, function (next) {
+packageFeatureConfigSchema.pre(/^find/, function () {
   const query = this as unknown as Query<
     TPackageFeatureConfig,
     TPackageFeatureConfig
@@ -115,8 +113,6 @@ packageFeatureConfigSchema.pre(/^find/, function (next) {
       is_deleted: { $ne: true },
     });
   }
-
-  next();
 });
 
 // Aggregation pipeline middleware

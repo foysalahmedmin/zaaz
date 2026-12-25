@@ -69,7 +69,7 @@ packagePriceSchema.methods.toJSON = function () {
   return packagePrice;
 };
 
-packagePriceSchema.pre(/^find/, function (next) {
+packagePriceSchema.pre(/^find/, function () {
   const query = this as unknown as Query<TPackagePrice, TPackagePrice>;
   const opts = query.getOptions();
 
@@ -79,8 +79,6 @@ packagePriceSchema.pre(/^find/, function (next) {
       is_deleted: { $ne: true },
     });
   }
-
-  next();
 });
 
 packagePriceSchema.pre('aggregate', excludeDeleted);

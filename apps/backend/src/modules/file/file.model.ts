@@ -101,7 +101,7 @@ fileSchema.methods.toJSON = function () {
 };
 
 // Query middleware to exclude deleted files
-fileSchema.pre(/^find/, function (next) {
+fileSchema.pre(/^find/, function () {
   const query = this as unknown as Query<TFile, TFile>;
   const opts = query.getOptions();
 
@@ -111,8 +111,6 @@ fileSchema.pre(/^find/, function (next) {
       is_deleted: { $ne: true },
     });
   }
-
-  next();
 });
 
 // Aggregation pipeline

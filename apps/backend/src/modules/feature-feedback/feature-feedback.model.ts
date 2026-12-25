@@ -58,7 +58,7 @@ const featureFeedbackSchema = new Schema<TFeatureFeedbackDocument>(
   },
 );
 
-featureFeedbackSchema.pre(/^find/, function (next) {
+featureFeedbackSchema.pre(/^find/, function () {
   const query = this as unknown as Query<TFeatureFeedback, TFeatureFeedback>;
   const opts = query.getOptions();
 
@@ -68,8 +68,6 @@ featureFeedbackSchema.pre(/^find/, function (next) {
       is_deleted: { $ne: true },
     });
   }
-
-  next();
 });
 
 featureFeedbackSchema.methods.softDelete = async function () {

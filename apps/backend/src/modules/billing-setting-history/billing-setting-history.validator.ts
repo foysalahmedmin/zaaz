@@ -2,13 +2,13 @@ import { z } from 'zod';
 
 export const getBillingSettingHistoryValidationSchema = z.object({
   params: z.object({
-    id: z.string({ required_error: 'ID is required' }),
+    id: z.string({ error: 'ID is required' }),
   }),
 });
 
 export const billingSettingHistoryOperationValidationSchema = z.object({
   params: z.object({
-    id: z.string({ required_error: 'ID is required' }),
+    id: z.string({ error: 'ID is required' }),
   }),
 });
 

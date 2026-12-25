@@ -79,7 +79,7 @@ packageTransactionSchema.methods.toJSON = function () {
   return packageTransaction;
 };
 
-packageTransactionSchema.pre(/^find/, function (next) {
+packageTransactionSchema.pre(/^find/, function () {
   const query = this as unknown as Query<
     TPackageTransaction,
     TPackageTransaction
@@ -92,8 +92,6 @@ packageTransactionSchema.pre(/^find/, function (next) {
       is_deleted: { $ne: true },
     });
   }
-
-  next();
 });
 
 // Aggregation pipeline

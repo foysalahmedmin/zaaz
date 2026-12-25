@@ -66,7 +66,7 @@ export const updateById = async (
   payload: Partial<TFeature>,
 ): Promise<TFeature | null> => {
   return await Feature.findByIdAndUpdate(id, payload, {
-    new: true,
+    returnDocument: 'after',
     runValidators: true,
   }).lean();
 };
@@ -117,7 +117,7 @@ export const restore = async (
   return await Feature.findOneAndUpdate(
     { _id: id, is_deleted: true },
     { is_deleted: false },
-    { new: true },
+    { returnDocument: 'after' },
   ).lean();
 };
 

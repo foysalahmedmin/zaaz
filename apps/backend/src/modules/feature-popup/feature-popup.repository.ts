@@ -55,7 +55,7 @@ export const updateById = async (
   payload: Partial<TFeaturePopup>,
 ): Promise<TFeaturePopup | null> => {
   return await FeaturePopup.findByIdAndUpdate(id, payload, {
-    new: true,
+    returnDocument: 'after',
     runValidators: true,
   })
     .populate('feature')
@@ -101,7 +101,7 @@ export const restore = async (
   return await FeaturePopup.findOneAndUpdate(
     { _id: id, is_deleted: true },
     { is_deleted: false },
-    { new: true },
+    { returnDocument: 'after' },
   )
     .populate('feature')
     .lean();

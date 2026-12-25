@@ -90,7 +90,7 @@ paymentMethodSchema.methods.toJSON = function () {
   return paymentMethod;
 };
 
-paymentMethodSchema.pre(/^find/, function (next) {
+paymentMethodSchema.pre(/^find/, function () {
   const query = this as unknown as Query<TPaymentMethod, TPaymentMethod>;
   const opts = query.getOptions();
 
@@ -100,8 +100,6 @@ paymentMethodSchema.pre(/^find/, function (next) {
       is_deleted: { $ne: true },
     });
   }
-
-  next();
 });
 
 // Aggregation pipeline

@@ -117,7 +117,7 @@ export const updateById = async (
   session?: mongoose.ClientSession,
 ): Promise<TAiModel | null> => {
   return await AiModel.findByIdAndUpdate(id, payload, {
-    new: true,
+    returnDocument: 'after',
     runValidators: true,
     session: session || null,
   }).lean();
@@ -132,7 +132,7 @@ export const softDelete = async (
   return await AiModel.findByIdAndUpdate(
     id,
     { is_deleted: true },
-    { new: true },
+    { returnDocument: 'after' },
   ).lean();
 };
 
@@ -185,6 +185,6 @@ export const restore = async (
   return await AiModel.findOneAndUpdate(
     { _id: id, is_deleted: true },
     { is_deleted: false },
-    { new: true },
+    { returnDocument: 'after' },
   ).lean();
 };

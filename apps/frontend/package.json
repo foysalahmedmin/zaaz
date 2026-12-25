@@ -13,7 +13,6 @@
     "@blocknote/core": "^0.42.3",
     "@blocknote/mantine": "^0.42.3",
     "@blocknote/react": "^0.42.3",
-    "@hookform/resolvers": "^5.9.2",
     "@react-oauth/google": "^0.13.5",
     "@reduxjs/toolkit": "^2.17.0",
     "@tailwindcss/typography": "^0.5.20",
@@ -39,8 +38,7 @@
     "socket.io-client": "^4.8.4",
     "tailwind-merge": "^3.7.3",
     "tailwindcss": "^4.3.5",
-    "tw-animate-css": "^1.5.0",
-    "zod": "^3.25.76"
+    "tw-animate-css": "^1.5.0"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3.3.7",

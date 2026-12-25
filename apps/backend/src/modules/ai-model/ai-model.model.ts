@@ -90,7 +90,7 @@ aiModelSchema.index({ is_active: 1 });
 aiModelSchema.index({ is_deleted: 1 });
 
 // Query Middleware
-aiModelSchema.pre(/^find/, function (next) {
+aiModelSchema.pre(/^find/, function () {
   const query = this as unknown as Query<TAiModel, TAiModel>;
   if (
     !query.getOptions()?.bypassDeleted &&
@@ -98,7 +98,6 @@ aiModelSchema.pre(/^find/, function (next) {
   ) {
     query.setQuery({ ...query.getQuery(), is_deleted: { $ne: true } });
   }
-  next();
 });
 
 aiModelSchema.pre('aggregate', excludeDeleted);

@@ -54,7 +54,7 @@ contactSchema.methods.toJSON = function () {
   return contact;
 };
 
-contactSchema.pre(/^find/, function (next) {
+contactSchema.pre(/^find/, function () {
   const query = this as unknown as mongoose.Query<
     TContactDocument,
     TContactDocument
@@ -67,8 +67,6 @@ contactSchema.pre(/^find/, function (next) {
       is_deleted: { $ne: true },
     });
   }
-
-  next();
 });
 
 // Aggregation pipeline

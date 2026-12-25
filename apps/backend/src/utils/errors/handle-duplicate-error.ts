@@ -1,7 +1,7 @@
-import { MongoServerError } from 'mongodb';
+import { mongo } from 'mongoose';
 import { TErrorResponse, TErrorSources } from '../../types/error-response.type';
 
-const handleDuplicateError = (err: MongoServerError): TErrorResponse => {
+const handleDuplicateError = (err: mongo.MongoServerError): TErrorResponse => {
   const entries = Object.entries(err.keyValue ?? {});
   // The ids and flags of a compound index mean nothing to a reader
   const readable = entries.filter(([, value]) => typeof value === 'string');

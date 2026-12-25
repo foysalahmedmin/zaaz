@@ -1,4 +1,4 @@
-import { VercelRequest, VercelResponse } from '@vercel/node';
+import { Request, Response } from 'express';
 import app from './app';
 import { initializeRedis } from './config/redis';
 import { initializeSocket } from './config/socket';
@@ -29,7 +29,7 @@ const connectRedis = async () => {
 };
 
 // Serverless handler
-export default async function handler(req: VercelRequest, res: VercelResponse) {
+export default async function handler(req: Request, res: Response) {
   try {
     // Connect resources once
     await connectDB();
@@ -43,7 +43,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
 
     // Let Express handle the request
-    app(req as any, res as any);
+    app(req, res);
   } catch (err) {
     console.error('❌ Serverless handler error:', err);
     res.status(500).json({ status: 'error', message: (err as Error).message });

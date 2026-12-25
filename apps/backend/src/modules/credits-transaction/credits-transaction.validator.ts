@@ -17,7 +17,7 @@ export const createCreditsTransactionValidationSchema = z
         user_wallet: idSchema,
         type: typeEnum,
         credits: z
-          .number({ invalid_type_error: 'Credits must be a number' })
+          .number({ error: 'Credits must be a number' })
           .int('Credits must be an integer')
           .positive('Credits must be greater than 0'),
         increase_source: increaseSourceEnum.optional(),

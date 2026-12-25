@@ -57,7 +57,7 @@ export const updateById = async (
   session?: mongoose.ClientSession,
 ): Promise<TPackageFeatureConfig | null> => {
   return await PackageFeatureConfig.findByIdAndUpdate(id, payload, {
-    new: true,
+    returnDocument: 'after',
     runValidators: true,
     session,
   });

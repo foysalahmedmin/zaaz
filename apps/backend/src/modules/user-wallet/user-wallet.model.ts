@@ -55,7 +55,7 @@ userWalletSchema.methods.toJSON = function () {
   return userWallet;
 };
 
-userWalletSchema.pre(/^find/, function (next) {
+userWalletSchema.pre(/^find/, function () {
   const query = this as unknown as Query<TUserWallet, TUserWallet>;
   const opts = query.getOptions();
   const currentQuery = query.getQuery();
@@ -68,7 +68,6 @@ userWalletSchema.pre(/^find/, function (next) {
   }
 
   query.setQuery(newQuery);
-  next();
 });
 
 // Aggregation pipeline

@@ -164,7 +164,7 @@ paymentTransactionSchema.methods.toJSON = function () {
   return paymentTransaction;
 };
 
-paymentTransactionSchema.pre(/^find/, function (next) {
+paymentTransactionSchema.pre(/^find/, function () {
   const query = this as unknown as Query<
     TPaymentTransaction,
     TPaymentTransaction
@@ -177,8 +177,6 @@ paymentTransactionSchema.pre(/^find/, function (next) {
       is_deleted: { $ne: true },
     });
   }
-
-  next();
 });
 
 // Aggregation pipeline

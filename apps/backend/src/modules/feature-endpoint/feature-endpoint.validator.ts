@@ -25,11 +25,11 @@ export const createFeatureEndpointValidationSchema = z.object({
     endpoint: z.string().trim().min(1, 'Endpoint is required'),
     method: methodEnum,
     min_credits: z
-      .number({ invalid_type_error: 'Credits must be a number' })
+      .number({ error: 'Credits must be a number' })
       .int('Credits must be an integer')
       .nonnegative('Credits must be 0 or greater'),
     sequence: z
-      .number({ invalid_type_error: 'Sequence must be a number' })
+      .number({ error: 'Sequence must be a number' })
       .int('Sequence must be an integer')
       .nonnegative('Sequence must be 0 or greater')
       .optional(),
@@ -63,12 +63,12 @@ export const updateFeatureEndpointValidationSchema = z.object({
     endpoint: z.string().trim().min(1, 'Endpoint is required').optional(),
     method: methodEnum.optional(),
     min_credits: z
-      .number({ invalid_type_error: 'Credits must be a number' })
+      .number({ error: 'Credits must be a number' })
       .int('Credits must be an integer')
       .nonnegative('Credits must be 0 or greater')
       .optional(),
     sequence: z
-      .number({ invalid_type_error: 'Sequence must be a number' })
+      .number({ error: 'Sequence must be a number' })
       .int('Sequence must be an integer')
       .nonnegative('Sequence must be 0 or greater')
       .optional(),
@@ -80,9 +80,10 @@ export const updateFeatureEndpointsValidationSchema = z.object({
   body: z.object({
     ids: z
       .array(idSchema, {
-        required_error: 'At least one feature endpoint ID is required',
-        invalid_type_error:
-          'Feature endpoint IDs must be an array of valid Mongo IDs',
+        error: ({ input }) =>
+          input === undefined
+            ? 'At least one feature endpoint ID is required'
+            : 'Feature endpoint IDs must be an array of valid Mongo IDs',
       })
       .nonempty('At least one feature endpoint ID is required'),
     is_active: z.boolean().optional(),

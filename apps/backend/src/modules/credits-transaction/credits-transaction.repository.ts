@@ -147,7 +147,7 @@ export const restore = async (
   return await CreditsTransaction.findOneAndUpdate(
     { _id: id, is_deleted: true },
     { is_deleted: false },
-    { new: true },
+    { returnDocument: 'after' },
   ).lean();
 };
 

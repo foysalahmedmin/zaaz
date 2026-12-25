@@ -39,7 +39,7 @@ export const findByIdAndUpdate = async (
   session?: mongoose.ClientSession,
 ): Promise<TUserWallet | null> => {
   return await UserWallet.findByIdAndUpdate(id, update, {
-    new: true,
+    returnDocument: 'after',
     runValidators: true,
   }).session(session || null);
 };
@@ -50,7 +50,7 @@ export const findOneAndUpdate = async (
   session?: mongoose.ClientSession,
 ): Promise<(TUserWallet & { _id: mongoose.Types.ObjectId }) | null> => {
   return (await UserWallet.findOneAndUpdate(filter, update, {
-    new: true,
+    returnDocument: 'after',
     runValidators: true,
   }).session(session || null)) as any;
 };
@@ -71,7 +71,7 @@ export const takeCredits = async (
         },
       },
     ],
-    { new: true, session },
+    { returnDocument: 'after', session, updatePipeline: true },
   ).lean();
 };
 
@@ -127,7 +127,7 @@ export const findOneAndRestore = async (
   return await UserWallet.findOneAndUpdate(
     filter,
     { is_deleted: false },
-    { new: true },
+    { returnDocument: 'after' },
   ).lean();
 };
 

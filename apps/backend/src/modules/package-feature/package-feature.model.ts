@@ -45,7 +45,7 @@ packageFeatureSchema.index({ package: 1, feature: 1 }, { unique: true });
 packageFeatureSchema.index({ package: 1, is_active: 1 });
 packageFeatureSchema.index({ is_deleted: 1 });
 
-packageFeatureSchema.pre(/^find/, function (next) {
+packageFeatureSchema.pre(/^find/, function () {
   const query = this as unknown as Query<TPackageFeature, TPackageFeature>;
   const opts = query.getOptions();
 
@@ -55,7 +55,6 @@ packageFeatureSchema.pre(/^find/, function (next) {
       is_deleted: { $ne: true },
     });
   }
-  next();
 });
 
 export const PackageFeature = mongoose.model<

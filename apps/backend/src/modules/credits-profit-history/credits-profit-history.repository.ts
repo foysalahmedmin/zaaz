@@ -70,7 +70,7 @@ export const findOneAndRestore = async (
   return await CreditsProfitHistory.findOneAndUpdate(
     filter,
     { is_deleted: false },
-    { new: true },
+    { returnDocument: 'after' },
   ).lean();
 };
 

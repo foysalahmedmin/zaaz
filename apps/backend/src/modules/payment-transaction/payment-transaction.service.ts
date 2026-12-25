@@ -240,7 +240,7 @@ export const restorePaymentTransaction = async (
     await PaymentTransactionRepository.PaymentTransaction.findOneAndUpdate(
       { _id: id, is_deleted: true },
       { is_deleted: false },
-      { new: true },
+      { returnDocument: 'after' },
     ).lean();
 
   if (!transaction) {

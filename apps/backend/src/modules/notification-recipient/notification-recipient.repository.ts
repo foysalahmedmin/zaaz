@@ -65,7 +65,7 @@ export const findByIdAndUpdate = async (
   payload: Record<string, unknown>,
 ): Promise<TNotificationRecipient | null> => {
   return await NotificationRecipient.findByIdAndUpdate(id, payload, {
-    new: true,
+    returnDocument: 'after',
     runValidators: true,
   }).lean();
 };
@@ -104,7 +104,7 @@ export const findOneAndRestore = async (
   return await NotificationRecipient.findOneAndUpdate(
     filter,
     { is_deleted: false },
-    { new: true },
+    { returnDocument: 'after' },
   ).lean();
 };
 

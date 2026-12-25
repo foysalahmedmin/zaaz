@@ -9,7 +9,7 @@ export const createCreditsUsageValidationSchema = z.object({
     user: idSchema,
     email: z.string().email().optional(),
     user_wallet: idSchema,
-    usage_key: z.string({ required_error: 'Usage key is required' }).optional(),
+    usage_key: z.string({ error: 'Usage key is required' }).optional(),
     credits_transaction: idSchema,
     credit_price: z.number().optional(),
     ai_model: z.string().optional(),

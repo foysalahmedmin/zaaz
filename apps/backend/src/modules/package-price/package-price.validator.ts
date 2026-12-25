@@ -5,7 +5,7 @@ const idSchema = z.string().refine((val) => /^[0-9a-fA-F]{24}$/.test(val), {
 });
 
 const priceSchema = z
-  .number({ invalid_type_error: 'Price must be a number' })
+  .number({ error: 'Price must be a number' })
   .nonnegative('Price must be 0 or greater');
 
 export const createPackagePriceValidationSchema = z.object({
@@ -15,7 +15,7 @@ export const createPackagePriceValidationSchema = z.object({
     previous_price: priceSchema.optional(),
     price: priceSchema,
     credits: z
-      .number({ invalid_type_error: 'Credits must be a number' })
+      .number({ error: 'Credits must be a number' })
       .int('Credits must be an integer')
       .nonnegative('Credits must be 0 or greater'),
     is_initial: z.boolean().optional(),
@@ -35,7 +35,7 @@ export const updatePackagePriceValidationSchema = z.object({
     previous_price: priceSchema.optional(),
     price: priceSchema.optional(),
     credits: z
-      .number({ invalid_type_error: 'Credits must be a number' })
+      .number({ error: 'Credits must be a number' })
       .int('Credits must be an integer')
       .nonnegative('Credits must be 0 or greater')
       .optional(),

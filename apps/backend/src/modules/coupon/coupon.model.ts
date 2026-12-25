@@ -81,7 +81,7 @@ couponSchema.index({ is_deleted: 1 });
 couponSchema.index({ valid_until: 1 });
 
 // Soft delete middleware
-couponSchema.pre(/^find/, function (next) {
+couponSchema.pre(/^find/, function () {
   const query = this as unknown as Query<TCoupon, TCoupon>;
   const opts = query.getOptions();
 
@@ -91,8 +91,6 @@ couponSchema.pre(/^find/, function (next) {
       is_deleted: { $ne: true },
     });
   }
-
-  next();
 });
 
 couponSchema.pre('aggregate', excludeDeleted);

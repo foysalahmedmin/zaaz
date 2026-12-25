@@ -67,7 +67,7 @@ billingSettingSchema.methods.softDelete = async function () {
   return await this.save();
 };
 
-billingSettingSchema.pre(/^find/, function (next) {
+billingSettingSchema.pre(/^find/, function () {
   const query = this as unknown as Query<TBillingSetting, TBillingSetting>;
   const opts = query.getOptions();
 
@@ -77,8 +77,6 @@ billingSettingSchema.pre(/^find/, function (next) {
       is_deleted: { $ne: true },
     });
   }
-
-  next();
 });
 
 // Aggregation pipeline

@@ -27,7 +27,7 @@ export const updateBillingSettingValidationSchema = z.object({
 
 export const billingSettingOperationValidationSchema = z.object({
   params: z.object({
-    id: z.string({ required_error: 'ID is required' }),
+    id: z.string({ error: 'ID is required' }),
   }),
 });
 

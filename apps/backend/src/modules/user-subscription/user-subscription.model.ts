@@ -76,7 +76,7 @@ userSubscriptionSchema.methods.toJSON = function () {
   return userSubscription;
 };
 
-userSubscriptionSchema.pre(/^find/, function (next) {
+userSubscriptionSchema.pre(/^find/, function () {
   const query = this as unknown as Query<TUserSubscription, TUserSubscription>;
   const opts = query.getOptions();
   const currentQuery = query.getQuery();
@@ -89,7 +89,6 @@ userSubscriptionSchema.pre(/^find/, function (next) {
   }
 
   query.setQuery(newQuery);
-  next();
 });
 
 // Aggregation pipeline

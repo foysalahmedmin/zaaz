@@ -54,7 +54,7 @@ intervalSchema.methods.toJSON = function () {
   return interval;
 };
 
-intervalSchema.pre(/^find/, function (next) {
+intervalSchema.pre(/^find/, function () {
   const query = this as unknown as Query<TInterval, TInterval>;
   const opts = query.getOptions();
 
@@ -64,8 +64,6 @@ intervalSchema.pre(/^find/, function (next) {
       is_deleted: { $ne: true },
     });
   }
-
-  next();
 });
 
 intervalSchema.pre('aggregate', excludeDeleted);

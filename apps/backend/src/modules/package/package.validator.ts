@@ -6,14 +6,14 @@ const idSchema = z.string().refine((val) => /^[0-9a-fA-F]{24}$/.test(val), {
 });
 
 const priceSchema = z
-  .number({ invalid_type_error: 'Price must be a number' })
+  .number({ error: 'Price must be a number' })
   .nonnegative('Price must be 0 or greater');
 
 const packagePriceDataSchema = z.object({
   interval: idSchema,
   price: priceSchema,
   credits: z
-    .number({ invalid_type_error: 'Credits must be a number' })
+    .number({ error: 'Credits must be a number' })
     .int('Credits must be an integer')
     .nonnegative('Credits must be 0 or greater'),
   is_initial: z.boolean().optional(),
@@ -22,7 +22,7 @@ const packagePriceDataSchema = z.object({
 
 const packagePricesSchema = z
   .array(packagePriceDataSchema, {
-    required_error: 'At least one price is required',
+    error: 'At least one price is required',
   })
   .nonempty('At least one price is required')
   .refine(
@@ -50,12 +50,12 @@ export const createPackageValidationSchema = z.object({
     points: z.array(z.string().trim()).optional(),
     features: z
       .array(idSchema, {
-        required_error: 'At least one feature is required',
+        error: 'At least one feature is required',
       })
       .nonempty('At least one feature is required'),
     prices: packagePricesSchema,
     sequence: z
-      .number({ invalid_type_error: 'Sequence must be a number' })
+      .number({ error: 'Sequence must be a number' })
       .int('Sequence must be an integer')
       .nonnegative('Sequence must be 0 or greater')
       .optional(),
@@ -95,7 +95,7 @@ export const updatePackageValidationSchema = z.object({
       .optional(),
     prices: packagePricesSchema.optional(),
     sequence: z
-      .number({ invalid_type_error: 'Sequence must be a number' })
+      .number({ error: 'Sequence must be a number' })
       .int('Sequence must be an integer')
       .nonnegative('Sequence must be 0 or greater')
       .optional(),
@@ -110,8 +110,10 @@ export const updatePackageIsInitialValidationSchema = z.object({
   }),
   body: z.object({
     is_initial: z.boolean({
-      required_error: 'is_initial is required',
-      invalid_type_error: 'is_initial must be a boolean',
+      error: ({ input }) =>
+        input === undefined
+          ? 'is_initial is required'
+          : 'is_initial must be a boolean',
     }),
   }),
 });
@@ -120,8 +122,10 @@ export const updatePackagesValidationSchema = z.object({
   body: z.object({
     ids: z
       .array(idSchema, {
-        required_error: 'At least one package ID is required',
-        invalid_type_error: 'Package IDs must be an array of valid Mongo IDs',
+        error: ({ input }) =>
+          input === undefined
+            ? 'At least one package ID is required'
+            : 'Package IDs must be an array of valid Mongo IDs',
       })
       .nonempty('At least one package ID is required'),
     is_active: z.boolean().optional(),

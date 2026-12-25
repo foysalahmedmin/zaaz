@@ -30,7 +30,7 @@ export const createFeatureValidationSchema = z.object({
     prefix: z.string().trim().optional(),
     type: featureTypeEnum.optional(),
     sequence: z
-      .number({ invalid_type_error: 'Sequence must be a number' })
+      .number({ error: 'Sequence must be a number' })
       .int('Sequence must be an integer')
       .nonnegative('Sequence must be 0 or greater')
       .optional(),
@@ -69,7 +69,7 @@ export const updateFeatureValidationSchema = z.object({
     prefix: z.string().trim().optional(),
     type: featureTypeEnum.optional(),
     sequence: z
-      .number({ invalid_type_error: 'Sequence must be a number' })
+      .number({ error: 'Sequence must be a number' })
       .int('Sequence must be an integer')
       .nonnegative('Sequence must be 0 or greater')
       .optional(),
@@ -81,8 +81,10 @@ export const updateFeaturesValidationSchema = z.object({
   body: z.object({
     ids: z
       .array(idSchema, {
-        required_error: 'At least one feature ID is required',
-        invalid_type_error: 'Feature IDs must be an array of valid Mongo IDs',
+        error: ({ input }) =>
+          input === undefined
+            ? 'At least one feature ID is required'
+            : 'Feature IDs must be an array of valid Mongo IDs',
       })
       .nonempty('At least one feature ID is required'),
     is_active: z.boolean().optional(),

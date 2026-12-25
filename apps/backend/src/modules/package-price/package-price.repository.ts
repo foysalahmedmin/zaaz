@@ -40,7 +40,12 @@ export const create = async (
       },
       ...(previous_price === undefined && { $unset: { previous_price: 1 } }),
     },
-    { new: true, runValidators: true, session, bypassDeleted: true },
+    {
+      returnDocument: 'after',
+      runValidators: true,
+      session,
+      bypassDeleted: true,
+    },
   );
   if (revived) return revived.toObject();
 
@@ -94,7 +99,7 @@ export const updateById = async (
   session?: mongoose.ClientSession,
 ): Promise<TPackagePrice | null> => {
   return await PackagePrice.findByIdAndUpdate(id, payload, {
-    new: true,
+    returnDocument: 'after',
     runValidators: true,
   }).session(session || null);
 };

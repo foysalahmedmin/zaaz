@@ -64,7 +64,7 @@ export const updateById = async (
   payload: Partial<TPackage>,
 ): Promise<TPackage | null> => {
   return await Package.findByIdAndUpdate(id, payload, {
-    new: true,
+    returnDocument: 'after',
     runValidators: true,
   }).lean();
 };
@@ -78,6 +78,6 @@ export const softDelete = async (
   return await Package.findByIdAndUpdate(
     id,
     { is_deleted: true },
-    { new: true },
+    { returnDocument: 'after' },
   ).lean();
 };

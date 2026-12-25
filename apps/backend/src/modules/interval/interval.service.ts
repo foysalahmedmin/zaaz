@@ -78,7 +78,7 @@ export const updateInterval = async (
     id,
     payload,
     {
-      new: true,
+      returnDocument: 'after',
       runValidators: true,
     },
   );
@@ -178,7 +178,7 @@ export const restoreInterval = async (id: string): Promise<TInterval> => {
   const interval = await IntervalRepository.Interval.findOneAndUpdate(
     { _id: id, is_deleted: true },
     { is_deleted: false },
-    { new: true },
+    { returnDocument: 'after' },
   );
 
   if (!interval) {

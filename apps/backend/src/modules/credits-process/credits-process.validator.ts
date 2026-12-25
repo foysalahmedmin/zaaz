@@ -12,7 +12,7 @@ export const creditsProcessStartValidationSchema = z.object({
       feature_endpoint_id: idSchema.optional(),
       feature_endpoint_value: z.string().optional(),
       duration: z
-        .number({ invalid_type_error: 'Duration must be a number' })
+        .number({ error: 'Duration must be a number' })
         .int('Duration must be an integer')
         .positive('Duration must be greater than 0')
         .optional(),
@@ -31,19 +31,19 @@ export const creditsProcessEndValidationSchema = z.object({
       feature_endpoint_value: z.string().optional(),
       usage_key: z.string().trim().min(1, 'Usage key is required'),
       duration: z
-        .number({ invalid_type_error: 'Duration must be a number' })
+        .number({ error: 'Duration must be a number' })
         .int('Duration must be an integer')
         .positive('Duration must be greater than 0')
         .optional(),
       usages: z.array(
         z.object({
           input_tokens: z
-            .number({ invalid_type_error: 'Input tokens must be a number' })
+            .number({ error: 'Input tokens must be a number' })
             .int('Input tokens must be an integer')
             .nonnegative('Input tokens must be 0 or greater')
             .optional(),
           output_tokens: z
-            .number({ invalid_type_error: 'Output tokens must be a number' })
+            .number({ error: 'Output tokens must be a number' })
             .int('Output tokens must be an integer')
             .nonnegative('Output tokens must be 0 or greater')
             .optional(),

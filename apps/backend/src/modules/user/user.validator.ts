@@ -60,8 +60,10 @@ export const updateUsersValidationSchema = z.object({
   body: z.object({
     ids: z
       .array(idSchema, {
-        required_error: 'At least one user ID is required',
-        invalid_type_error: 'User IDs must be an array of strings',
+        error: ({ input }) =>
+          input === undefined
+            ? 'At least one user ID is required'
+            : 'User IDs must be an array of strings',
       })
       .nonempty('At least one user ID is required'),
     status: z.enum(['in-progress', 'blocked']).optional(),

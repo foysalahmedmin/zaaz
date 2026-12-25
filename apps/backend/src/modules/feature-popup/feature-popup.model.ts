@@ -142,7 +142,7 @@ featurePopupSchema.methods.toJSON = function () {
 };
 
 // Pre-find hook to filter deleted records
-featurePopupSchema.pre(/^find/, function (next) {
+featurePopupSchema.pre(/^find/, function () {
   const query = this as unknown as Query<TFeaturePopup, TFeaturePopup>;
   const opts = query.getOptions();
 
@@ -152,8 +152,6 @@ featurePopupSchema.pre(/^find/, function (next) {
       is_deleted: { $ne: true },
     });
   }
-
-  next();
 });
 
 // Aggregation pipeline

@@ -37,11 +37,11 @@ export const createPaymentValidationSchema = z.object({
     interval: id_schema,
     price: id_schema,
     amount: z
-      .number({ invalid_type_error: 'Amount must be a number' })
+      .number({ error: 'Amount must be a number' })
       .nonnegative('Amount must be 0 or greater'),
     currency: currency_enum,
     gateway_fee: z
-      .number({ invalid_type_error: 'Gateway fee must be a number' })
+      .number({ error: 'Gateway fee must be a number' })
       .nonnegative('Gateway fee must be 0 or greater')
       .optional(),
   }),
@@ -56,7 +56,7 @@ export const updatePaymentValidationSchema = z.object({
     gateway_session_id: z.string().trim().optional(),
     gateway_status: z.string().trim().optional(),
     gateway_fee: z
-      .number({ invalid_type_error: 'Gateway fee must be a number' })
+      .number({ error: 'Gateway fee must be a number' })
       .nonnegative()
       .optional(),
     failure_reason: z.string().trim().optional(),

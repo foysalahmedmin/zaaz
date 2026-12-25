@@ -41,7 +41,7 @@ export const updateById = async (
   payload: Partial<TNotification>,
 ): Promise<TNotification | null> => {
   return await Notification.findByIdAndUpdate(id, payload, {
-    new: true,
+    returnDocument: 'after',
     runValidators: true,
   }).lean();
 };
@@ -95,7 +95,7 @@ export const restore = async (
   return await Notification.findOneAndUpdate(
     { _id: id, is_deleted: true },
     { is_deleted: false },
-    { new: true },
+    { returnDocument: 'after' },
   ).lean();
 };
 

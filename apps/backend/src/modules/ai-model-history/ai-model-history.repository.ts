@@ -62,7 +62,7 @@ export const findOneAndRestore = async (
   return await AiModelHistory.findOneAndUpdate(
     filter,
     { is_deleted: false },
-    { new: true },
+    { returnDocument: 'after' },
   ).lean();
 };
 

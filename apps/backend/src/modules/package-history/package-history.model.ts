@@ -179,7 +179,7 @@ packageHistorySchema.methods.toJSON = function () {
   return packageHistory;
 };
 
-packageHistorySchema.pre(/^find/, function (next) {
+packageHistorySchema.pre(/^find/, function () {
   const query = this as unknown as Query<TPackageHistory, TPackageHistory>;
   const opts = query.getOptions();
 
@@ -189,8 +189,6 @@ packageHistorySchema.pre(/^find/, function (next) {
       is_deleted: { $ne: true },
     });
   }
-
-  next();
 });
 
 // Aggregation pipeline

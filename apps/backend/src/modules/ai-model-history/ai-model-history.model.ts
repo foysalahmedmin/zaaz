@@ -76,7 +76,7 @@ aiModelHistorySchema.methods.toJSON = function () {
   return history;
 };
 
-aiModelHistorySchema.pre(/^find/, function (next) {
+aiModelHistorySchema.pre(/^find/, function () {
   const query = this as unknown as Query<TAiModelHistory, TAiModelHistory>;
   const opts = query.getOptions();
 
@@ -86,8 +86,6 @@ aiModelHistorySchema.pre(/^find/, function (next) {
       is_deleted: { $ne: true },
     });
   }
-
-  next();
 });
 
 // Aggregation pipeline

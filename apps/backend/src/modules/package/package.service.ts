@@ -642,7 +642,7 @@ export const updatePackage = async (
     id,
     { ...packageFieldsToUpdate, version: nextVersion },
     {
-      new: true,
+      returnDocument: 'after',
       runValidators: true,
     },
   ).session(session || null);
@@ -851,7 +851,7 @@ export const restorePackage = async (id: string): Promise<TPackage> => {
   const packageData = await PackageRepository.Package.findOneAndUpdate(
     { _id: id, is_deleted: true },
     { is_deleted: false },
-    { new: true },
+    { returnDocument: 'after' },
   );
 
   if (!packageData) {
@@ -931,7 +931,7 @@ export const updatePackageIsInitial = async (
     id,
     { is_initial },
     {
-      new: true,
+      returnDocument: 'after',
       runValidators: true,
     },
   ).session(session || null);

@@ -13,7 +13,7 @@ const configSchema = z.object({
   max_tokens: z.number().min(1).optional(),
   quality_tier: z.enum(['basic', 'standard', 'premium']).optional(),
   priority: z.number().min(0).max(100).optional(),
-  custom: z.record(z.any()).optional(),
+  custom: z.record(z.string(), z.any()).optional(),
 });
 
 export const createPackageFeatureConfigValidationSchema = z.object({

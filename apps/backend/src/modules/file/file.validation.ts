@@ -54,8 +54,10 @@ export const updateFilesValidationSchema = z.object({
   body: z.object({
     ids: z
       .array(idSchema, {
-        required_error: 'At least one file ID is required',
-        invalid_type_error: 'File IDs must be an array of valid Mongo IDs',
+        error: ({ input }) =>
+          input === undefined
+            ? 'At least one file ID is required'
+            : 'File IDs must be an array of valid Mongo IDs',
       })
       .nonempty('At least one file ID is required'),
     status: statusEnum.optional(),

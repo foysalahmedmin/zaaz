@@ -64,7 +64,7 @@ export const updateById = async (
   payload: Partial<TCoupon>,
 ): Promise<TCoupon | null> => {
   return await Coupon.findByIdAndUpdate(id, payload, {
-    new: true,
+    returnDocument: 'after',
     runValidators: true,
   }).lean();
 };
@@ -78,7 +78,7 @@ export const softDelete = async (
   return await Coupon.findByIdAndUpdate(
     id,
     { is_deleted: true },
-    { new: true },
+    { returnDocument: 'after' },
   ).lean();
 };
 
@@ -92,7 +92,7 @@ export const softDeleteByCode = async (
   return await Coupon.findOneAndUpdate(
     { code },
     { is_deleted: true },
-    { new: true, ...options },
+    { returnDocument: 'after', ...options },
   )
     .setOptions(options)
     .lean();
@@ -107,7 +107,7 @@ export const updateByCode = async (
   options: Record<string, any> = {},
 ): Promise<TCoupon | null> => {
   return await Coupon.findOneAndUpdate({ code }, payload, {
-    new: true,
+    returnDocument: 'after',
     runValidators: true,
     ...options,
   })

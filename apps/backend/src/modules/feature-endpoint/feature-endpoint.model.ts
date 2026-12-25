@@ -103,7 +103,7 @@ featureEndpointSchema.methods.toJSON = function () {
   return featureEndpoint;
 };
 
-featureEndpointSchema.pre(/^find/, function (next) {
+featureEndpointSchema.pre(/^find/, function () {
   const query = this as unknown as Query<TFeatureEndpoint, TFeatureEndpoint>;
   const opts = query.getOptions();
 
@@ -113,8 +113,6 @@ featureEndpointSchema.pre(/^find/, function (next) {
       is_deleted: { $ne: true },
     });
   }
-
-  next();
 });
 
 // Aggregation pipeline

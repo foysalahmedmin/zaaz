@@ -113,7 +113,7 @@ creditsTransactionSchema.methods.toJSON = function () {
   return creditsTransaction;
 };
 
-creditsTransactionSchema.pre(/^find/, function (next) {
+creditsTransactionSchema.pre(/^find/, function () {
   const query = this as unknown as Query<
     TCreditsTransaction,
     TCreditsTransaction
@@ -126,8 +126,6 @@ creditsTransactionSchema.pre(/^find/, function (next) {
       is_deleted: { $ne: true },
     });
   }
-
-  next();
 });
 
 // Aggregation pipeline

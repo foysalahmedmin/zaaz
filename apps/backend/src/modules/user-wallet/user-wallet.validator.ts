@@ -16,7 +16,7 @@ export const createUserWalletValidationSchema = z.object({
     user: idSchema,
     email: z.string().email('Invalid email format').optional(),
     credits: z
-      .number({ invalid_type_error: 'Credits must be a number' })
+      .number({ error: 'Credits must be a number' })
       .int('Credits must be an integer')
       .nonnegative('Credits must be 0 or greater'),
   }),
@@ -28,7 +28,7 @@ export const updateUserWalletValidationSchema = z.object({
   }),
   body: z.object({
     credits: z
-      .number({ invalid_type_error: 'Credits must be a number' })
+      .number({ error: 'Credits must be a number' })
       .int('Credits must be an integer')
       .nonnegative('Credits must be 0 or greater')
       .optional(),
@@ -53,7 +53,7 @@ export const giveInitialCreditsValidationSchema = z.object({
     email: z.string().email('Invalid email format').optional(),
     credits: z
       .number({
-        invalid_type_error: 'Credits must be a number',
+        error: 'Credits must be a number',
       })
       .int('Credits must be an integer')
       .nonnegative('Credits must be 0 or greater')
@@ -67,7 +67,7 @@ export const giveBonusCreditsValidationSchema = z.object({
     email: z.string().email('Invalid email format').optional(),
     credits: z
       .number({
-        invalid_type_error: 'Credits must be a number',
+        error: 'Credits must be a number',
       })
       .int('Credits must be an integer')
       .positive('Credits must be greater than 0'),

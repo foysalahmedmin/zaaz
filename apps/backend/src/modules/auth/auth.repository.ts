@@ -47,7 +47,10 @@ export const createUser = async (payload: any): Promise<any> => {
 export const updateById = async (
   id: string | mongoose.Types.ObjectId,
   payload: Record<string, any>,
-  options = { new: true, runValidators: true },
+  options: mongoose.QueryOptions = {
+    returnDocument: 'after',
+    runValidators: true,
+  },
 ): Promise<any | null> => {
   return await User.findByIdAndUpdate(id, payload, options);
 };

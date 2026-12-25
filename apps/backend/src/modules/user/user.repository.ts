@@ -92,7 +92,7 @@ export const updateById = async (
   payload: Record<string, any>,
 ): Promise<TUser | null> => {
   return await User.findByIdAndUpdate(id, payload, {
-    new: true,
+    returnDocument: 'after',
     runValidators: true,
   });
 };
@@ -109,7 +109,7 @@ export const restoreById = async (id: string): Promise<TUser | null> => {
   return await User.findOneAndUpdate(
     { _id: id, is_deleted: true },
     { is_deleted: false },
-    { new: true },
+    { returnDocument: 'after' },
   );
 };
 

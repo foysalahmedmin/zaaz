@@ -51,7 +51,7 @@ creditsProfitHistorySchema.methods.toJSON = function () {
   return creditsProfitHistory;
 };
 
-creditsProfitHistorySchema.pre(/^find/, function (next) {
+creditsProfitHistorySchema.pre(/^find/, function () {
   const query = this as unknown as Query<
     TCreditsProfitHistory,
     TCreditsProfitHistory
@@ -64,8 +64,6 @@ creditsProfitHistorySchema.pre(/^find/, function (next) {
       is_deleted: { $ne: true },
     });
   }
-
-  next();
 });
 
 // Aggregation pipeline

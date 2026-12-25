@@ -88,14 +88,13 @@ notificationRecipientSchema.methods.toJSON = function () {
 // Query middleware to exclude deleted categories
 notificationRecipientSchema.pre(
   /^(find|update)/,
-  function (this: Query<TNotificationRecipient, TNotificationRecipient>, next) {
+  function (this: Query<TNotificationRecipient, TNotificationRecipient>) {
     if (
       !this.getOptions()?.bypassDeleted &&
       this.getQuery().is_deleted === undefined
     ) {
       this.setQuery({ ...this.getQuery(), is_deleted: { $ne: true } });
     }
-    next();
   },
 );
 

@@ -89,7 +89,7 @@ export const updateById = async (
   payload: Partial<TFile>,
 ): Promise<TFileDocument | null> => {
   return await File.findByIdAndUpdate(id, payload, {
-    new: true,
+    returnDocument: 'after',
     runValidators: true,
   });
 };
@@ -107,7 +107,7 @@ export const restoreById = async (
   return await File.findOneAndUpdate(
     { _id: id, is_deleted: true },
     { is_deleted: false },
-    { new: true },
+    { returnDocument: 'after' },
   );
 };
 

@@ -64,7 +64,7 @@ billingSettingHistorySchema.methods.toJSON = function () {
   return history;
 };
 
-billingSettingHistorySchema.pre(/^find/, function (next) {
+billingSettingHistorySchema.pre(/^find/, function () {
   const query = this as unknown as Query<
     TBillingSettingHistory,
     TBillingSettingHistory
@@ -77,8 +77,6 @@ billingSettingHistorySchema.pre(/^find/, function (next) {
       is_deleted: { $ne: true },
     });
   }
-
-  next();
 });
 
 // Aggregation pipeline

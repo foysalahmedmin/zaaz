@@ -1,7 +1,7 @@
 import { NextFunction, Request, Response } from 'express';
-import { ZodTypeAny } from 'zod';
+import { ZodType } from 'zod';
 
-const validation = (schema: ZodTypeAny) => {
+const validation = (schema: ZodType<any>) => {
   return async (req: Request, _res: Response, next: NextFunction) => {
     try {
       const parsed = await schema.parseAsync({

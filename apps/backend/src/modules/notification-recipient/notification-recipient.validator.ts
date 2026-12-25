@@ -44,8 +44,10 @@ export const updateSelfNotificationRecipientsValidationSchema = z.object({
   body: z.object({
     ids: z
       .array(idSchema, {
-        required_error: 'At least one ID is required',
-        invalid_type_error: 'IDs must be an array of valid Mongo IDs',
+        error: ({ input }) =>
+          input === undefined
+            ? 'At least one ID is required'
+            : 'IDs must be an array of valid Mongo IDs',
       })
       .nonempty('At least one ID is required'),
     is_read: z.boolean().default(false),
@@ -67,8 +69,10 @@ export const updateNotificationRecipientsValidationSchema = z.object({
   body: z.object({
     ids: z
       .array(idSchema, {
-        required_error: 'At least one ID is required',
-        invalid_type_error: 'IDs must be an array of valid Mongo IDs',
+        error: ({ input }) =>
+          input === undefined
+            ? 'At least one ID is required'
+            : 'IDs must be an array of valid Mongo IDs',
       })
       .nonempty('At least one ID is required'),
     is_read: z.boolean().default(false),

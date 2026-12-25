@@ -26,10 +26,10 @@ export const createPaymentMethodValidationSchema = z.object({
       .trim()
       .max(500, 'Description cannot exceed 500 characters')
       .optional(),
-    config: z.record(z.any()).optional(),
+    config: z.record(z.string(), z.any()).optional(),
     is_test: z.boolean().optional(),
     sequence: z
-      .number({ invalid_type_error: 'Sequence must be a number' })
+      .number({ error: 'Sequence must be a number' })
       .int('Sequence must be an integer')
       .nonnegative('Sequence must be 0 or greater')
       .optional(),
@@ -67,10 +67,10 @@ export const updatePaymentMethodValidationSchema = z.object({
       .trim()
       .max(500, 'Description cannot exceed 500 characters')
       .optional(),
-    config: z.record(z.any()).optional(),
+    config: z.record(z.string(), z.any()).optional(),
     is_test: z.boolean().optional(),
     sequence: z
-      .number({ invalid_type_error: 'Sequence must be a number' })
+      .number({ error: 'Sequence must be a number' })
       .int('Sequence must be an integer')
       .nonnegative('Sequence must be 0 or greater')
       .optional(),
@@ -83,9 +83,10 @@ export const updatePaymentMethodsValidationSchema = z.object({
   body: z.object({
     ids: z
       .array(idSchema, {
-        required_error: 'At least one payment method ID is required',
-        invalid_type_error:
-          'Payment method IDs must be an array of valid Mongo IDs',
+        error: ({ input }) =>
+          input === undefined
+            ? 'At least one payment method ID is required'
+            : 'Payment method IDs must be an array of valid Mongo IDs',
       })
       .nonempty('At least one payment method ID is required'),
     is_active: z.boolean().optional(),

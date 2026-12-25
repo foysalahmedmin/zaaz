@@ -39,7 +39,7 @@ export const updateById = async (
   payload: Partial<TFeatureFeedback>,
 ): Promise<TFeatureFeedback | null> => {
   return await FeatureFeedback.findByIdAndUpdate(id, payload, {
-    new: true,
+    returnDocument: 'after',
     runValidators: true,
   }).lean();
 };

@@ -2,13 +2,13 @@ import { z } from 'zod';
 
 export const getAiModelHistoryValidationSchema = z.object({
   params: z.object({
-    id: z.string({ required_error: 'ID is required' }),
+    id: z.string({ error: 'ID is required' }),
   }),
 });
 
 export const aiModelHistoryOperationValidationSchema = z.object({
   params: z.object({
-    id: z.string({ required_error: 'ID is required' }),
+    id: z.string({ error: 'ID is required' }),
   }),
 });
 

@@ -91,7 +91,7 @@ export const updateById = async (
   payload: Partial<TPaymentMethod>,
 ): Promise<TPaymentMethod | null> => {
   return await PaymentMethod.findByIdAndUpdate(id, payload, {
-    new: true,
+    returnDocument: 'after',
     runValidators: true,
   });
 };
@@ -125,7 +125,7 @@ export const restoreById = async (
   return await PaymentMethod.findOneAndUpdate(
     { _id: id, is_deleted: true },
     { is_deleted: false },
-    { new: true },
+    { returnDocument: 'after' },
   ).setOptions({ bypassDeleted: true });
 };
 

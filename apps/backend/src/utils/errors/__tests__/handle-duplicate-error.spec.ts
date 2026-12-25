@@ -1,10 +1,10 @@
-import { MongoServerError } from 'mongodb';
+import { mongo } from 'mongoose';
 import handleDuplicateError from '../handle-duplicate-error';
 
 const messagesOf = (keyValue: Record<string, unknown>) =>
-  handleDuplicateError({ keyValue } as unknown as MongoServerError).sources.map(
-    ({ message }) => message,
-  );
+  handleDuplicateError({
+    keyValue,
+  } as unknown as mongo.MongoServerError).sources.map(({ message }) => message);
 
 describe('handleDuplicateError', () => {
   it('names the text values and leaves out flags and ids', () => {

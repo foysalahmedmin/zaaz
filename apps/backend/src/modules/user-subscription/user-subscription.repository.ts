@@ -5,7 +5,10 @@
  */
 
 import { UserSubscription } from './user-subscription.model';
-import { TUserSubscriptionDocument } from './user-subscription.type';
+import {
+  TUserSubscriptionDocument,
+  TUserSubscriptionStatus,
+} from './user-subscription.type';
 import mongoose from 'mongoose';
 
 export { UserSubscription };
@@ -40,8 +43,8 @@ export const findActiveSubscription = async (
  */
 export const updateManyStatuses = async (
   userId: string | mongoose.Types.ObjectId,
-  currentStatus: string,
-  newStatus: string,
+  currentStatus: TUserSubscriptionStatus,
+  newStatus: TUserSubscriptionStatus,
   session?: mongoose.ClientSession,
 ): Promise<void> => {
   await UserSubscription.updateMany(

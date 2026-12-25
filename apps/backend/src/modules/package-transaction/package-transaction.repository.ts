@@ -100,7 +100,7 @@ export const findOneAndRestore = async (
   return await PackageTransaction.findOneAndUpdate(
     filter,
     { is_deleted: false },
-    { new: true },
+    { returnDocument: 'after' },
   ).lean();
 };
 

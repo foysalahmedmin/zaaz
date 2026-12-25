@@ -58,7 +58,7 @@ creditsProfitSchema.methods.toJSON = function () {
   return creditsProfit;
 };
 
-creditsProfitSchema.pre(/^find/, function (next) {
+creditsProfitSchema.pre(/^find/, function () {
   const query = this as unknown as Query<TCreditsProfit, TCreditsProfit>;
   const opts = query.getOptions();
 
@@ -68,8 +68,6 @@ creditsProfitSchema.pre(/^find/, function (next) {
       is_deleted: { $ne: true },
     });
   }
-
-  next();
 });
 
 // Aggregation pipeline

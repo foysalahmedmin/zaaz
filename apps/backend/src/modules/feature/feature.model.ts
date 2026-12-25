@@ -84,7 +84,7 @@ featureSchema.methods.toJSON = function () {
   return feature;
 };
 
-featureSchema.pre(/^find/, function (next) {
+featureSchema.pre(/^find/, function () {
   const query = this as unknown as Query<TFeature, TFeature>;
   const opts = query.getOptions();
 
@@ -94,8 +94,6 @@ featureSchema.pre(/^find/, function (next) {
       is_deleted: { $ne: true },
     });
   }
-
-  next();
 });
 
 // Aggregation pipeline

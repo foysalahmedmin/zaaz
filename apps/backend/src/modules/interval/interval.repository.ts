@@ -45,7 +45,7 @@ export const updateById = async (
   payload: Partial<TInterval>,
 ): Promise<TInterval | null> => {
   return await Interval.findByIdAndUpdate(id, payload, {
-    new: true,
+    returnDocument: 'after',
     runValidators: true,
   }).lean();
 };
@@ -56,6 +56,6 @@ export const softDelete = async (
   return await Interval.findByIdAndUpdate(
     id,
     { is_deleted: true },
-    { new: true },
+    { returnDocument: 'after' },
   ).lean();
 };

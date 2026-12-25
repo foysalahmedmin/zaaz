@@ -151,7 +151,7 @@ userSchema.pre<TUserDocument>(
 );
 
 // Query middleware to exclude deleted users
-userSchema.pre(/^find/, function (this: Query<TUser, TUser>, next) {
+userSchema.pre(/^find/, function (this: Query<TUser, TUser>) {
   const opts = this.getOptions();
 
   if (!opts?.bypassDeleted && this.getQuery().is_deleted === undefined) {
@@ -160,8 +160,6 @@ userSchema.pre(/^find/, function (this: Query<TUser, TUser>, next) {
       is_deleted: { $ne: true },
     });
   }
-
-  next();
 });
 
 // The auth middleware caches account state, so every write must drop it

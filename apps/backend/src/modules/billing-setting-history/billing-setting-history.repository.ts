@@ -72,7 +72,7 @@ export const findOneAndRestore = async (
   return await BillingSettingHistory.findOneAndUpdate(
     filter,
     { is_deleted: false },
-    { new: true },
+    { returnDocument: 'after' },
   ).lean();
 };
 
