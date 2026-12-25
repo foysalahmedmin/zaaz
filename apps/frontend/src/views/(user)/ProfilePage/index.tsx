@@ -99,6 +99,7 @@ const ProfilePage = () => {
           <Button
             size="sm"
             variant="outline"
+            className="bg-card"
             onClick={() => verification.mutate()}
             isLoading={verification.isPending}
           >

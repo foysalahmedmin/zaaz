@@ -36,8 +36,8 @@ export const PricingCard: React.FC<PricingCardProps> = ({
   const oldPrice = previous_price && previous_price > usd ? previous_price : 0;
   // Same exchange rate as the current price
   const inCurrency = (amount: number) =>
-    inBdt && usd
-      ? formatPrice(Math.round((amount * price_bdt) / usd), "BDT")
+    inBdt
+      ? formatPrice(usd ? Math.round((amount * price_bdt) / usd) : 0, "BDT")
       : formatPrice(amount);
 
   return (
