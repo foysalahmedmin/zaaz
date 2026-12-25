@@ -1,256 +1,265 @@
 "use client";
 
-import { PackageNotFoundView } from "@/components/(pricing-page)/(checkout-page)/PackageNotFoundView";
-import { PackageSummaryCard } from "@/components/(pricing-page)/(checkout-page)/PackageSummaryCard";
-import { PaymentFailedView } from "@/components/(pricing-page)/(checkout-page)/PaymentFailedView";
-import { PaymentMethodCard } from "@/components/(pricing-page)/(checkout-page)/PaymentMethodCard";
-import { PaymentSuccessView } from "@/components/(pricing-page)/(checkout-page)/PaymentSuccessView";
-import { useCheckoutData } from "@/components/(pricing-page)/hooks/useCheckoutData";
+import { CouponField } from "@/components/(client)/checkout-page/CouponField";
+import { OptionRow } from "@/components/(client)/checkout-page/OptionRow";
+import { OrderCard } from "@/components/(client)/checkout-page/OrderCard";
+import { ResultCard } from "@/components/(client)/checkout-page/ResultCard";
+import Loader from "@/components/partials/Loader";
+import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { ENV } from "@/config";
+import { useUserLocation } from "@/hooks/utils/useUserLocation";
+import { validateCoupon } from "@/services/coupon.service";
+import { fetchPublicPackages } from "@/services/package.service";
+import { fetchPublicPaymentMethods } from "@/services/payment-method.service";
 import { initiatePayment } from "@/services/payment-transaction.service";
-import type { TErrorResponse } from "@/types/response.type";
-import { useMutation } from "@tanstack/react-query";
-import type { AxiosError } from "axios";
-import { Loader2 } from "lucide-react";
+import type { TCurrency, TPackagePriceItem } from "@/types/package.type";
+import { formatPrice } from "@/utils/format";
+import getErrorMessage from "@/utils/getErrorMessage";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { PackageX } from "lucide-react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { toast } from "react-toastify";
 
-type PaymentStatus = "idle" | "processing" | "success" | "failed" | "pending";
+const CURRENCIES: TCurrency[] = ["USD", "BDT"];
+
+const priceIn = (currency: TCurrency, item: TPackagePriceItem): number =>
+  currency === "BDT" ? (item.price_bdt ?? item.price) : item.price;
 
 const CheckoutPage = () => {
   const searchParams = useSearchParams();
   const packageId = searchParams.get("package_id");
-  const planIdFromQuery = searchParams.get("plan_id");
 
-  const [selectedPaymentMethod, setSelectedPaymentMethod] =
-    useState<string>("");
-  const [paymentStatus, setPaymentStatus] = useState<PaymentStatus>("idle");
-  const [paymentResult, setPaymentResult] = useState<{
-    redirectUrl?: string;
-    paymentUrl?: string;
-    transactionId?: string;
-  } | null>(null);
+  const [intervalId, setIntervalId] = useState(searchParams.get("interval_id"));
+  const [optionId, setOptionId] = useState<string>();
+  const [couponCode, setCouponCode] = useState("");
 
-  // Use checkout data hook
-  const {
-    currentPackage,
-    paymentMethods,
-    availablePlans,
-    selectedPlan,
-    selectedPlanId,
-    setSelectedPlanId,
-    isBangladesh,
-    locationLoading,
-    packageLoading,
-    methodsLoading,
-  } = useCheckoutData(packageId, planIdFromQuery);
+  const { isBangladesh, isLoading: isLocating } = useUserLocation();
 
-  // Auto-select payment method when location is determined
-  useEffect(() => {
-    if (
-      !locationLoading &&
-      isBangladesh !== null &&
-      paymentMethods.length > 0 &&
-      !selectedPaymentMethod
-    ) {
-      setSelectedPaymentMethod(paymentMethods[0]._id);
-    }
-  }, [locationLoading, isBangladesh, paymentMethods, selectedPaymentMethod]);
-
-  // Payment initiation mutation
-  const initiatePaymentMutation = useMutation({
-    mutationFn: (payload: {
-      package: string;
-      interval: string;
-      payment_method: string;
-      currency: string;
-      return_url: string;
-      cancel_url: string;
-      customer_email?: string;
-      customer_name?: string;
-      customer_phone?: string;
-    }) => initiatePayment(payload),
-    onSuccess: (data) => {
-      const response = data?.data;
-      if (response) {
-        const transaction = response.payment_transaction;
-        const transactionId = transaction?._id;
-
-        // Store transaction ID in sessionStorage for success page
-        if (transactionId) {
-          sessionStorage.setItem("pending_transaction_id", transactionId);
-        }
-
-        setPaymentResult({
-          redirectUrl: response.redirect_url,
-          paymentUrl: response.payment_url,
-          transactionId: transactionId,
-        });
-
-        // Auto-redirect if URL is available
-        if (response.redirect_url) {
-          window.location.href = response.redirect_url;
-          setPaymentStatus("processing");
-        } else if (response.payment_url) {
-          window.location.href = response.payment_url;
-          setPaymentStatus("processing");
-        } else {
-          setPaymentStatus("pending");
-          toast.success("Payment initiated successfully!");
-        }
-      }
-    },
-    onError: (error: AxiosError<TErrorResponse>) => {
-      setPaymentStatus("failed");
-      toast.error(
-        error.response?.data?.message ||
-          "Failed to initiate payment. Please try again.",
-      );
-    },
+  const packageQuery = useQuery({
+    queryKey: ["public-packages", packageId],
+    queryFn: () => fetchPublicPackages({ _id: packageId }),
+    enabled: Boolean(packageId),
+  });
+  const methodsQuery = useQuery({
+    queryKey: ["public-payment-methods"],
+    queryFn: () => fetchPublicPaymentMethods({ sort: "sequence" }),
   });
 
-  const handlePaymentInitiation = () => {
-    if (!currentPackage || !selectedPaymentMethod || !selectedPlanId) {
-      toast.error("Please select a payment method and plan");
-      return;
-    }
+  const pkg = packageQuery.data?.data?.[0];
+  const price =
+    pkg?.prices.find(({ interval }) => interval._id === intervalId) ??
+    pkg?.prices.find(({ is_initial }) => is_initial) ??
+    pkg?.prices[0];
 
-    const selectedMethod = paymentMethods.find(
-      (m) => m._id === selectedPaymentMethod,
+  // A method that takes both currencies is offered once for each
+  const options = (methodsQuery.data?.data ?? []).flatMap((method) =>
+    CURRENCIES.filter((currency) => method.currencies.includes(currency)).map(
+      (currency) => ({ id: `${method._id}:${currency}`, method, currency }),
+    ),
+  );
+  const option =
+    options.find(({ id }) => id === optionId) ??
+    options.find(
+      ({ currency }) => currency === (isBangladesh ? "BDT" : "USD"),
+    ) ??
+    options[0];
+  const currency = option?.currency ?? "USD";
+
+  // Asked again when the period or the currency changes: a coupon can have a
+  // minimum purchase
+  const couponQuery = useQuery({
+    queryKey: ["coupon", couponCode, pkg?._id, price?.interval._id, currency],
+    queryFn: () =>
+      validateCoupon({
+        code: couponCode,
+        package: pkg!._id,
+        interval: price!.interval._id,
+        currency,
+      }),
+    enabled: Boolean(couponCode && pkg && price),
+    retry: false,
+  });
+
+  const payment = useMutation({
+    mutationFn: initiatePayment,
+    onSuccess: ({ data }) => {
+      const url = data?.redirect_url || data?.payment_url;
+      if (url) window.location.href = url;
+      else toast.error("The payment page could not be opened. Try again.");
+    },
+    onError: (error) =>
+      toast.error(
+        getErrorMessage(error, "The payment could not be started. Try again."),
+      ),
+  });
+
+  // Coming back from the payment page with the browser's back button
+  const { reset } = payment;
+  useEffect(() => {
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) reset();
+    };
+    window.addEventListener("pageshow", onPageShow);
+    return () => window.removeEventListener("pageshow", onPageShow);
+  }, [reset]);
+
+  if (packageQuery.isLoading || methodsQuery.isLoading || isLocating) {
+    return <Loader />;
+  }
+
+  if (packageQuery.isError || methodsQuery.isError) {
+    return (
+      <ResultCard
+        icon={PackageX}
+        title="The checkout could not be loaded"
+        description="Check your connection and try again."
+      >
+        <Button
+          size="lg"
+          onClick={() => {
+            packageQuery.refetch();
+            methodsQuery.refetch();
+          }}
+        >
+          Try again
+        </Button>
+      </ResultCard>
     );
+  }
 
-    if (!selectedMethod) {
-      toast.error("Invalid payment method selected");
-      return;
-    }
+  if (!pkg || !price || pkg.is_initial) {
+    return (
+      <ResultCard
+        icon={PackageX}
+        title="This package is not for sale"
+        description="Choose another one on the pricing page."
+      >
+        <Button asChild size="lg">
+          <Link href="/pricing">See pricing</Link>
+        </Button>
+      </ResultCard>
+    );
+  }
 
-    if (!selectedPlan) {
-      toast.error("Invalid plan selected");
-      return;
-    }
+  const subtotal = priceIn(currency, price);
+  const couponError = couponQuery.isError
+    ? getErrorMessage(couponQuery.error, "This coupon could not be checked.")
+    : undefined;
+  const discount = couponQuery.data?.data?.discount_amount ?? 0;
+  const total = subtotal - discount;
 
-    setPaymentStatus("processing");
-
-    // Use direct frontend URLs (payment server will handle redirects)
-    const baseUrl = ENV?.app_url || window.location.origin;
-    // Ensure baseUrl doesn't have trailing slash
-    const cleanBaseUrl = baseUrl.replace(/\/$/, "");
-
-    const returnUrl = `${cleanBaseUrl}/checkout/success?package_id=${currentPackage._id}&plan_id=${selectedPlanId}`;
-    const cancelUrl = `${cleanBaseUrl}/checkout/cancel?package_id=${currentPackage._id}&plan_id=${selectedPlanId}`;
-
-    initiatePaymentMutation.mutate({
-      package: currentPackage._id,
-      interval: selectedPlanId,
-      payment_method: selectedPaymentMethod,
-      currency: isBangladesh ? "BDT" : "USD",
-      return_url: returnUrl,
-      cancel_url: cancelUrl,
+  const pay = () => {
+    if (!option) return;
+    const query = `package_id=${pkg._id}&interval_id=${price.interval._id}`;
+    payment.mutate({
+      package: pkg._id,
+      interval: price.interval._id,
+      payment_method: option.method._id,
+      currency,
+      coupon: discount > 0 ? couponCode : undefined,
+      return_url: `${window.location.origin}/checkout/success?${query}`,
+      cancel_url: `${window.location.origin}/checkout/cancel?${query}`,
     });
   };
 
-  // Check URL params for payment status
-  useEffect(() => {
-    const status = searchParams.get("status");
-    const transactionId = searchParams.get("transaction_id");
-
-    if (status === "success" && transactionId) {
-      setPaymentStatus("success");
-      setPaymentResult({ transactionId });
-    } else if (status === "cancel" || status === "failed") {
-      setPaymentStatus("failed");
-    }
-  }, [searchParams]);
-
-  // Loading state
-  if (packageLoading || methodsLoading || locationLoading) {
-    return (
-      <div className="flex min-h-[calc(100vh-4rem)] items-center justify-center py-6 lg:py-12">
-        <Loader2 className="text-primary h-8 w-8 animate-spin" />
-      </div>
-    );
-  }
-
-  // Package not found
-  if (!currentPackage) {
-    return <PackageNotFoundView />;
-  }
-
-  // Payment success
-  if (paymentStatus === "success") {
-    return (
-      <PaymentSuccessView
-        package={currentPackage}
-        transactionId={paymentResult?.transactionId}
-      />
-    );
-  }
-
-  // Payment failed
-  if (paymentStatus === "failed") {
-    return (
-      <PaymentFailedView
-        package={currentPackage}
-        onRetry={() => {
-          setPaymentStatus("idle");
-          setPaymentResult(null);
-        }}
-      />
-    );
-  }
-
-  // Main checkout view
   return (
-    <div className="container mx-auto flex min-h-[calc(100vh-4rem)] max-w-4xl flex-col space-y-6 py-6 lg:py-12">
-      <div className="space-y-2 text-center">
-        <h1 className="text-3xl font-bold uppercase">Checkout</h1>
-        <p className="text-muted-foreground">Complete your purchase</p>
-      </div>
+    <div className="mx-auto max-w-5xl space-y-8 px-4 py-8 lg:px-6 lg:py-12">
+      <h1 className="text-3xl font-bold tracking-tight">Checkout</h1>
 
-      <div className="grid gap-6 md:grid-cols-2">
-        <PackageSummaryCard
-          package={currentPackage}
-          availablePlans={availablePlans}
-          selectedPlanId={selectedPlanId}
-          selectedPlan={selectedPlan}
-          onPlanSelect={setSelectedPlanId}
-          isBangladesh={isBangladesh}
+      <div className="grid items-start gap-6 md:grid-cols-2">
+        <OrderCard
+          package={pkg}
+          price={price}
+          onIntervalChange={setIntervalId}
+          showPrice={(item) => formatPrice(priceIn(currency, item), currency)}
         />
 
-        <PaymentMethodCard
-          methods={paymentMethods}
-          selectedMethodId={selectedPaymentMethod}
-          selectedPlan={selectedPlan}
-          isBangladesh={isBangladesh}
-          onMethodSelect={setSelectedPaymentMethod}
-          onPaymentInitiate={handlePaymentInitiation}
-          isProcessing={
-            paymentStatus === "processing" || initiatePaymentMutation.isPending
-          }
-          isDisabled={
-            !selectedPaymentMethod ||
-            !selectedPlan ||
-            !selectedPlanId ||
-            paymentStatus === "processing" ||
-            initiatePaymentMutation.isPending
-          }
-        />
-      </div>
-
-      {paymentStatus === "pending" && paymentResult && (
-        <Card className="bg-muted">
-          <Card.Content className="py-4">
-            <div className="flex items-center gap-2">
-              <Loader2 className="text-primary h-5 w-5 animate-spin" />
-              <p className="text-sm">
-                Payment is being processed. Please wait...
+        <Card>
+          <Card.Header className="border-b">
+            <Card.Title>Payment</Card.Title>
+          </Card.Header>
+          <Card.Content className="space-y-6">
+            {options.length === 0 ? (
+              <p className="text-muted-foreground text-sm">
+                No payment method is available right now. Please{" "}
+                <Link href="/contact" className="text-foreground underline">
+                  contact us
+                </Link>
+                .
               </p>
+            ) : (
+              <fieldset className="space-y-3">
+                <legend className="mb-3 text-sm font-medium">Pay with</legend>
+                {options.map(({ id, method, currency }) => (
+                  <OptionRow
+                    key={id}
+                    name="payment-method"
+                    title={method.name}
+                    description={method.description}
+                    value={currency}
+                    isSelected={id === option?.id}
+                    onSelect={() => setOptionId(id)}
+                  />
+                ))}
+              </fieldset>
+            )}
+
+            <CouponField
+              code={couponCode}
+              error={couponError}
+              isChecking={couponQuery.isFetching}
+              onApply={(code) =>
+                code === couponCode
+                  ? couponQuery.refetch()
+                  : setCouponCode(code)
+              }
+              onRemove={() => setCouponCode("")}
+            />
+
+            <dl className="space-y-2 border-t pt-6 text-sm tabular-nums">
+              {discount > 0 && (
+                <>
+                  <div className="flex justify-between">
+                    <dt className="text-muted-foreground">Subtotal</dt>
+                    <dd>{formatPrice(subtotal, currency)}</dd>
+                  </div>
+                  <div className="flex justify-between">
+                    <dt className="text-muted-foreground">Discount</dt>
+                    <dd>−{formatPrice(discount, currency)}</dd>
+                  </div>
+                </>
+              )}
+              <div className="flex items-baseline justify-between">
+                <dt className="font-medium">Total</dt>
+                <dd className="text-2xl font-bold">
+                  {formatPrice(total, currency)}
+                </dd>
+              </div>
+            </dl>
+
+            <div className="space-y-3">
+              <Button
+                size="lg"
+                className="w-full"
+                onClick={pay}
+                disabled={!option || couponQuery.isFetching}
+                isLoading={payment.isPending || payment.isSuccess}
+              >
+                {total > 0
+                  ? `Pay ${formatPrice(total, currency)}`
+                  : "Get it for free"}
+              </Button>
+              {option && total > 0 && (
+                <p className="text-muted-foreground text-center text-sm">
+                  You finish the payment on the {option.method.name} page.
+                </p>
+              )}
             </div>
           </Card.Content>
         </Card>
-      )}
+      </div>
     </div>
   );
 };

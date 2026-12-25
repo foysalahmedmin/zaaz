@@ -1,157 +1,97 @@
 "use client";
 
-import { PricingCard } from "@/components/(pricing-page)/PricingCard";
-import { Tabs, type TabValue } from "@/components/ui/Tabs";
+import { PricingCard } from "@/components/(client)/pricing-page/PricingCard";
+import Loader from "@/components/partials/Loader";
+import { Button } from "@/components/ui/Button";
 import { useUserLocation } from "@/hooks/utils/useUserLocation";
+import { cn } from "@/lib/utils";
 import { fetchPublicPackages } from "@/services/package.service";
-import { fetchPublicPlans } from "@/services/plan.service";
-import type { TPackage } from "@/types/package.type";
-import type { TPlan } from "@/types/plan.type";
 import { useQuery } from "@tanstack/react-query";
-import { Loader2 } from "lucide-react";
-import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 const PricingPage = () => {
-  const router = useRouter();
-  const searchParams = useSearchParams();
-  const [selectedPlanId, setSelectedPlanId] = useState<string | null>("all");
-
-  // Use location hook
   const { isBangladesh } = useUserLocation();
+  const [selectedId, setSelectedId] = useState<string>();
 
-  // Get plan from URL params
-  useEffect(() => {
-    const planParam = searchParams.get("plan");
-    if (planParam) {
-      setSelectedPlanId(planParam);
-    } else {
-      setSelectedPlanId("all");
-    }
-  }, [searchParams]);
-
-  // Fetch plans
-  const { data: plansResponse, isLoading: plansLoading } = useQuery({
-    queryKey: ["public-plans"],
-    queryFn: () => fetchPublicPlans({ is_active: true, sort: "sequence" }),
+  const { data, isLoading, isError, refetch } = useQuery({
+    queryKey: ["public-packages"],
+    queryFn: () => fetchPublicPackages({ sort: "sequence" }),
   });
 
-  const plans = plansResponse?.data || [];
+  const packages = (data?.data ?? []).filter(({ prices }) => prices.length > 0);
 
-  // Fetch packages with plan filter
-  const {
-    data: packagesResponse,
-    isLoading: isPackagesLoading,
-    isError: isPackagesError,
-  } = useQuery({
-    queryKey: ["public-packages", selectedPlanId],
-    queryFn: () => {
-      const query: Record<string, unknown> = {
-        is_active: true,
-        sort: "sequence",
-      };
-      if (selectedPlanId && selectedPlanId !== "all") {
-        query.plans = selectedPlanId;
-      }
-      return fetchPublicPackages(query);
-    },
-  });
-
-  const packages = packagesResponse?.data || [];
-
-  const handlePlanChange = (value: TabValue) => {
-    const planId = String(value);
-    setSelectedPlanId(planId);
-    if (planId === "all") {
-      router.push("/pricing");
-    } else {
-      router.push(`/pricing?plan=${planId}`);
-    }
-  };
-
-  if (plansLoading) {
-    return (
-      <div className="flex items-center justify-center py-6 lg:py-12">
-        <Loader2 className="text-primary h-8 w-8 animate-spin" />
-      </div>
-    );
-  }
-
-  if (isPackagesError) {
-    return (
-      <div className="py-6 text-center lg:py-12">
-        <p className="text-destructive">
-          Failed to load packages. Please try again later.
-        </p>
-      </div>
-    );
-  }
+  // Only the intervals that a paid package is really sold for
+  const intervals = [
+    ...new Map(
+      packages
+        .filter(({ is_initial }) => !is_initial)
+        .flatMap(({ prices }) => prices.map(({ interval }) => interval))
+        .map((interval) => [interval._id, interval]),
+    ).values(),
+  ].sort((a, b) => a.duration - b.duration);
+  const intervalId = selectedId ?? intervals[0]?._id;
 
   return (
-    <div className="scroll-py-6 flex-col py-6 lg:space-y-12">
-      <div className="text-primary-foreground">
-        <div className="relative z-10">
-          <div className="container mx-auto mb-6 max-w-4xl space-y-6 text-center">
-            <h1 className="text-foreground text-4xl font-bold capitalize">
-              Our pricing plan made simple
-            </h1>
-            <p className="text-foreground text-lg">
-              Discover the right plan for your needs and take advantage of
-              zaaz.com&apos;s powerful tools. Whether you&apos;re just getting started or
-              need advanced features for your business, we&apos;ve got you covered.
-            </p>
-          </div>
-
-          {/* Plan Tabs */}
-          <div className="mb-6">
-            {plans.length > 0 && (
-              <div className="flex w-full items-center justify-center p-0.5">
-                <Tabs
-                  value={selectedPlanId || "all"}
-                  onValueChange={handlePlanChange}
-                  className="flex w-full items-center justify-center"
-                >
-                  <Tabs.List className="border-foreground/15 mx-auto inline-flex w-full max-w-md flex-wrap justify-center gap-1 rounded-full border bg-transparent">
-                    <Tabs.Trigger value="all">All</Tabs.Trigger>
-                    {plans.map((plan: TPlan) => (
-                      <Tabs.Trigger key={plan._id} value={plan._id}>
-                        {plan.name}
-                      </Tabs.Trigger>
-                    ))}
-                  </Tabs.List>
-                </Tabs>
-              </div>
-            )}
-          </div>
-        </div>
+    <div className="mx-auto max-w-6xl space-y-10 px-4 py-12 lg:px-6 lg:py-16">
+      <div className="mx-auto max-w-2xl space-y-3 text-center">
+        <h1 className="text-4xl font-bold tracking-tight">Pricing</h1>
+        <p className="text-muted-foreground text-lg text-balance">
+          Every package adds credits to your wallet. Use them on any tool in the
+          package.
+        </p>
       </div>
 
-      <div className="container mx-auto">
-        {isPackagesLoading && (
-          <div className="flex flex-1 items-center justify-center py-6">
-            <Loader2 className="text-primary h-8 w-8 animate-spin" />
-          </div>
-        )}
+      {isLoading ? (
+        <Loader className="min-h-60 lg:min-h-60" />
+      ) : isError ? (
+        <div className="space-y-4 py-12 text-center">
+          <p>The packages could not be loaded.</p>
+          <Button variant="outline" onClick={() => refetch()}>
+            Try again
+          </Button>
+        </div>
+      ) : packages.length === 0 ? (
+        <p className="text-muted-foreground py-12 text-center">
+          There are no packages on sale right now.
+        </p>
+      ) : (
+        <>
+          {intervals.length > 1 && (
+            <div
+              role="group"
+              aria-label="Billing period"
+              className="bg-card mx-auto flex w-fit gap-1 rounded-md border p-1"
+            >
+              {intervals.map(({ _id, name }) => (
+                <button
+                  key={_id}
+                  type="button"
+                  aria-pressed={_id === intervalId}
+                  onClick={() => setSelectedId(_id)}
+                  className={cn(
+                    "text-muted-foreground hover:text-foreground cursor-pointer rounded px-4 py-1.5 text-sm font-medium transition-colors",
+                    _id === intervalId &&
+                      "bg-accent text-accent-foreground hover:text-accent-foreground",
+                  )}
+                >
+                  {name}
+                </button>
+              ))}
+            </div>
+          )}
 
-        {packages.length === 0 ? (
-          <div className="py-12 text-center">
-            <p className="text-muted-foreground">
-              No packages available at the moment.
-            </p>
-          </div>
-        ) : (
-          <div className="relative grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-            {packages.map((pkg: TPackage) => (
+          <div className="grid justify-center gap-6 md:grid-cols-2 lg:grid-cols-[repeat(auto-fit,minmax(18rem,22rem))]">
+            {packages.map((pkg) => (
               <PricingCard
                 key={pkg._id}
                 package={pkg}
-                selectedPlanId={selectedPlanId}
+                intervalId={intervalId}
                 isBangladesh={isBangladesh}
               />
             ))}
           </div>
-        )}
-      </div>
+        </>
+      )}
     </div>
   );
 };
